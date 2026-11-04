@@ -1,8 +1,10 @@
+using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.FeatureManagement;
 using PersonalSite.Application.Admin;
 using PersonalSite.Application.Media;
+using PersonalSite.Application.Projects;
 using PersonalSite.Application.Resume;
 using PersonalSite.Application.Site;
 
@@ -24,6 +26,11 @@ public static class DependencyInjection
         services.AddScoped<SiteInfoService>();
         services.AddScoped<AdminDashboardService>();
         services.AddScoped<MediaService>();
+
+        // Validators hold only their rules (and the singleton résumé), so one instance each serves every request.
+        services.AddSingleton<IValidator<CreateProjectCommand>, CreateProjectCommandValidator>();
+        services.AddSingleton<IValidator<UpdateProjectCommand>, UpdateProjectCommandValidator>();
+        services.AddScoped<ProjectAdminService>();
 
         // The Api fills ResumeContent from its content files; this validator runs on it at startup (ValidateOnStart).
         services.AddSingleton<IValidateOptions<ResumeContent>, ResumeContentValidator>();

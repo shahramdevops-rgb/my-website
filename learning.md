@@ -890,3 +890,18 @@ Each layer assumes the one before it failed:
 **Testing it:** check the *parsed* output, not the text. `&lt;img onerror=…&gt;` contains the word `onerror` but is
 harmless text; a real `onerror` attribute is not. And test layer 2 on its own with raw HTML, so it is known to hold
 even if layer 1 someday doesn't.
+
+### 7.21 Where each check lives: validator, service, entity, database (P6-T4)
+One save of a project passes four gates, each answering a different question:
+| Gate | Question | Failure becomes |
+|---|---|---|
+| FluentValidation (`ProjectFieldsValidator`) | Is the input well-formed? (slug shape, lengths, https health URL, résumé tech ids) | 400 with a code per field |
+| Service (`ProjectAdminService`) | Does it fit the existing data? (slug free in this language, cover exists) | 409 / 400 |
+| Entity (`Project`) | Can this state exist at all? (archived ⇒ not featured) | exception = a bug: the gates above should have caught it |
+| Database (unique index, CHECK) | Last line, also for races and hand-written SQL | constraint error |
+
+**Codes, not sentences:** a field error is `{"slug": ["invalid_slug"]}`. The admin UI turns the code into Persian or
+English text; the API never needs to know the visitor's language.
+```json
+{ "status": 400, "code": "project.invalid", "errors": { "techStack[1]": ["unknown_tech"] } }
+```

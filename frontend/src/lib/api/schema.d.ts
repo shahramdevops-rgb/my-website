@@ -123,6 +123,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every project in both languages, paged (English first, then Persian, each in admin order). */
+        get: operations["ListAdminProjects"];
+        put?: never;
+        /** Creates a project, or a translation of one when translationGroup is set. */
+        post: operations["CreateProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/projects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One project with everything the edit form needs. */
+        get: operations["GetAdminProject"];
+        /** Replaces every editable field of a project; language and translation group stay. */
+        put: operations["UpdateProject"];
+        post?: never;
+        /** Deletes one project; its translations and its cover image stay. */
+        delete: operations["DeleteProject"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -140,10 +177,38 @@ export interface components {
             /** Format: int32 */
             subscribers: number;
         };
+        /**
+         * @description A new project. Pass TranslationGroup of an existing project to add its translation in
+         *     Language; leave it null for a new project. Language and group never change afterwards.
+         */
+        CreateProjectCommand: {
+            language: components["schemas"]["Language"];
+            /** Format: uuid */
+            translationGroup: null | string;
+            slug: string;
+            title: string;
+            summary: string;
+            bodyMarkdown: string;
+            status: components["schemas"]["ProjectStatus"];
+            isFeatured: boolean;
+            liveUrl: null | string;
+            sourceUrl: null | string;
+            healthUrl: null | string;
+            demoKey: null | components["schemas"]["DemoKey"];
+            techStack: string[];
+            /** Format: uuid */
+            coverImageId: null | string;
+            /** Format: date */
+            startedOn: null | string;
+            /** Format: date */
+            finishedOn: null | string;
+        };
         /** @description Answer of `GET /api/auth/me`: who is signed in to the admin panel. */
         CurrentAdminDto: {
             email: string;
         };
+        /** @enum {unknown} */
+        DemoKey: "cinema" | "gym" | null;
         HttpValidationProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -157,6 +222,12 @@ export interface components {
         };
         /** Format: binary */
         IFormFile: string;
+        /**
+         * @description A site language (ADR-016). Written as lowercase codes on the wire and in the DB (`fa`, `en`);
+         *     the mapping lives at the edges (JSON options, EF conversions), not here.
+         * @enum {unknown}
+         */
+        Language: "fa" | "en";
         /** @description Body of `POST /api/auth/login`. */
         LoginRequest: {
             email: string;
@@ -177,6 +248,18 @@ export interface components {
             height: null | number;
             altText: null | string;
         };
+        /** @description One page of a list, with what a pager needs to draw itself. */
+        PagedListOfProjectListItemDto: {
+            items: components["schemas"]["ProjectListItemDto"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -185,6 +268,63 @@ export interface components {
             detail?: null | string;
             instance?: null | string;
         };
+        /**
+         * @description Everything the admin's edit form needs: the editable fields as UpdateProjectCommand takes them,
+         *     plus what the server derived (rendered HTML, cover URL, sort order, timestamps).
+         */
+        ProjectDetailsDto: {
+            /** Format: uuid */
+            id: string;
+            language: components["schemas"]["Language"];
+            /** Format: uuid */
+            translationGroup: string;
+            slug: string;
+            title: string;
+            summary: string;
+            bodyMarkdown: string;
+            bodyHtml: string;
+            status: components["schemas"]["ProjectStatus"];
+            isFeatured: boolean;
+            /** Format: int32 */
+            sortOrder: number;
+            liveUrl: null | string;
+            sourceUrl: null | string;
+            healthUrl: null | string;
+            demoKey: null | components["schemas"]["DemoKey"];
+            techStack: string[];
+            /** Format: uuid */
+            coverImageId: null | string;
+            coverImageUrl: null | string;
+            /** Format: date */
+            startedOn: null | string;
+            /** Format: date */
+            finishedOn: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        /** @description A row of the admin's project list. */
+        ProjectListItemDto: {
+            /** Format: uuid */
+            id: string;
+            language: components["schemas"]["Language"];
+            /** Format: uuid */
+            translationGroup: string;
+            slug: string;
+            title: string;
+            status: components["schemas"]["ProjectStatus"];
+            isFeatured: boolean;
+            /** Format: int32 */
+            sortOrder: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        /**
+         * @description Where a project stands. Stored as a string (rules.md §5), so the order here can change safely.
+         * @enum {unknown}
+         */
+        ProjectStatus: "live" | "inProgress" | "archived";
         /**
          * @description Only the flags that change what a visitor sees. Back-office flags (`Newsletter.Sending`,
          *     `Notifications.Email`, `Ai.AdminAssistant` …) stay private: they are nobody else's business.
@@ -287,6 +427,26 @@ export interface components {
          * @enum {unknown}
          */
         TechCategory: "backend" | "frontend" | "database" | "devops";
+        /** @description Replaces every editable field of an existing project (a PUT: the form sends the whole project). */
+        UpdateProjectCommand: {
+            slug: string;
+            title: string;
+            summary: string;
+            bodyMarkdown: string;
+            status: components["schemas"]["ProjectStatus"];
+            isFeatured: boolean;
+            liveUrl: null | string;
+            sourceUrl: null | string;
+            healthUrl: null | string;
+            demoKey: null | components["schemas"]["DemoKey"];
+            techStack: string[];
+            /** Format: uuid */
+            coverImageId: null | string;
+            /** Format: date */
+            startedOn: null | string;
+            /** Format: date */
+            finishedOn: null | string;
+        };
     };
     responses: never;
     parameters: never;
@@ -608,6 +768,319 @@ export interface operations {
             };
             /** @description Payload Too Large */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListAdminProjects: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedListOfProjectListItemDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CreateProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProjectCommand"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetailsDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetAdminProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetailsDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProjectCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetailsDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DeleteProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

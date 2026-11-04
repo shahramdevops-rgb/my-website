@@ -27,6 +27,9 @@
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.13" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
 
+    <!-- Validation of admin commands (P6-T4); Apache-2.0 -->
+    <PackageVersion Include="FluentValidation" Version="12.2.0" />
+
     <!-- Markdown: render (Markdig), then allow-list the HTML (HtmlSanitizer) (P7-T1) -->
     <PackageVersion Include="HtmlSanitizer" Version="10.0.1120" />
     <PackageVersion Include="Markdig" Version="1.6.0" />

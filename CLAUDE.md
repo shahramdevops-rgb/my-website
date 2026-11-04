@@ -164,6 +164,12 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   keys must stay under the root); `POST /api/admin/media` (own 5 MB + 64 KB body limit, `DisableAntiforgery`) and
   `GET /media/{**key}` (immutable, 1 year); `Result<T>`/`Error`/`ErrorKind` in `Application/Common/Results` →
   `ErrorResults.ToProblem()`; Application now references EF Core (ADR-004), `IAppDbContext.MediaFiles`).
+  `P6-T4` (`Application/Projects`: create/update commands sharing `IProjectFields` + FluentValidation
+  `ProjectFieldsValidator` (field error codes in `Common/Validation/FieldErrorCodes`; tech ids must be résumé ids),
+  `ProjectAdminService` list (paged, `Common/Paging`)/get/create/update/delete, body rendered on save, slug free per
+  language, translations via `translationGroup`; `Error.Fields` → `HttpValidationProblemDetails`; `/api/admin/projects`
+  in `AdminProjectEndpoints`; enums `Language`/`ProjectStatus`/`DemoKey` = camelCase JSON strings; dashboard counts
+  projects).
 - **Done in P7:** `P7-T1` (`IMarkdownRenderer` → `RenderedMarkdown(Html, TableOfContents, ReadingMinutes)`;
   `Infrastructure/Markdown/MarkdigRenderer` singleton: Markdig 1.6 with `DisableHtml` + an explicit extension list
   (GitHub heading ids that keep Persian letters, pipe tables, emphasis extras, task lists, autolinks, footnotes, list
@@ -174,12 +180,12 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   Docker, majors + held-back TS/ESLint ignored; CI fails on vulnerable NuGet packages (transitive too) and on
   high/critical `pnpm audit --prod`).
 - **GitHub:** `main` pushed on 2026-10-23 (fast-forward to the stacked branches); CI green there for the first time.
-  Pushed again on 2026-11-05 up to `P6-T3`.
+  Pushed again on 2026-11-05 up to `P7-T1`.
 - **Server rules:** the VPS runs the gym system in production — gym backup before any change, every server command
   explained and approved first, never touch the gym's containers/volumes, nothing but the edge on 80/443.
 - **Next task:** Shahram: server checklist A–B in `deploy/SHARED-SERVER.md §4` (read-only checks + prep), then the gym
-  repo's part (§3) and the cut-over; then tag `v0.2.0` and deploy (`P4-T4`). Claude: `P6-T4` (ProjectAdminService:
-  commands + FluentValidation, Markdown body via `IMarkdownRenderer`, admin endpoints). Shahram may still retune the keyboard by ear/eye (P3-T12 hues in `globals.css`, P3-T13 switch values in
+  repo's part (§3) and the cut-over; then tag `v0.2.0` and deploy (`P4-T4`). Claude: `P6-T5` (admin CRUD UI for
+  projects in Next.js on `/api/admin/projects` + `/api/admin/media`). Shahram may still retune the keyboard by ear/eye (P3-T12 hues in `globals.css`, P3-T13 switch values in
   `keyboard-sound.ts`).
 - **Accent color:** electric blue (`#4DB5FF` dark / `#0A63C9` light), picked by Claude at Shahram's request; easy to change (`architecture.md §8.1`).
 - **Waiting on Shahram:** before the first real image upload, decide whether uploads are re-encoded (strips EXIF/GPS;

@@ -30,6 +30,7 @@ public static class ApiEndpoints
 
         admin.MapAdminDashboardEndpoints();
         admin.MapAdminMediaEndpoints();
+        admin.MapAdminProjectEndpoints();
 
         return endpoints;
     }

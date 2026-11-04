@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
@@ -6,6 +7,8 @@ using PersonalSite.Api.Auth;
 using PersonalSite.Api.Configuration;
 using PersonalSite.Api.Infrastructure;
 using PersonalSite.Application.Site;
+using PersonalSite.Domain.Common;
+using PersonalSite.Domain.Projects;
 using Serilog;
 using Serilog.Formatting.Compact;
 
@@ -66,7 +69,16 @@ public static class DependencyInjection
 
         // Numbers are JSON numbers, nothing else. The web default also accepts "42" for an int, and the OpenAPI
         // document then types every int as `integer | string` — so the front-end's types would be wrong too.
-        services.ConfigureHttpJsonOptions(options => options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
+        // Domain enums as camelCase strings ("fa", "inProgress", "gym"), never numbers: readable in the JSON, and the
+        // OpenAPI document — so the generated TS type — becomes a union of those strings. Registered here, not as
+        // attributes, so the Domain stays free of serializer concerns.
+        services.ConfigureHttpJsonOptions(options =>
+        {
+            options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<Language>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ProjectStatus>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<DemoKey>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+        });
 
         services.AddRouting(options => options.LowercaseUrls = true);
         services.AddProblemDetails();

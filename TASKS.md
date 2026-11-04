@@ -385,6 +385,16 @@
   Scope: `Result`/`Error` (exist since P6-T3: `Application/Common/Results`), create/update commands + FluentValidation, Markdown body via `IMarkdownRenderer`, slug uniqueness, tech ids must exist in the résumé (`techStack` or `alsoUsed`), admin endpoints.
   Depends on: **P7-T1** (Markdown renderer) — do that first; it has no other dependencies.
   Done when: service tests cover create/update/duplicate slug.
+  Status: done 2026-11-05. FluentValidation 12.2.0 (Apache-2.0; validators registered by hand, no DI package).
+  `Application/Projects`: `CreateProjectCommand`/`UpdateProjectCommand` share `IProjectFields` + `ProjectFieldsValidator`
+  (field codes from `Common/Validation/FieldErrorCodes`, e.g. `slug: ["invalid_slug"]`; tech ids via
+  `ResumeService.IsTechId`); `ProjectAdminService` List (paged, `Common/Paging`)/Get/Create/Update/Delete: validate →
+  DB checks (slug free per language, translation group exists and lacks the language, cover is an uploaded image) →
+  entity methods → one save; body rendered on save; new project = last in its language. `Error` gained `Fields`
+  (→ `HttpValidationProblemDetails` in `ErrorResults`), non-generic `Result`. Endpoints `/api/admin/projects`
+  (`AdminProjectEndpoints`). Language/ProjectStatus/DemoKey as camelCase JSON strings (no numbers), registered in
+  `AddApi`. Dashboard counts projects. A slug race between two saves ends at the unique index (500), accepted for
+  one admin. `AdminAuthorizationTests` now also fills inline `{id:guid}` constraints.
 
 - [ ] **P6-T5 Admin CRUD for projects**
   Scope: React list (sortable order, featured toggle) and form (title, slug suggestion, summary, Markdown body with the **case-study template**, status, live/health/source URLs, demo key, tech tags, cover upload, dates), delete with confirmation dialog.

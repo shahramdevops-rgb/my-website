@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using PersonalSite.Domain.Media;
+using PersonalSite.Domain.Projects;
 
 namespace PersonalSite.Application.Common.Abstractions;
 
@@ -9,6 +10,8 @@ namespace PersonalSite.Application.Common.Abstractions;
 /// </summary>
 public interface IAppDbContext
 {
+    DbSet<Project> Projects { get; }
+
     DbSet<MediaFile> MediaFiles { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);

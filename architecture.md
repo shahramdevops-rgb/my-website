@@ -409,6 +409,7 @@ configured locales (`fa`, `en`), anything else is a 404. Admin routes live under
 | `/mcp` | MCP server, read-only (P12, flag `Ai.Mcp`) |
 | `/media/{key}` | uploaded files: only keys with a `media_files` row; `public, max-age=31536000, immutable` (P6-T3) |
 | `/api/admin/media` | `POST` multipart (`file`, `altText`): JPEG/PNG/WebP by magic bytes, ≤ 5 MB, ≤ 10,000 px; own body limit (P6-T3) |
+| `/api/admin/projects`, `/api/admin/projects/{id}` | `GET` (paged: `page`, `pageSize` ≤ 100) · `POST` (201 + Location; `translationGroup` = add a translation) · `GET`/`PUT`/`DELETE` by id (P6-T4). Errors: `project.invalid` 400 with `errors: {field: [code]}` (`Common/Validation/FieldErrorCodes`), `project.slug_taken`/`translation_exists` 409, `project.not_found` 404. Enums in JSON are camelCase strings (`fa`, `inProgress`, `gym`) |
 | `/health`, `/health/ready` | infra (not routed publicly by Caddy in prod except `/health`) |
 
 `/internal/*` on the front-end (revalidation hook) is blocked by Caddy; only the API calls it over the docker network

@@ -23,6 +23,8 @@ public static class Routes
     /// <summary>Admin endpoints (P5-T4): the whole group requires the <c>Admin</c> policy.</summary>
     public const string Admin = "/admin";
     public const string Dashboard = "/dashboard";
+    public const string Projects = "/projects";
+    public const string ById = "/{id:guid}";
 
     /// <summary>
     /// Uploaded files: served at <c>/media/{key}</c> (outside <see cref="Api"/>, like an ordinary static file; Caddy

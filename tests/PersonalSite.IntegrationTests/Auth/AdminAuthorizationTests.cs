@@ -84,16 +84,20 @@ public sealed class AdminAuthorizationTests(WebAppFactory factory)
         from method in endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? [HttpMethods.Get]
         select (method, SamplePath(endpoint.RoutePattern));
 
-    // A value that fails a route constraint would make routing answer 404 before authorization runs.
+    // A value that fails a route constraint would make routing answer 404 before authorization runs. An inline
+    // constraint ("{id:guid}") is kept as its text (Content) until routing resolves it, so both forms are checked.
     private static string SamplePath(RoutePattern pattern) =>
         "/" + string.Join('/', pattern.PathSegments.Select(segment => string.Concat(segment.Parts.Select(part => part switch
         {
             RoutePatternLiteralPart literal => literal.Content,
-            RoutePatternParameterPart parameter when parameter.ParameterPolicies.Any(p => p.ParameterPolicy is GuidRouteConstraint) => Guid.CreateVersion7().ToString(),
-            RoutePatternParameterPart parameter when parameter.ParameterPolicies.Any(p => p.ParameterPolicy is IntRouteConstraint or LongRouteConstraint) => "1",
+            RoutePatternParameterPart parameter when HasPolicy(parameter, "guid") || parameter.ParameterPolicies.Any(p => p.ParameterPolicy is GuidRouteConstraint) => Guid.CreateVersion7().ToString(),
+            RoutePatternParameterPart parameter when HasPolicy(parameter, "int") || HasPolicy(parameter, "long") || parameter.ParameterPolicies.Any(p => p.ParameterPolicy is IntRouteConstraint or LongRouteConstraint) => "1",
             RoutePatternParameterPart => "sample",
             _ => string.Empty,
         }))));
+
+    private static bool HasPolicy(RoutePatternParameterPart parameter, string name) =>
+        parameter.ParameterPolicies.Any(policy => string.Equals(policy.Content, name, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// A valid session cookie for a user the login endpoint would refuse (not an admin): issued by the same cookie
