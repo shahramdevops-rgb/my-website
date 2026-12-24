@@ -381,7 +381,7 @@
   The real Kestrel 413 above the limit is not covered (the in-memory test server has no body limit); the test
   checks the endpoint metadata.
 
-- [ ] **P6-T4 Result pattern & ProjectAdminService**
+- [x] **P6-T4 Result pattern & ProjectAdminService**
   Scope: `Result`/`Error` (exist since P6-T3: `Application/Common/Results`), create/update commands + FluentValidation, Markdown body via `IMarkdownRenderer`, slug uniqueness, tech ids must exist in the résumé (`techStack` or `alsoUsed`), admin endpoints.
   Depends on: **P7-T1** (Markdown renderer) — do that first; it has no other dependencies.
   Done when: service tests cover create/update/duplicate slug.
