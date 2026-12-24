@@ -2,7 +2,7 @@
 // The message is parked in sessionStorage — this tab only, gone when it closes — and taken by the next page's
 // Toaster. Only keys are stored; the text comes from messages (admin.flash.*).
 
-export const flashKeys = ["signedIn", "signedOut"] as const;
+export const flashKeys = ["signedIn", "signedOut", "projectCreated"] as const;
 export type FlashKey = (typeof flashKeys)[number];
 
 const storageKey = "admin.flash";

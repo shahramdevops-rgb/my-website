@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PersonalSite.Application.Common.Paging;
 using PersonalSite.Application.Common.Results;
@@ -230,6 +231,63 @@ public sealed class ProjectAdminServiceTests(WebAppFactory factory)
     }
 
     [Fact]
+    public async Task Reorder_EveryProjectOfTheLanguage_SavesTheNewOrder()
+    {
+        await using var isolated = await IsolatedProjects.BeginAsync(factory, Ct);
+        var first = (await isolated.Service.CreateAsync(NewCommand(Language.En), Ct)).ShouldSucceed();
+        var second = (await isolated.Service.CreateAsync(NewCommand(Language.En), Ct)).ShouldSucceed();
+        var persian = (await isolated.Service.CreateAsync(NewCommand(Language.Fa), Ct)).ShouldSucceed();
+
+        (await isolated.Service.ReorderAsync(new(Language.En, [second.Id, first.Id]), Ct)).IsSuccess.ShouldBeTrue();
+
+        var list = await isolated.Service.ListAsync(PageRequest.Create(null, null), Ct);
+        list.Items.Select(item => item.Id).ShouldBe([second.Id, first.Id, persian.Id]);
+    }
+
+    [Fact]
+    public async Task Reorder_ListThatMissesOrAddsAProject_ReturnsOrderOutdated()
+    {
+        await using var isolated = await IsolatedProjects.BeginAsync(factory, Ct);
+        var first = (await isolated.Service.CreateAsync(NewCommand(Language.En), Ct)).ShouldSucceed();
+        var second = (await isolated.Service.CreateAsync(NewCommand(Language.En), Ct)).ShouldSucceed();
+        var persian = (await isolated.Service.CreateAsync(NewCommand(Language.Fa), Ct)).ShouldSucceed();
+
+        (await isolated.Service.ReorderAsync(new(Language.En, [second.Id]), Ct)).Error.Code.ShouldBe("project.order_outdated");
+        (await isolated.Service.ReorderAsync(new(Language.En, [persian.Id, first.Id]), Ct)).Error.Code.ShouldBe("project.order_outdated");
+        (await isolated.Service.ReorderAsync(new(Language.En, [first.Id, first.Id]), Ct)).Error.Fields!.Keys.ShouldBe(["ids"]);
+
+        var list = await isolated.Service.ListAsync(PageRequest.Create(null, null), Ct);
+        list.Items.Select(item => item.Id).ShouldBe([first.Id, second.Id, persian.Id]);
+    }
+
+    [Fact]
+    public async Task SetFeatured_LiveProject_ChangesOnlyThat()
+    {
+        var project = (await CreateAsync(NewCommand(Language.En))).ShouldSucceed();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var service = Service(scope);
+
+        (await service.SetFeaturedAsync(project.Id, new(IsFeatured: true), Ct)).IsSuccess.ShouldBeTrue();
+        var featured = (await service.GetAsync(project.Id, Ct)).ShouldSucceed();
+        featured.IsFeatured.ShouldBeTrue();
+        featured.BodyMarkdown.ShouldBe(project.BodyMarkdown);
+
+        (await service.SetFeaturedAsync(project.Id, new(IsFeatured: false), Ct)).IsSuccess.ShouldBeTrue();
+        (await service.GetAsync(project.Id, Ct)).ShouldSucceed().IsFeatured.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task SetFeatured_ArchivedOrUnknownProject_IsRefused()
+    {
+        var archived = (await CreateAsync(NewCommand(Language.En) with { Status = ProjectStatus.Archived })).ShouldSucceed();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var service = Service(scope);
+
+        (await service.SetFeaturedAsync(archived.Id, new(IsFeatured: true), Ct)).Error.Code.ShouldBe("project.featured_archived");
+        (await service.SetFeaturedAsync(Guid.CreateVersion7(), new(IsFeatured: true), Ct)).Error.Code.ShouldBe("project.not_found");
+    }
+
+    [Fact]
     public async Task List_PageOfTwo_ReturnsAtMostTwoAndCountsAll()
     {
         (await CreateAsync(NewCommand(Language.En))).ShouldSucceed();
@@ -286,6 +344,33 @@ public sealed class ProjectAdminServiceTests(WebAppFactory factory)
         await db.SaveChangesAsync(Ct);
         return file;
     }
+}
+
+/// <summary>
+/// A database where only this test's projects exist: reordering names every project of a language, so rows of tests
+/// running at the same time would get in the way. Everything happens in one transaction that is never committed.
+/// </summary>
+internal sealed class IsolatedProjects : IAsyncDisposable
+{
+    private readonly AsyncServiceScope _scope;
+
+    private IsolatedProjects(AsyncServiceScope scope) => _scope = scope;
+
+    public ProjectAdminService Service => _scope.ServiceProvider.GetRequiredService<ProjectAdminService>();
+
+    public static async Task<IsolatedProjects> BeginAsync(WebAppFactory factory, CancellationToken ct)
+    {
+        var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.BeginTransactionAsync(ct);
+        // Waits for writers in other tests and holds new ones off until the rollback; readers are not affected.
+        await db.Database.ExecuteSqlAsync($"LOCK TABLE projects IN EXCLUSIVE MODE", ct);
+        await db.Projects.ExecuteDeleteAsync(ct);
+        return new IsolatedProjects(scope);
+    }
+
+    // Disposing the scope disposes the context and its open transaction: rolled back.
+    public ValueTask DisposeAsync() => _scope.DisposeAsync();
 }
 
 internal static class ResultAssertions

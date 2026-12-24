@@ -409,7 +409,7 @@ configured locales (`fa`, `en`), anything else is a 404. Admin routes live under
 | `/mcp` | MCP server, read-only (P12, flag `Ai.Mcp`) |
 | `/media/{key}` | uploaded files: only keys with a `media_files` row; `public, max-age=31536000, immutable` (P6-T3) |
 | `/api/admin/media` | `POST` multipart (`file`, `altText`): JPEG/PNG/WebP by magic bytes, ≤ 5 MB, ≤ 10,000 px; own body limit (P6-T3) |
-| `/api/admin/projects`, `/api/admin/projects/{id}` | `GET` (paged: `page`, `pageSize` ≤ 100) · `POST` (201 + Location; `translationGroup` = add a translation) · `GET`/`PUT`/`DELETE` by id (P6-T4). Errors: `project.invalid` 400 with `errors: {field: [code]}` (`Common/Validation/FieldErrorCodes`), `project.slug_taken`/`translation_exists` 409, `project.not_found` 404. Enums in JSON are camelCase strings (`fa`, `inProgress`, `gym`) |
+| `/api/admin/projects`, `/api/admin/projects/{id}` | `GET` (paged: `page`, `pageSize` ≤ 100) · `POST` (201 + Location; `translationGroup` = add a translation) · `GET`/`PUT`/`DELETE` by id (P6-T4) · `PUT …/order` (`{language, ids}` = every project of the language, first to last) · `PUT …/{id}/featured` (P6-T5). Errors: `project.invalid` 400 with `errors: {field: [code]}` (`Common/Validation/FieldErrorCodes`), `project.slug_taken`/`translation_exists`/`order_outdated` 409, `project.featured_archived` 400, `project.not_found` 404. Enums in JSON are camelCase strings (`fa`, `inProgress`, `gym`) |
 | `/health`, `/health/ready` | infra (not routed publicly by Caddy in prod except `/health`) |
 
 `/internal/*` on the front-end (revalidation hook) is blocked by Caddy; only the API calls it over the docker network
@@ -632,8 +632,15 @@ shown (no layout shift), and the poster stays for reduced-motion users or if Web
   sessionStorage for the next page (read on every path change).
 - **Sections:** `src/lib/admin/navigation.ts` lists all seven; `ready: false` = shown with a "soon" mark, not a
   link. Each later task flips its own entry. Dashboard = `GET /api/admin/dashboard`.
-- **e2e:** `e2e/admin.spec.ts`; the browser's `/api/*` calls are forwarded to `e2e/mock-api.ts` with `page.route`
-  (no Caddy in e2e), so the session cookie round-trips like in production.
+- **Projects (P6-T5):** `/admin/projects` (one ordered list per language), `/admin/projects/new?lang=fa|en[&from=id]`
+  (`from` = write the translation of that project: facts copied, text empty), `/admin/projects/{id}`. Pages read through
+  `src/lib/admin/server.ts`; the client components write through `browserApi` + `sendToApi()` (`api-failure.ts`), which
+  turns every answer into data or `{kind, fields}` → `admin.failures.*` / `admin.fieldErrors.*`. List changes are
+  optimistic (`useOptimistic`), sent one after the other, then `router.refresh()`. The form is controlled (no form
+  action: React would empty it after a failed save) and has no rules of its own (`noValidate`).
+- **e2e:** `e2e/admin.spec.ts`, `e2e/admin-projects.spec.ts`; the browser's `/api/*` and `/media/*` calls are forwarded
+  to `e2e/mock-api.ts` with `page.route` (`e2e/admin-session.ts`; no Caddy in e2e), so the session cookie round-trips
+  like in production.
 
 ### 8.4 Retired: Razor Pages front-end (P1, 2026-10)
 

@@ -86,3 +86,15 @@ public sealed class UpdateProjectCommandValidator : AbstractValidator<UpdateProj
 {
     public UpdateProjectCommandValidator(ResumeService resume) => Include(new ProjectFieldsValidator(resume));
 }
+
+/// <summary>The shape of an order: known language, ids given and each once. Which ids is checked against the database.</summary>
+public sealed class ReorderProjectsCommandValidator : AbstractValidator<ReorderProjectsCommand>
+{
+    public ReorderProjectsCommandValidator()
+    {
+        RuleFor(command => command.Language).IsInEnum().WithErrorCode(InvalidValue);
+        RuleFor(command => command.Ids).Cascade(CascadeMode.Stop)
+            .NotNull().WithErrorCode(Required)
+            .Must(ids => ids.Distinct().Count() == ids.Count).WithErrorCode(InvalidValue);
+    }
+}

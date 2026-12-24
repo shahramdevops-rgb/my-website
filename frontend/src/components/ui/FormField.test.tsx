@@ -36,6 +36,28 @@ describe("FormField", () => {
     expect(textarea).not.toHaveAttribute("multiline");
   });
 
+  it("renders a select from its options, without leaking the prop to the DOM", () => {
+    render(
+      <FormField
+        label="Status"
+        name="status"
+        defaultValue="live"
+        options={[
+          { value: "inProgress", label: "In progress" },
+          { value: "live", label: "Live" },
+        ]}
+      />,
+    );
+
+    const select = screen.getByRole("combobox", { name: "Status" });
+    expect(select).toHaveValue("live");
+    expect(select).not.toHaveAttribute("options");
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "In progress",
+      "Live",
+    ]);
+  });
+
   it("gives two fields with the same name their own ids", () => {
     render(
       <>

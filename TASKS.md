@@ -406,9 +406,18 @@
   `AddApi`. Dashboard counts projects. A slug race between two saves ends at the unique index (500), accepted for
   one admin. `AdminAuthorizationTests` now also fills inline `{id:guid}` constraints.
 
-- [ ] **P6-T5 Admin CRUD for projects**
+- [x] **P6-T5 Admin CRUD for projects**
   Scope: React list (sortable order, featured toggle) and form (title, slug suggestion, summary, Markdown body with the **case-study template**, status, live/health/source URLs, demo key, tech tags, cover upload, dates), delete with confirmation dialog.
   Done when: full CRUD works in the browser.
+  Status: done 2026-12-24. Two endpoints were missing and came first: `PUT /api/admin/projects/order` (`{language, ids}`:
+  the whole list of that language, else 409 `project.order_outdated`) and `PUT /api/admin/projects/{id}/featured`.
+  UI in `src/app/admin/(panel)/projects/` + `src/components/admin/projects/`: one ordered list per language (move up/down
+  buttons instead of dragging: they work by keyboard and touch and need no package), featured star, delete in a native
+  `<dialog>`, link to the other language's version or "write it" (`new?lang=&from=`: facts copied, text empty). The form
+  is controlled and `noValidate`: the API's field codes are shown per field (`src/lib/admin/api-failure.ts`,
+  `admin.fieldErrors.*`), and nothing typed is lost when a save fails or the session ended. The cover is uploaded on its
+  own before saving; an uploaded image whose project is never saved stays in the storage. No preview of the Markdown
+  yet: that comes with the post editor (`architecture.md §5.2`).
 
 - [ ] **P6-T6 Cache revalidation across apps**
   Scope: `IFrontendRevalidator` (API → `POST {FRONTEND_INTERNAL_URL}/internal/revalidate`, shared secret `Revalidate__Secret`, timeout, failure logged not thrown), Next route handler revalidating tags; tags `projects`, `project:{id}`, `blog`, `post:{id}` as constants on both sides.

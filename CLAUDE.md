@@ -172,6 +172,12 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   language, translations via `translationGroup`; `Error.Fields` → `HttpValidationProblemDetails`; `/api/admin/projects`
   in `AdminProjectEndpoints`; enums `Language`/`ProjectStatus`/`DemoKey` = camelCase JSON strings; dashboard counts
   projects).
+  `P6-T5` (admin UI for projects: `app/admin/(panel)/projects/{,new,[id]}` + `components/admin/projects/`; new endpoints
+  `PUT /api/admin/projects/order` (the whole list of a language, else 409) and `…/{id}/featured`; `sendToApi()` in
+  `src/lib/admin/api-failure.ts` maps API codes to `admin.failures.*`/`admin.fieldErrors.*`; controlled `noValidate` form,
+  `suggestSlug`, case-study template, cover uploaded on its own, translation from an original (`new?lang=&from=`); UI kit:
+  `FormField options` = select, `Checkbox`, Button `danger`; panel `not-found.tsx`; `e2e/admin-projects.spec.ts` with a
+  stateful mock).
 - **Done in P7:** `P7-T1` (`IMarkdownRenderer` → `RenderedMarkdown(Html, TableOfContents, ReadingMinutes)`;
   `Infrastructure/Markdown/MarkdigRenderer` singleton: Markdig 1.6 with `DisableHtml` + an explicit extension list
   (GitHub heading ids that keep Persian letters, pipe tables, emphasis extras, task lists, autolinks, footnotes, list
@@ -190,8 +196,8 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   Shahram. It never replaces Shahram's own yes. Another Claude session may work in this checkout too: look before
   switching branches.
 - **Next task:** Shahram: decide when search engines may list the site (`SITE_NOINDEX=false`), copy backups to the PC, restore
-  drill on the server (`deploy/SHARED-SERVER.md §3`, steps 7–9). Claude: `P6-T5` (admin
-  CRUD UI for projects in Next.js on `/api/admin/projects` + `/api/admin/media`), then P6-T6, P6-T7. Shahram may still
+  drill on the server (`deploy/SHARED-SERVER.md §3`, steps 7–9). Claude: `P6-T6` (cache
+  revalidation across the apps), then P6-T7 (public project pages). Shahram may still
   retune the keyboard by ear/eye (P3-T12 hues in `globals.css`, P3-T13 switch values in `keyboard-sound.ts`).
 - **Accent color:** electric blue (`#4DB5FF` dark / `#0A63C9` light), picked by Claude at Shahram's request; easy to change (`architecture.md §8.1`).
 - **Waiting on Shahram:** before the first real image upload, decide whether uploads are re-encoded (strips EXIF/GPS;

@@ -907,3 +907,20 @@ English text; the API never needs to know the visitor's language.
 ```json
 { "status": 400, "code": "project.invalid", "errors": { "techStack[1]": ["unknown_tech"] } }
 ```
+
+### 7.22 Optimistic UI: show first, ask the server meanwhile (P6-T5)
+Pressing "move up" in the admin list reorders the rows at once; the request is still on its way. React keeps two
+versions: the real data (from the server) and an assumed one that lives only as long as the action runs.
+```tsx
+const [rows, showRows] = useOptimistic(projects);   // projects = what the server said last
+startTransition(async () => {
+  showRows(moved);          // the assumption, visible now
+  await saveOrder(moved);   // the request
+  router.refresh();         // read the truth again; then the assumption is dropped
+});
+```
+If the API refuses, nobody has to undo anything: the assumption ends and the real order is back.
+
+**The server's half:** the request carries the *whole* order, not "move this one up", and the API saves it only when it
+names exactly the projects that exist (409 otherwise). It is optimistic concurrency without a version column: two tabs
+can't combine their moves into an order nobody chose. Requests are sent one after the other for the same reason.

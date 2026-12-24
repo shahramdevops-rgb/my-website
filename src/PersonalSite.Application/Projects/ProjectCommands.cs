@@ -63,6 +63,15 @@ public sealed record CreateProjectCommand(
     DateOnly? StartedOn,
     DateOnly? FinishedOn) : IProjectFields;
 
+/// <summary>
+/// The new order of one language's projects: every project of that language, first to last. The whole list, not
+/// "move this one up", so two open tabs can't mix their moves into an order nobody chose.
+/// </summary>
+public sealed record ReorderProjectsCommand(Language Language, IReadOnlyList<Guid> Ids);
+
+/// <summary>Puts a project on the home page or takes it off, without sending the whole project.</summary>
+public sealed record FeatureProjectCommand(bool IsFeatured);
+
 /// <summary>Replaces every editable field of an existing project (a PUT: the form sends the whole project).</summary>
 public sealed record UpdateProjectCommand(
     string Slug,

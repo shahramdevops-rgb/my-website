@@ -103,6 +103,75 @@ const dashboard: Dashboard = {
   subscribers: 1234,
 };
 
+// The projects of the admin panel (P6-T5); must match e2e/admin-projects.spec.ts, which changes them and starts every
+// test with POST /e2e/reset-projects. The rules checked here are only those the tests need; the real ones have their
+// own integration tests.
+type ProjectDetails = components["schemas"]["ProjectDetailsDto"];
+type ProjectListItem = components["schemas"]["ProjectListItemDto"];
+type CreateProject = components["schemas"]["CreateProjectCommand"];
+type MediaFile = components["schemas"]["MediaFileDto"];
+
+function mockProject(n: number, fields: Partial<ProjectDetails>): ProjectDetails {
+  return {
+    id: `00000000-0000-7000-8000-00000000000${n}`,
+    language: "en",
+    translationGroup: `00000000-0000-7000-8000-0000000000a${n}`,
+    slug: `e2e-project-${n}`,
+    title: `e2e project ${n}`,
+    summary: "e2e summary",
+    bodyMarkdown: "## Problem\n\ne2e text",
+    bodyHtml: "<h2>Problem</h2><p>e2e text</p>",
+    status: "live",
+    isFeatured: false,
+    sortOrder: n,
+    liveUrl: null,
+    sourceUrl: null,
+    healthUrl: null,
+    demoKey: null,
+    techStack: ["csharp"],
+    coverImageId: null,
+    coverImageUrl: null,
+    startedOn: null,
+    finishedOn: null,
+    createdAt: "2026-12-24T10:00:00Z",
+    updatedAt: "2026-12-24T10:00:00Z",
+    ...fields,
+  };
+}
+
+function initialProjects(): ProjectDetails[] {
+  return [
+    mockProject(1, { liveUrl: "https://one.example.com", startedOn: "2024-03-01" }),
+    mockProject(2, {}),
+    mockProject(3, { status: "archived" }),
+    mockProject(4, {
+      language: "fa",
+      translationGroup: "00000000-0000-7000-8000-0000000000a2",
+      slug: "e2e-project-2",
+      title: "نمونه‌کار آزمایشی ۲",
+    }),
+  ];
+}
+
+let projects = initialProjects();
+let nextProject = 5;
+const coverUrl = "/media/e2e/cover.png";
+const cover: MediaFile = {
+  id: "00000000-0000-7000-8000-0000000000c0",
+  url: coverUrl,
+  originalFileName: "cover.png",
+  contentType: "image/png",
+  sizeBytes: 68,
+  width: 1,
+  height: 1,
+  altText: null,
+};
+// A real 1 × 1 PNG, so the browser shows it.
+const coverBytes = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+
 const port = Number(process.env.MOCK_API_PORT ?? 3101);
 
 function json(response: ServerResponse, status: number, body: unknown, headers = {}): void {
@@ -127,6 +196,133 @@ async function readJson(request: IncomingMessage): Promise<Record<string, unknow
   } catch {
     return {};
   }
+}
+
+function toListItem(project: ProjectDetails): ProjectListItem {
+  const { id, language, translationGroup, slug, title, status, isFeatured, sortOrder, updatedAt } =
+    project;
+  return { id, language, translationGroup, slug, title, status, isFeatured, sortOrder, updatedAt };
+}
+
+/** Answers with the first broken rule, or null when `fields` can be saved as project `id`. */
+function refuseProject(
+  response: ServerResponse,
+  fields: CreateProject,
+  id: string | null,
+): true | null {
+  const invalid = (status: number, code: string, errors: Record<string, string[]>) => {
+    response.writeHead(status, { "content-type": "application/problem+json" });
+    response.end(JSON.stringify({ status, code, errors }));
+    return true as const;
+  };
+
+  const errors: Record<string, string[]> = {};
+  if (!fields.title) errors.title = ["required"];
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(fields.slug)) errors.slug = ["invalid_slug"];
+  if (!fields.summary) errors.summary = ["required"];
+  if (fields.healthUrl?.startsWith("http:")) errors.healthUrl = ["https_required"];
+  if (Object.keys(errors).length > 0) return invalid(400, "project.invalid", errors);
+
+  const taken = projects.some(
+    (other) => other.id !== id && other.language === fields.language && other.slug === fields.slug,
+  );
+  return taken ? invalid(409, "project.slug_taken", { slug: ["taken"] }) : null;
+}
+
+/** /api/admin/projects, /api/admin/projects/{id} and /api/admin/media, for a signed-in admin. */
+async function handleProjects(
+  request: IncomingMessage,
+  response: ServerResponse,
+  path: string,
+): Promise<boolean> {
+  const [, id, action] = /^\/api\/admin\/projects(?:\/([^/]+))?(?:\/([^/]+))?$/.exec(path) ?? [];
+  const method = request.method;
+
+  if (method === "POST" && path === "/api/admin/media") {
+    let body = "";
+    for await (const chunk of request.setEncoding("latin1")) body += chunk;
+    // The API looks at the file's bytes too, not at its name.
+    if (body.includes("\x89PNG")) json(response, 201, cover);
+    else problem(response, 400, "media.unsupported_type");
+    return true;
+  }
+  if (!path.startsWith("/api/admin/projects")) return false;
+
+  if (method === "GET" && !id) {
+    const items = projects.toSorted(
+      (a, b) => a.language.localeCompare(b.language) || a.sortOrder - b.sortOrder,
+    );
+    json(response, 200, {
+      items: items.map(toListItem),
+      page: 1,
+      pageSize: 100,
+      totalCount: items.length,
+      totalPages: 1,
+    });
+    return true;
+  }
+
+  if (method === "PUT" && id === "order") {
+    const { language, ids } = (await readJson(request)) as { language: string; ids: string[] };
+    const known = projects.filter((project) => project.language === language);
+    if (known.length !== ids.length || known.some((project) => !ids.includes(project.id))) {
+      problem(response, 409, "project.order_outdated");
+      return true;
+    }
+    projects = projects.map((project) =>
+      project.language === language ? { ...project, sortOrder: ids.indexOf(project.id) } : project,
+    );
+    response.writeHead(204).end();
+    return true;
+  }
+
+  if (method === "POST" && !id) {
+    const fields = (await readJson(request)) as unknown as CreateProject;
+    if (refuseProject(response, fields, null)) return true;
+    const n = nextProject++;
+    const { translationGroup, ...rest } = fields;
+    const created = mockProject(n, {
+      ...rest,
+      ...(translationGroup ? { translationGroup } : {}),
+      coverImageUrl: fields.coverImageId ? coverUrl : null,
+    });
+    projects.push(created);
+    json(response, 201, created);
+    return true;
+  }
+
+  const project = projects.find((candidate) => candidate.id === id);
+  if (!project) {
+    problem(response, 404, "project.not_found");
+    return true;
+  }
+  if (method === "GET") {
+    json(response, 200, project);
+    return true;
+  }
+  if (method === "DELETE") {
+    projects = projects.filter((other) => other !== project);
+    response.writeHead(204).end();
+    return true;
+  }
+  if (method === "PUT") {
+    const fields = await readJson(request);
+    if (action !== "featured") {
+      const candidate = { ...project, ...fields } as CreateProject;
+      if (refuseProject(response, candidate, project.id)) return true;
+      fields.coverImageUrl = candidate.coverImageId ? coverUrl : null;
+    }
+    projects = projects.map((other) => (other === project ? { ...project, ...fields } : other));
+    if (action === "featured") response.writeHead(204).end();
+    else
+      json(
+        response,
+        200,
+        projects.find((other) => other.id === id),
+      );
+    return true;
+  }
+  return false;
 }
 
 /** /api/auth/* and /api/admin/*; false when the path is not one of them. */
@@ -169,11 +365,26 @@ async function handleAdmin(
     return true;
   }
 
+  if (path.startsWith("/api/admin/")) {
+    if (signedIn(request)) return handleProjects(request, response, path);
+    problem(response, 401);
+    return true;
+  }
+
   return false;
 }
 
 createServer(async (request, response) => {
   const url = new URL(request.url ?? "/", "http://localhost");
+  if (request.method === "POST" && url.pathname === "/e2e/reset-projects") {
+    projects = initialProjects();
+    response.writeHead(204).end();
+    return;
+  }
+  if (url.pathname === coverUrl) {
+    response.writeHead(200, { "content-type": "image/png" }).end(coverBytes);
+    return;
+  }
   if (await handleAdmin(request, response, url.pathname)) return;
   const lang = url.searchParams.get("lang");
 

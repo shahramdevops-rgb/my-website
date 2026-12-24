@@ -126,8 +126,8 @@ function renderAdminPage(request: NextRequest): NextResponse {
 export const config = {
   matcher: [
     {
-      // Pages only: not the API (own headers), static files, or the internal healthcheck.
-      source: "/((?!api|_next/static|_next/image|internal|favicon.ico|icon\\.svg$).*)",
+      // Pages only: not the API and the uploads it serves (own headers), static files, or the internal healthcheck.
+      source: "/((?!api|media/|_next/static|_next/image|internal|favicon.ico|icon\\.svg$).*)",
       // Link prefetches return data, not a page; they need no nonce.
       missing: [
         { type: "header", key: "next-router-prefetch" },

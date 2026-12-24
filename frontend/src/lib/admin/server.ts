@@ -6,7 +6,9 @@ import { createServerApiWithCookies } from "@/lib/api/server";
 import type { components } from "@/lib/api/schema";
 import { type Locale, localeCookieName } from "@/lib/i18n/config";
 import { resolveLocale } from "@/lib/i18n/resolve-locale";
+import { getResume } from "@/lib/resume/get-resume";
 import { adminHomePath, adminPathHeader, loginUrlFor } from "./paths";
+import type { ProjectDetails, ProjectListItem, TechOption } from "./projects";
 
 export type CurrentAdmin = components["schemas"]["CurrentAdminDto"];
 export type AdminDashboard = components["schemas"]["AdminDashboardDto"];
@@ -36,6 +38,48 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
   if (isSignedOut(response)) return redirectToLogin();
   if (!data) throw new Error(`GET /api/admin/dashboard failed with ${response.status}`);
   return data;
+}
+
+/**
+ * Every project of both languages, in public order. The list page shows them all at once — an order can only be set
+ * by someone who sees the whole list — so this reads page after page (the API sends at most 100 at a time).
+ */
+export async function getAdminProjects(): Promise<ProjectListItem[]> {
+  const api = await createServerApiWithCookies();
+  const projects: ProjectListItem[] = [];
+
+  for (let page = 1, totalPages = 1; page <= totalPages; page++) {
+    const { data, response } = await api.GET("/api/admin/projects", {
+      params: { query: { page, pageSize: 100 } },
+      cache: "no-store",
+    });
+    if (isSignedOut(response)) return redirectToLogin();
+    if (!data) throw new Error(`GET /api/admin/projects failed with ${response.status}`);
+
+    projects.push(...data.items);
+    totalPages = data.totalPages ?? 1;
+  }
+  return projects;
+}
+
+/** One project with everything the edit form needs; null when there is no such project (or the id is no id). */
+export async function getAdminProject(id: string): Promise<ProjectDetails | null> {
+  const api = await createServerApiWithCookies();
+  const { data, response } = await api.GET("/api/admin/projects/{id}", {
+    params: { path: { id } },
+    cache: "no-store",
+  });
+
+  if (isSignedOut(response)) return redirectToLogin();
+  if (response.status === 404) return null;
+  if (!data) throw new Error(`GET /api/admin/projects/{id} failed with ${response.status}`);
+  return data;
+}
+
+/** The technologies a project can name: the résumé's (ADR-013), main stack first. */
+export async function getTechOptions(locale: Locale): Promise<TechOption[]> {
+  const { techStack, alsoUsed } = await getResume(locale);
+  return [...techStack, ...alsoUsed].map(({ id, name, category }) => ({ id, name, category }));
 }
 
 /** To the login page, and back to the requested admin page afterwards (path from proxy.ts). */

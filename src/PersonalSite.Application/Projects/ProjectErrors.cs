@@ -25,6 +25,13 @@ public static class ProjectErrors
         new Error("project.cover_not_found", "The cover is not an uploaded image.", ErrorKind.Validation)
             .ForField("coverImageId", FieldErrorCodes.NotFound);
 
+    public static readonly Error FeaturedArchived =
+        new Error("project.featured_archived", "An archived project cannot be featured.", ErrorKind.Validation)
+            .ForField("isFeatured", FieldErrorCodes.FeaturedArchived);
+
+    public static readonly Error OrderOutdated = new(
+        "project.order_outdated", "The order does not list exactly the projects of this language; load the list again.", ErrorKind.Conflict);
+
     public static Error Invalid(ValidationResult validation) =>
         validation.ToError("project.invalid", "Some fields of the project are invalid.");
 }

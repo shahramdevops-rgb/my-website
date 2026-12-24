@@ -4,7 +4,7 @@
 export const adminNav = [
   { key: "dashboard", href: "/admin", ready: true },
   { key: "posts", href: "/admin/posts", ready: false }, // P7
-  { key: "projects", href: "/admin/projects", ready: false }, // P6
+  { key: "projects", href: "/admin/projects", ready: true },
   { key: "comments", href: "/admin/comments", ready: false }, // P8
   { key: "messages", href: "/admin/messages", ready: false }, // P9
   { key: "resume", href: "/admin/resume", ready: false }, // P9

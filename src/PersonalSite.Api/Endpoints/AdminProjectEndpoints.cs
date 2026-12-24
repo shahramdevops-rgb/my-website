@@ -6,7 +6,7 @@ using PersonalSite.Application.Projects;
 namespace PersonalSite.Api.Endpoints;
 
 /// <summary>
-/// <c>/api/admin/projects</c>: list, read, create, replace and delete projects. Mapped inside the admin group, so
+/// <c>/api/admin/projects</c>: list, read, create, replace, order, feature and delete projects. Mapped inside the admin group, so
 /// every one requires the <c>Admin</c> policy. Each handler binds, calls one service method and maps the result.
 /// </summary>
 public static class AdminProjectEndpoints
@@ -36,6 +36,18 @@ public static class AdminProjectEndpoints
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        projects.MapPut(Routes.Order, ReorderAsync)
+            .WithName("ReorderProjects")
+            .WithSummary("Sets the order of one language's projects; the body lists all of them, first to last.")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        projects.MapPut(Routes.ById + Routes.Featured, SetFeaturedAsync)
+            .WithName("SetProjectFeatured")
+            .WithSummary("Puts a project on the home page or takes it off; an archived project is refused.")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         projects.MapDelete(Routes.ById, DeleteAsync)
             .WithName("DeleteProject")
@@ -70,6 +82,20 @@ public static class AdminProjectEndpoints
     {
         var result = await projects.UpdateAsync(id, command, ct);
         return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error.ToProblem();
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> ReorderAsync(
+        ReorderProjectsCommand command, ProjectAdminService projects, CancellationToken ct)
+    {
+        var result = await projects.ReorderAsync(command, ct);
+        return result.IsSuccess ? TypedResults.NoContent() : result.Error.ToProblem();
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> SetFeaturedAsync(
+        Guid id, FeatureProjectCommand command, ProjectAdminService projects, CancellationToken ct)
+    {
+        var result = await projects.SetFeaturedAsync(id, command, ct);
+        return result.IsSuccess ? TypedResults.NoContent() : result.Error.ToProblem();
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> DeleteAsync(

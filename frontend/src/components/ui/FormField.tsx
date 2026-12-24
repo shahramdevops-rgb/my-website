@@ -1,9 +1,12 @@
 import { type ComponentProps, useId } from "react";
 import { cn } from "@/lib/ui/cn";
 
+type FieldOption = { value: string; label: string };
+
 type FieldElementProps =
-  | ({ multiline?: false } & ComponentProps<"input">)
-  | ({ multiline: true } & ComponentProps<"textarea">);
+  | ({ multiline?: false; options?: undefined } & ComponentProps<"input">)
+  | ({ multiline: true; options?: undefined } & ComponentProps<"textarea">)
+  | ({ multiline?: false; options: readonly FieldOption[] } & ComponentProps<"select">);
 
 type FormFieldProps = FieldElementProps & {
   label: string;
@@ -18,7 +21,7 @@ const controlClassName =
   "w-full rounded-lg border border-border bg-surface-2 px-3 py-2 text-base text-text placeholder:text-muted aria-invalid:border-danger";
 
 /**
- * A labelled input or textarea with optional hint and error. The control points at both texts with
+ * A labelled input, textarea (`multiline`) or select (`options`) with optional hint and error. The control points at both texts with
  * aria-describedby, so a screen reader reads them when the field gets focus; aria-invalid flags the error.
  * Announcing errors when the form is sent is the form's job (an Alert listing them), not each field's.
  */
@@ -40,10 +43,18 @@ export function FormField({ label, hint, error, className, ...control }: FormFie
       <label htmlFor={id} className="text-sm font-medium text-text">
         {label}
       </label>
-      {control.multiline ? (
-        <textarea rows={5} {...withoutMultiline(control)} {...shared} />
+      {control.options ? (
+        <select {...elementProps(control)} {...shared}>
+          {control.options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      ) : control.multiline ? (
+        <textarea rows={5} {...elementProps(control)} {...shared} />
       ) : (
-        <input type="text" {...withoutMultiline(control)} {...shared} />
+        <input type="text" {...elementProps(control)} {...shared} />
       )}
       {hint && (
         <p id={hintId} className="text-sm text-muted">
@@ -59,8 +70,10 @@ export function FormField({ label, hint, error, className, ...control }: FormFie
   );
 }
 
-// `multiline` only picks the element; it must not reach the DOM as an attribute.
-function withoutMultiline<T extends { multiline?: boolean }>(props: T): Omit<T, "multiline"> {
-  const { multiline, ...rest } = props;
+// `multiline` and `options` only pick the element; they must not reach the DOM as attributes.
+function elementProps<T extends { multiline?: boolean; options?: unknown }>(
+  props: T,
+): Omit<T, "multiline" | "options"> {
+  const { multiline, options, ...rest } = props;
   return rest;
 }

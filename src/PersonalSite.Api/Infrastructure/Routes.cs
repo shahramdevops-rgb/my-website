@@ -25,6 +25,8 @@ public static class Routes
     public const string Dashboard = "/dashboard";
     public const string Projects = "/projects";
     public const string ById = "/{id:guid}";
+    public const string Order = "/order";
+    public const string Featured = "/featured";
 
     /// <summary>
     /// Uploaded files: served at <c>/media/{key}</c> (outside <see cref="Api"/>, like an ordinary static file; Caddy

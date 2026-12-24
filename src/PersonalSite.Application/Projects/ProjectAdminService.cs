@@ -18,7 +18,8 @@ public sealed class ProjectAdminService(
     IAppDbContext db,
     IMarkdownRenderer markdown,
     IValidator<CreateProjectCommand> createValidator,
-    IValidator<UpdateProjectCommand> updateValidator)
+    IValidator<UpdateProjectCommand> updateValidator,
+    IValidator<ReorderProjectsCommand> reorderValidator)
 {
     /// <summary>All projects, both languages: English first, then Persian, each in the admin's order.</summary>
     public async Task<PagedList<ProjectListItemDto>> ListAsync(PageRequest page, CancellationToken ct)
@@ -105,7 +106,7 @@ public sealed class ProjectAdminService(
 
         var project = Project.Create(command.Language, slug, command.Title, command.Summary, command.TranslationGroup);
         Apply(project, command, slug);
-        // New projects go to the end of their language's list; the admin drags them into place (P6-T5).
+        // New projects go to the end of their language's list; the admin moves them into place (ReorderAsync).
         project.Reorder(await NextSortOrderAsync(command.Language, ct));
 
         db.Projects.Add(project);
@@ -145,6 +146,55 @@ public sealed class ProjectAdminService(
         return await GetAsync(project.Id, ct);
     }
 
+    /// <summary>
+    /// Sets the order of one language's projects. The list must name exactly the projects that exist now: a project
+    /// added or deleted in another tab since the list was loaded means the admin ordered something else than what
+    /// is there, so nothing is saved.
+    /// </summary>
+    public async Task<Result> ReorderAsync(ReorderProjectsCommand command, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        if (await reorderValidator.ValidateAsync(command, ct) is { IsValid: false } validation)
+        {
+            return ProjectErrors.Invalid(validation);
+        }
+
+        var projects = await db.Projects.Where(project => project.Language == command.Language).ToDictionaryAsync(project => project.Id, ct);
+        if (projects.Count != command.Ids.Count || !command.Ids.All(projects.ContainsKey))
+        {
+            return ProjectErrors.OrderOutdated;
+        }
+
+        // EF only writes the rows whose position really changed, all in one transaction.
+        for (var position = 0; position < command.Ids.Count; position++)
+        {
+            projects[command.Ids[position]].Reorder(position);
+        }
+
+        await db.SaveChangesAsync(ct);
+        return Result.Success;
+    }
+
+    /// <summary>Puts a project on the home page or takes it off. An archived project can't go there.</summary>
+    public async Task<Result> SetFeaturedAsync(Guid id, FeatureProjectCommand command, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var project = await db.Projects.SingleOrDefaultAsync(project => project.Id == id, ct);
+        if (project is null)
+        {
+            return ProjectErrors.NotFound;
+        }
+
+        if (command.IsFeatured && project.Status == ProjectStatus.Archived)
+        {
+            return ProjectErrors.FeaturedArchived;
+        }
+
+        SetFeatured(project, command.IsFeatured);
+        await db.SaveChangesAsync(ct);
+        return Result.Success;
+    }
+
     /// <summary>Deletes the project (its translations stay). Its cover image stays in the media library.</summary>
     public async Task<Result> DeleteAsync(Guid id, CancellationToken ct)
     {
@@ -177,7 +227,12 @@ public sealed class ProjectAdminService(
                 break;
         }
 
-        if (fields.IsFeatured)
+        SetFeatured(project, fields.IsFeatured);
+    }
+
+    private static void SetFeatured(Project project, bool isFeatured)
+    {
+        if (isFeatured)
         {
             project.Feature();
         }

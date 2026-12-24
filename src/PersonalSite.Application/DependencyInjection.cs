@@ -30,6 +30,7 @@ public static class DependencyInjection
         // Validators hold only their rules (and the singleton résumé), so one instance each serves every request.
         services.AddSingleton<IValidator<CreateProjectCommand>, CreateProjectCommandValidator>();
         services.AddSingleton<IValidator<UpdateProjectCommand>, UpdateProjectCommandValidator>();
+        services.AddSingleton<IValidator<ReorderProjectsCommand>, ReorderProjectsCommandValidator>();
         services.AddScoped<ProjectAdminService>();
 
         // The Api fills ResumeContent from its content files; this validator runs on it at startup (ValidateOnStart).

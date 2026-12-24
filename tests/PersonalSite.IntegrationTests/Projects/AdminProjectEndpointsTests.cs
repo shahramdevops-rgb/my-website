@@ -48,6 +48,26 @@ public sealed class AdminProjectEndpointsTests(WebAppFactory factory)
     }
 
     [Fact]
+    public async Task FeatureAndReorder_ViaApi_AnswerNoContentOrTheErrorCode()
+    {
+        await using var admin = await TestUser.CreateAsync(factory, isAdmin: true);
+        using var client = AdminClient(await admin.SignInAsync());
+        using var created = await client.PostAsJsonAsync(_path, Body($"test-{Guid.NewGuid():N}", "en", "archived", demoKey: null), Ct);
+        var id = (await created.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
+
+        using var unfeatured = await client.PutAsJsonAsync($"{_path}/{id}/featured", new { isFeatured = false }, Ct);
+        unfeatured.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        using var featured = await client.PutAsJsonAsync($"{_path}/{id}/featured", new { isFeatured = true }, Ct);
+        featured.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await ProblemAsync(featured)).GetProperty("code").GetString().ShouldBe("project.featured_archived");
+
+        using var reordered = await client.PutAsJsonAsync($"{_path}/order", new { language = "en", ids = new[] { Guid.NewGuid() } }, Ct);
+        reordered.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await ProblemAsync(reordered)).GetProperty("code").GetString().ShouldBe("project.order_outdated");
+    }
+
+    [Fact]
     public async Task Create_InvalidFields_Returns400WithFieldCodes()
     {
         await using var admin = await TestUser.CreateAsync(factory, isAdmin: true);
