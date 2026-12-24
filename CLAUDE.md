@@ -96,7 +96,7 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   `sound-off:`; `e2e/sound.spec.ts` counts started audio sources).
   `P3-T8` (`/{locale}/decisions`: six cards in `content/decisions.{fa,en}.mdx` with `DecisionList`/`Decision` +
   `Challenge`/`Choice`/`Why` from `src/components/decisions/` (each an `article`, parts a `<dl>`, labels from
-  `decisions.parts`); three from this site's ADRs, three project ones with `[placeholder]` facts; linked from the
+  `decisions.parts`); three from this site's ADRs, three about the gym, Yalfan and the cinema; linked from the
   hiring path, About and Resume (`t.rich` link); `e2e/decisions.spec.ts`).
 - **Done in P4:** `P4-T1` (`compose.prod.yaml`: GHCR images by `IMAGE_TAG`, `build: !reset`, restart + log caps, only
   Caddy on 80/443(+udp), `uploads`/`dpkeys` volumes on `/app/data/*`, `.env` as the api `env_file`; `deploy/Caddyfile`
@@ -125,8 +125,9 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   `P4-T7` (hardening for the shared server: `x-hardening` in `compose.prod.yaml` = `cap_drop ALL` (db adds back 5, the
   gateway 1), `no-new-privileges`, `read_only` + tmpfs, `pids_limit 256`; db only on the network `backend`; bodies:
   gateway 10 MB, Kestrel 1 MB; verified locally — `deploy/SHARED-SERVER.md §4`, repeat the checks on the server).
-  `P4-T8` code done, **content open** (first public version: `mainNav` leaves out sections with `ready: false`
-  (projects → P6-T7, blog → P7-T5); `src/app/icon.svg`, excluded in `proxy.ts`' matcher; `SITE_NOINDEX=true` until launch).
+  `P4-T8` code and content done 2026-12-24, **tick after the first deploy** (first public version: `mainNav` leaves out sections with `ready: false`
+  (projects → P6-T7, blog → P7-T5); `src/app/icon.svg`, excluded in `proxy.ts`' matcher; `SITE_NOINDEX=true` until launch;
+  the keyboard's card lists project names only, so it ends above the keys: keep résumé `organization` short, e2e checks it).
 - **Done in P5:** `P5-T1` (`AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>`, `AppUser` in
   `Infrastructure/Identity` (UUID v7); migration `AddIdentity` with snake_case tables via
   `Persistence/Configurations/IdentityConfigurations.cs`; `Api/Configuration/AdminAuthentication.cs`: password length
@@ -186,17 +187,14 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
 - **Server rules:** the server is Yalfan's and live with real data — nothing named `yalfan` is touched, no global Docker
   clean-up, every server command explained and approved first; before a deploy tell an open Yalfan session (`ListAgents` +
   `SendMessage`). Another Claude session may work in this checkout too: look before switching branches.
-- **Next task:** Shahram: the real content for `P4-T8` (placeholders, dates, contact links), then the first deploy in the
-  order of `deploy/SHARED-SERVER.md §3` (needs Yalfan's release with the shared network first). Claude: `P6-T5` (admin
+- **Next task:** the first deploy of `v0.2.0` in the order of `deploy/SHARED-SERVER.md §3` (network, folder, DNS and content are
+  ready; every server command approved by Shahram first). Claude: `P6-T5` (admin
   CRUD UI for projects in Next.js on `/api/admin/projects` + `/api/admin/media`), then P6-T6, P6-T7. Shahram may still
   retune the keyboard by ear/eye (P3-T12 hues in `globals.css`, P3-T13 switch values in `keyboard-sound.ts`).
 - **Accent color:** electric blue (`#4DB5FF` dark / `#0A63C9` light), picked by Claude at Shahram's request; easy to change (`architecture.md §8.1`).
 - **Waiting on Shahram:** before the first real image upload, decide whether uploads are re-encoded (strips EXIF/GPS;
-  needs an image library — a new dependency); until then he strips EXIF himself (agreed 2026-11-05); contact links (`Site:Social:Email|GitHub|Telegram`); optional display face (P2-T8 left it out);
-  real résumé facts — every `[placeholder]` and `2000-01` date in `src/PersonalSite.Api/Content/resume.*.json`;
-  About story — the `[placeholder]` sentence and a review of the drafted text in `frontend/content/about.*.mdx`; a photo;
-  Decisions page — confirm every `[placeholder]` project fact (gym, cinema, microservices) in `frontend/content/decisions.*.mdx`;
-  the drafted `alsoUsed` descriptions in `resume.*.json`, and which jobs used each (`experience[].tech`).
+  needs an image library — a new dependency); until then he strips EXIF himself (agreed 2026-11-05); optional display face (P2-T8 left it out);
+  a photo for About (Shahram sends one later); the drafted `alsoUsed` descriptions in `resume.*.json`.
 - **Code today:** an API-only ASP.NET Core app (`/health`, `/health/ready`, `GET /api/site`, `GET /api/resume?lang=`; unknown paths → 404
   ProblemDetails; CSP `default-src 'none'`). Every build rewrites `openapi/v1.json` — commit it with contract changes.
   `frontend/` serves `/fa` and `/en` (header/footer shell + the Bento home from `/api/site` and `/api/resume`; pages not

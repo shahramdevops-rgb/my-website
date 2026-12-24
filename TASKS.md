@@ -317,7 +317,8 @@
   engines until launch (`SITE_NOINDEX`), security updates of the dependencies. Shahram: real content instead of every
   `[placeholder]` and `2000-01` date, contact links.
   Done when: no link on the public site answers 404, no `[placeholder]` is visible, the contact page has a way to reach him.
-  Status: code done 2026-12-24 (`e2e/layout.spec.ts` checks every menu link). Open: the content.
+  Status: code and content done 2026-12-24 (`e2e/layout.spec.ts` checks every menu link, `e2e/keyboard.spec.ts` that the
+  card stays above the keys with three projects). Open: contact links in the server's `.env`; tick after the first deploy.
 
 ## Phase 5 — Admin panel & authentication
 
