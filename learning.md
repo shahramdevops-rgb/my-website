@@ -962,3 +962,39 @@ rule about the *screen* (`sm:`) can't be right for both. A container query asks 
 parent, `@sm:grid-cols-3` inside.
 
 **Try it:** open the project list at 1440 px, then at 360 px: the map stands upright only where its own card is narrow.
+
+---
+
+## Part 8 — AI
+
+### 8.1 Embeddings: meaning as a point in space (P12-T1)
+An embedding model turns a text into a list of numbers, here 384. Read them as coordinates: texts with a similar meaning
+land close together, whatever words or language they use.
+```
+"چطور رمز عبورم را عوض کنم؟"   ─┐ 0.85   same meaning, no word in common
+"روش تغییر گذرواژه چیست؟"      ─┘
+"بهترین رستوران شهر کجاست؟"       0.76   unrelated
+```
+**Cosine similarity** is how "close" is measured: the cosine of the angle between two vectors, 1 = same direction. Our
+vectors are scaled to length 1, and then the cosine is just the dot product: multiply pairwise, add up.
+```csharp
+var similarity = a.Zip(b, (x, y) => x * y).Sum();
+```
+- **Only the order counts, not the number.** This model gives even unrelated texts 0.76. "0.8 is similar" is wrong; "this
+  passage scores higher than that one" is right.
+- **Question and passage are told apart.** The model was trained with `query: ` and `passage: ` in front of the text. Forget
+  it and nothing fails, the results just get worse, so our generator refuses a call that doesn't say which one it is.
+- **It is not a chat model.** It can't write a sentence. In RAG it finds the passages, another model writes the answer.
+
+### 8.2 Running a model inside the API (P12-T1)
+An `.onnx` file is a frozen calculation: a graph of matrix multiplications plus the weights. ONNX Runtime executes it, so
+there is no Python and no second service.
+- **Tokens.** The model reads numbers, not letters: the tokenizer cuts a text into word pieces from a list of 250,000 and
+  returns their numbers. One wrong number raises no error, so the tests compare ours with the original tokenizer.
+- **Quantization (int8).** Weights stored in one byte instead of four: 118 MB instead of 470, and just as good in our test.
+  The catch: older CPUs add two products in 16 bits, and full-range int8 weights can overflow there, without any error.
+- **Threads.** The library starts one thread per core of the *host*. In a container limited to one CPU they fight for the same
+  quota, so we ask for one.
+- **Load late.** The model takes 200 MB, so the first call loads it, not the start of the app.
+
+**Try it:** `dotnet run --project src/PersonalSite.Api -- --embedding-check`

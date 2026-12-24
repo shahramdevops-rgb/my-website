@@ -114,4 +114,5 @@ attacker gets code running inside one of this site's containers, what can they r
   visitors' data; decide before comments and messages exist (P8/P9). Yalfan encrypts with a public key and decrypts on
   the PC — the example to follow.
 - **Memory.** Measured locally under light load: about 190 MB for the four containers together. Look at
-  `docker stats` a week after the first deploy.
+  `docker stats` a week after the first deploy. Once an `Ai.*` feature is on, the API also holds the embedding model
+  (P12-T1): about 300 of its 384 MB under load, measured locally. A higher limit is agreed with Yalfan first.

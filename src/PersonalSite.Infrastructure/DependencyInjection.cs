@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using PersonalSite.Application.Common.Abstractions;
+using PersonalSite.Infrastructure.Ai;
 using PersonalSite.Infrastructure.Files;
 using PersonalSite.Infrastructure.Frontend;
 using PersonalSite.Infrastructure.Markdown;
@@ -26,6 +28,7 @@ public static class DependencyInjection
         services.AddPersistence();
         services.AddFileStorage();
         services.AddFrontendRevalidation();
+        services.AddEmbeddings();
 
         // Stateless after construction (pipeline and sanitizer are configured once): one instance for the app.
         services.AddSingleton<IMarkdownRenderer, MarkdigRenderer>();
@@ -41,6 +44,17 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddSingleton<IFileStorage, LocalFileStorage>();
+    }
+
+    private static void AddEmbeddings(this IServiceCollection services)
+    {
+        services.AddOptions<EmbeddingOptions>()
+            .BindConfiguration(EmbeddingOptions.SectionName)
+            .Validate(options => !string.IsNullOrWhiteSpace(options.ModelPath), "Ai:Embeddings:ModelPath is not set.")
+            .ValidateOnStart();
+
+        // Registered always, loaded by the first call: with every Ai.* flag off the model costs nothing.
+        services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>, OnnxEmbeddingGenerator>();
     }
 
     private static void AddFrontendRevalidation(this IServiceCollection services)

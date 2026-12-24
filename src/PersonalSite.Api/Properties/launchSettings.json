@@ -7,7 +7,9 @@
       "launchBrowser": true,
       "applicationUrl": "http://localhost:5080",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Ai__Embeddings__ModelPath": "../../models/multilingual-e5-small",
+        "ORT_DISABLE_TELEMETRY": "1"
       }
     }
   }

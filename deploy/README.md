@@ -115,6 +115,13 @@ dc restart frontend           # restart one service
 dc up -d                      # apply a changed .env
 ```
 
+How fast the local embedding model runs on this server, and how much memory it needs (P12-T1; a separate container that
+exits by itself, no database, the running site is not touched; aim: a question below 100 ms):
+
+```bash
+dc run --rm --no-deps api --embedding-check
+```
+
 Always with both `-f` files: a bare `docker compose` would load the development overrides.
 
 ## 7. Backups and restore

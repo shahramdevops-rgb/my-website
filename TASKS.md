@@ -660,17 +660,29 @@
 > **Before the launch, right after P6-T7:** P12-T1 → P12-T2 → P12-T8 → P12-T9 → P12-T10 → P12-T11. The others stay after
 > the launch.
 
-- [ ] **P12-T1 Local embedding model**
+- [x] **P12-T1 Local embedding model**
   Scope: `IEmbeddingGenerator<string, Embedding<float>>` with ONNX Runtime and a small multilingual model with good Persian support (licence checked); model file in the image or a mounted volume — never downloaded at runtime.
   The API container is limited to 384 MB: measure the model's memory first; a higher limit is agreed with Yalfan.
   Done when: two Persian sentences with the same meaning score closer than an unrelated pair; one embedding < 100 ms on the VPS CPU.
   Learn: embeddings, cosine similarity.
+  Status: done 2026-12-25, one check open: the time on the VPS's CPU. At the next deploy (new image loaded, before `up`):
+  `docker compose -f compose.yaml -f compose.prod.yaml run --rm --no-deps api --embedding-check` (`deploy/README.md §6`).
+  Model: `multilingual-e5-small`, int8, 384 numbers, MIT (`models/README.md`). Published Persian scores (MTEB results
+  repository): better than `paraphrase-multilingual-MiniLM-L12-v2` in 22 of 24 tests.
+  Measured on Shahram's PC in the hardened image (one CPU, 384 MB): a question 4 ms, a passage of 540 characters 33 ms, loading
+  1.6 s (first use only). Memory: the whole process needs between 200 and 240 MB with the model; the API under load
+  without it 114 MB, so about 300 of the 384 MB together. The limit stays; look again after P12-T2.
 
 - [ ] **P12-T2 Vector storage & indexing**
   Scope: pgvector (DB image becomes a pgvector build of PostgreSQL 17), `content_embeddings`, HNSW index, indexing on publish via a background queue, admin "re-index all".
   First sources: the résumé and the published projects; posts join when P7 exists. About, Services and Decisions are MDX in
   the front-end, which the API can't read: decide in this task how their text gets into the index (e.g. exported at build).
   Every chunk keeps its language, title and page URL, so an answer can link to its source.
+  From P12-T1: vectors have 384 numbers and length 1; store the model's name with them (another model = re-index). The
+  model reads 512 tokens and drops the rest, so chunks stay below that. **Before storing anything, compare e5 with MiniLM
+  on the real chunks** with about 30 questions per language: with 11 colloquial questions per language over 11 passages, e5 had the right passage first in 7
+  and among the first three in 9; MiniLM in 6 (fa) / 8 (en) and in 11. Too few to decide, and against the published
+  scores, but changing the model is cheap only until vectors are stored.
   Done when: publishing a project (later: a post) creates its chunks; integration test with pgvector.
 
 - [ ] **P12-T3 Semantic search page**
@@ -696,7 +708,8 @@
 - [ ] **P12-T8 Public assistant: API** (ADR-030)
   Scope: `POST /api/assistant/messages` (Server-Sent Events): embed the question → hybrid search (P12-T2) → prompt with the
   best passages → `IChatClient` (`Ai:Chat:*`, AvalAI today) → stream the answer with its sources. Nothing relevant found →
-  "I don't know" without calling the model. Public content only, no tools, so an injected instruction has nothing to
+  "I don't know" without calling the model (e5's scores lie close together: unrelated ≈ 0.76–0.83, same meaning ≈
+  0.85–0.94, so find the threshold with real questions). Public content only, no tools, so an injected instruction has nothing to
   reach. Limits: own rate limit `assistant`, question length, answer tokens, a daily token budget kept in the DB, timeout.
   Flag `Ai.Chat`. The answer also carries what really happened: passages, scores, milliseconds per step (ADR-018).
   Done when: tests with a fake `IChatClient` cover answer + sources, nothing found, budget spent, provider down, flag off

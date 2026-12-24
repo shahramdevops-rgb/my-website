@@ -200,12 +200,20 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   extras) → HtmlSanitizer 10 allow-list (`SanitizeDom` with its own CSS-aware parser; only `text-align` styles;
   http/https/mailto) → own DOM pass (`dir`, `rel`, external images removed, checkboxes disabled, known classes only);
   `MarkdigRendererTests` = XSS payloads through both layers, checked on the parsed output).
+- **Done in P12:** `P12-T1` (local embedding model: `multilingual-e5-small` int8, not in git: `dotnet msbuild
+  models/embedding-model.proj` fetches it with fixed revision + SHA-256 (after a clone, in CI, in the Dockerfile → `/app/models`);
+  `Infrastructure/Ai/OnnxEmbeddingGenerator` = singleton `IEmbeddingGenerator`, loaded by the first call (≈ 200 MB, nothing
+  while `Ai.*` is off), one text at a time; call it only through `EmbedQuestionAsync`/`EmbedPassagesAsync`
+  (`Application/Common/Embeddings`, they set the prefix the model needs); `E5Tokenizer` checked against the original's ids;
+  `ORT_DISABLE_TELEMETRY=1` in Dockerfile/launchSettings/CI, because ONNX Runtime reports usage to Microsoft by default;
+  `--embedding-check` measures speed and memory on any machine, **still to be run on the server**).
 - **Done in P13 (pulled forward):** `P13-T3` (`.github/dependabot.yml` weekly grouped updates for NuGet/npm/Actions/
   Docker, majors + held-back TS/ESLint ignored; CI fails on vulnerable NuGet packages (transitive too) and on
   high/critical `pnpm audit --prod`).
 - **GitHub:** `main` pushed on 2026-10-23 (fast-forward to the stacked branches); CI green there for the first time.
-  Last push 2026-12-24 (`d51da0d`). **Not pushed yet:** P6-T5, P6-T6, P6-T7, P3-T15 and P3-T17, all on
-  `feat/P6-T7-public-projects`; the next task branches off from there (or from `main` once it is pushed).
+  Last push 2026-12-24 (`d51da0d`). **Not pushed yet:** P6-T5, P6-T6, P6-T7, P3-T15 and P3-T17 on
+  `feat/P6-T7-public-projects`, P12-T1 on `feat/P12-T1-local-embeddings` (branched off from it, worktree `../my-website-p12`); the next
+  task branches off from there (or from `main` once it is pushed).
 - **Server rules:** the server is Yalfan's and live with real data — nothing named `yalfan` is touched, no global Docker
   clean-up, every server command explained and approved first. **Before anything goes to the server** (deploy, images,
   `.env`, crontab, restart, clean-up) **ask Yalfan and wait for the answer**: an open Yalfan session (`ListAgents` +
@@ -214,7 +222,8 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   switching branches, and if one is working on this repo, use your own `git worktree` (e2e ports 3100/3101 are shared).
 - **Next task:** Shahram: decide when search engines may list the site (`SITE_NOINDEX=false`), copy backups to the PC, restore
   drill on the server (`deploy/SHARED-SERVER.md §3`, steps 7–9); after the next deploy, enter the gym and Yalfan in the admin
-  panel (fa + en). Claude: the public assistant, `P12-T1`, `T2`, `T8`, `T9`, `T10`, `T11` (ADR-030), then `P6-T8`. Shahram may still
+  panel (fa + en). Claude: the public assistant, `P12-T2` (first compare the two models on real chunks, see the task),
+  `T8`, `T9`, `T10`, `T11` (ADR-030), then `P6-T8`. Shahram may still
   retune the keyboard by ear/eye (P3-T12 hues in `globals.css`, P3-T13 switch values in `keyboard-sound.ts`).
 - **Accent color:** electric blue (`#4DB5FF` dark / `#0A63C9` light), picked by Claude at Shahram's request; easy to change (`architecture.md §8.1`).
 - **Waiting on Shahram:** the status of the cinema project on the site (archived can't be featured on Home); before the first real image upload, decide whether uploads are re-encoded (strips EXIF/GPS;
@@ -313,10 +322,10 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
 React Three Fiber · openapi-typescript + openapi-fetch · Vitest + Testing Library · Playwright (+ axe).
 **Back-end:** ASP.NET Core 10 (LTS) Minimal APIs · OpenAPI · light Clean Architecture (Domain / Application /
 Infrastructure / Api) · PostgreSQL 17 + EF Core 10 (snake_case) · ASP.NET Identity (cookie, single admin) ·
-Markdig + HtmlSanitizer · FluentValidation · Microsoft.FeatureManagement · Serilog · xUnit v3 + Shouldly +
-NSubstitute + Testcontainers.
+Markdig + HtmlSanitizer · ONNX Runtime + Microsoft.Extensions.AI (local embeddings) · FluentValidation ·
+Microsoft.FeatureManagement · Serilog · xUnit v3 + Shouldly + NSubstitute + Testcontainers.
 **Ops:** Docker Compose (frontend, api, db; Caddy in dev, the `personalsite` gateway in prod) · Umami · GitHub Actions → GHCR (two images).
-Planned for P12 (approve per task): Microsoft.Extensions.AI · ONNX Runtime · pgvector · MCP C# SDK.
+Planned for P12 (approve per task): pgvector · MCP C# SDK.
 
 ## 7. Architecture decisions (summary — full ADRs in `architecture.md §11`)
 
@@ -450,6 +459,7 @@ Accessibility: WCAG AA contrast, keyboard navigable, visible focus. The botanica
 ## 14. Useful commands
 
 ```powershell
+dotnet msbuild models/embedding-model.proj    # once per clone/worktree: the embedding model (tests need it)
 docker compose up -d db                       # start PostgreSQL only
 dotnet watch --project src/PersonalSite.Api   # API with hot reload (http://localhost:5080)
 dotnet ef migrations add <Name> -p src/PersonalSite.Infrastructure -s src/PersonalSite.Api

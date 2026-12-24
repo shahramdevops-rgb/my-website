@@ -43,6 +43,9 @@ dp-keys/
 backups/
 *.dump
 
+# ---------- Embedding model (dotnet msbuild models/embedding-model.proj) ----------
+models/*/
+
 # ---------- OS ----------
 Thumbs.db
 ehthumbs.db

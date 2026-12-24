@@ -45,6 +45,7 @@ ways to run it.
 git clone <repo-url> my-website
 cd my-website
 Copy-Item .env.example .env        # then edit values (at least POSTGRES_PASSWORD)
+dotnet msbuild models/embedding-model.proj   # once: the local embedding model (123 MB, models/README.md); tests need it
 ```
 
 ### Option A — everything in containers (closest to production)
@@ -98,6 +99,7 @@ In this mode Next.js itself forwards `/api/*` to `:5080` (a `rewrites` rule acti
 dotnet build
 dotnet test                                        # needs Docker running (Testcontainers)
 dotnet format --verify-no-changes
+dotnet run --project src/PersonalSite.Api -- --embedding-check   # speed and memory of the embedding model here
 dotnet ef migrations add <Name> -p src/PersonalSite.Infrastructure -s src/PersonalSite.Api
 dotnet ef migrations script -p src/PersonalSite.Infrastructure -s src/PersonalSite.Api   # review SQL
 
