@@ -163,6 +163,64 @@
         }
       }
     },
+    "/api/projects/health": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Live status of one language's watched projects: the last check, at most a few minutes old.",
+        "operationId": "ListProjectHealth",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "fa",
+                "en"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectHealthDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{lang}/{slug}": {
       "get": {
         "tags": [
@@ -1646,6 +1704,37 @@
           }
         },
         "description": "Everything the admin's edit form needs: the editable fields as UpdateProjectCommand takes them,\nplus what the server derived (rendered HTML, cover URL, sort order, timestamps)."
+      },
+      "ProjectHealthDto": {
+        "required": [
+          "slug",
+          "state",
+          "checkedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ProjectHealthState"
+          },
+          "checkedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        },
+        "description": "A project's live status for visitors. Never the health URL itself. `CheckedAt` is `null` until the first\ncheck: a state without a time would claim more than we measured (ADR-018)."
+      },
+      "ProjectHealthState": {
+        "enum": [
+          "unknown",
+          "up",
+          "down"
+        ]
       },
       "ProjectListItemDto": {
         "required": [

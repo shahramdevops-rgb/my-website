@@ -166,7 +166,12 @@
     "period": "زمان",
     "tech": "ابزارها",
     "onThisPage": "در این صفحه",
-    "systemMap": "نقشهٔ سیستم: {title}"
+    "systemMap": "نقشهٔ سیستم: {title}",
+    "live": {
+      "up": "در دسترس",
+      "down": "پاسخ نمی‌دهد",
+      "checked": "آخرین بررسی: {when}"
+    }
   },
   "resume": {
     "meta": {

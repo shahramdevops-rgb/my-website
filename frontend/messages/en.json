@@ -166,7 +166,12 @@
     "period": "When",
     "tech": "Technologies",
     "onThisPage": "On this page",
-    "systemMap": "System map: {title}"
+    "systemMap": "System map: {title}",
+    "live": {
+      "up": "Online",
+      "down": "Not responding",
+      "checked": "checked {when}"
+    }
   },
   "resume": {
     "meta": {

@@ -7,6 +7,7 @@ import { Link } from "@/lib/i18n/navigation";
 import type { Project } from "@/lib/projects/get-projects";
 import { cn } from "@/lib/ui/cn";
 import { CoverImage } from "./CoverImage";
+import { LiveStatus } from "./LiveStatus";
 import { ProjectTags } from "./ProjectTags";
 import { SystemMap } from "./SystemMap";
 
@@ -34,7 +35,7 @@ export function ProjectCard({
   className,
 }: ProjectCardProps) {
   const t = useTranslations("projects");
-  const { slug, title, summary, status, liveUrl, techStack, cover } = project;
+  const { slug, title, summary, status, liveUrl, techStack, cover, liveCheck } = project;
   const headingId = `project-${slug}`;
   const href = `/projects/${slug}`;
 
@@ -75,8 +76,8 @@ export function ProjectCard({
       {/* The system map already names every technology. */}
       {cover && <ProjectTags tech={techStack} />}
 
-      {(lead || liveUrl) && (
-        <div className="mt-auto flex flex-wrap items-center gap-3 pt-2">
+      {(lead || liveUrl || liveCheck) && (
+        <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-3 pt-2">
           {lead && (
             <ButtonLink href={href} className="relative z-10">
               {t("caseStudy")}
@@ -89,6 +90,7 @@ export function ProjectCard({
               className={cn("relative z-10", buttonClassName(lead ? "ghost" : "link"))}
             />
           )}
+          {liveCheck && <LiveStatus check={liveCheck} />}
         </div>
       )}
     </BentoCard>

@@ -475,9 +475,12 @@
 > **Next after P6-T7: the site's AI assistant** — P12-T1, P12-T2, P12-T8, P12-T9, P12-T10, P12-T11, in this order (ADR-030, Shahram's
 > decision of 2026-12-25). P6-T8 and the rest of this phase continue after it.
 
-- [ ] **P6-T8 Live status monitor**
+- [x] **P6-T8 Live status monitor**
   Scope: `ProjectHealthMonitor : BackgroundService` (`PeriodicTimer` 5 min, 5 s timeout, typed `HttpClient`), last result in memory (`Up`/`Down`/`Unknown` + checked-at), exposed by the project endpoints; badge 🟢/🔴 "checked N min ago".
   Done when: tests with a fake handler cover up, down and timeout; failures never break a page.
+  Differences: a *named* client (a typed one inside a singleton would never be renewed); an endpoint of its own,
+  `GET /api/projects/health?lang=`, because the project answers are cached for up to an hour; off in production until
+  P12-T10 opens a way out.
   Learn: background services, `IHttpClientFactory`.
 
 - [ ] **P6-T9 Gym system — flagship case study (content)**
@@ -714,6 +717,8 @@
   Scope: today no container of this site can reach the internet (`internal` + `isolated` networks). Open one narrow way: only
   the API, only to the provider's host over HTTPS; everything else stays closed. DB image → pgvector on the server (backup
   first). `Ai__Chat__*` in `.env`. **Ask Yalfan first**, then Shahram's yes for each server command.
+  The same way out, to the hosts of the projects' health URLs, brings the live status (P6-T8): then
+  `ProjectHealth__Enabled` in `compose.prod.yaml` becomes `"true"`.
   Done when: from the API container the provider answers and any other host fails; the daily budget is tested on the
   server; switching `Ai.Chat` off removes the assistant and the rest of the site is unchanged.
 

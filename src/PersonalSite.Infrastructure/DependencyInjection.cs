@@ -7,6 +7,7 @@ using PersonalSite.Application.Common.Abstractions;
 using PersonalSite.Infrastructure.Files;
 using PersonalSite.Infrastructure.Frontend;
 using PersonalSite.Infrastructure.Markdown;
+using PersonalSite.Infrastructure.Monitoring;
 using PersonalSite.Infrastructure.Persistence;
 using PersonalSite.Infrastructure.Persistence.Interceptors;
 using PersonalSite.Infrastructure.Persistence.Seed;
@@ -26,6 +27,7 @@ public static class DependencyInjection
         services.AddPersistence();
         services.AddFileStorage();
         services.AddFrontendRevalidation();
+        services.AddProjectHealthMonitor();
 
         // Stateless after construction (pipeline and sanitizer are configured once): one instance for the app.
         services.AddSingleton<IMarkdownRenderer, MarkdigRenderer>();
@@ -55,6 +57,30 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddSingleton<IFrontendRevalidator, HttpFrontendRevalidator>();
+    }
+
+    private static void AddProjectHealthMonitor(this IServiceCollection services)
+    {
+        services.AddOptions<ProjectHealthOptions>()
+            .BindConfiguration(ProjectHealthOptions.SectionName)
+            .Validate(options => options.Interval >= TimeSpan.FromSeconds(10), "ProjectHealth:Interval must be at least 10 seconds.")
+            .Validate(options => options.Timeout > TimeSpan.Zero, "ProjectHealth:Timeout must be positive.")
+            .ValidateOnStart();
+
+        // One store behind two types: the monitor publishes to it, ProjectHealthService only reads.
+        services.AddSingleton<ProjectHealthStore>();
+        services.AddSingleton<IProjectHealth>(serviceProvider => serviceProvider.GetRequiredService<ProjectHealthStore>());
+
+        services.AddHttpClient(ProjectHealthMonitor.HttpClientName, (serviceProvider, client) =>
+            {
+                client.Timeout = serviceProvider.GetRequiredService<IOptions<ProjectHealthOptions>>().Value.Timeout;
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("PersonalSite-HealthCheck");
+            })
+            // Its loggers write every URL, four lines per check; the monitor logs what matters, without the path.
+            .RemoveAllLoggers()
+            // A health URL answers itself. A redirect (to a login or an error page that says 200) must not count as up.
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+        services.AddHostedService<ProjectHealthMonitor>();
     }
 
     private static void AddPersistence(this IServiceCollection services)

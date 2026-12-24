@@ -361,6 +361,8 @@ internal sealed class IsolatedProjects : IAsyncDisposable
     /// <summary>The visitors' side, inside the same transaction.</summary>
     public ProjectService PublicService => _scope.ServiceProvider.GetRequiredService<ProjectService>();
 
+    public ProjectHealthService HealthService => _scope.ServiceProvider.GetRequiredService<ProjectHealthService>();
+
     public static async Task<IsolatedProjects> BeginAsync(WebAppFactory factory, CancellationToken ct)
     {
         var scope = factory.Services.CreateAsyncScope();

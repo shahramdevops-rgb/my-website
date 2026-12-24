@@ -50,6 +50,20 @@ test("the list shows the language's projects in admin order and leads to a case 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("e2e project 2");
 });
 
+test("a watched project shows its last check, one that couldn't be checked shows nothing", async ({
+  page,
+}) => {
+  await page.goto("/en/projects");
+  const cards = page.getByRole("article");
+  await expect(cards.nth(0)).toContainText("Online");
+  await expect(cards.nth(0).getByText("checked 3 minutes ago")).toBeVisible();
+  await expect(cards.nth(1)).toContainText("Not responding");
+  await expect(cards.nth(2)).not.toContainText("checked");
+
+  await page.goto("/fa/projects/e2e-project-2");
+  await expect(page.getByText("آخرین بررسی: ۳ دقیقه پیش")).toBeVisible();
+});
+
 test("the case study has the facts, the text and links to its sections", async ({ page }) => {
   await page.goto("/en/projects/e2e-project-1");
 

@@ -16,6 +16,8 @@ public static class Routes
     /// <summary>The portfolio: public here, managed under <see cref="Admin"/> with the same name.</summary>
     public const string Projects = "/projects";
     public const string ByLanguageAndSlug = "/{lang}/{slug}";
+    /// <summary>The projects' live status, below <see cref="Projects"/> (P6-T8); not the API's own health.</summary>
+    public const string ProjectHealth = "/health";
 
     /// <summary>Admin sign-in (P5-T3): <see cref="Login"/>, <see cref="Logout"/> and <see cref="Me"/> are below it.</summary>
     public const string Auth = "/auth";

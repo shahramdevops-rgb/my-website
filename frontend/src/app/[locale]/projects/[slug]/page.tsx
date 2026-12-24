@@ -5,6 +5,7 @@ import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { RichText } from "@/components/content/RichText";
 import { CoverImage } from "@/components/projects/CoverImage";
+import { LiveStatus } from "@/components/projects/LiveStatus";
 import { ProjectFacts } from "@/components/projects/ProjectFacts";
 import { SystemMap } from "@/components/projects/SystemMap";
 import { BackLink } from "@/components/ui/BackLink";
@@ -70,6 +71,7 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/proje
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <h1 className="text-3xl font-bold text-text md:text-4xl">{project.title}</h1>
           <Badge status={project.status} />
+          {project.liveCheck && <LiveStatus check={project.liveCheck} />}
         </div>
         <p className="mt-3 max-w-3xl text-lg text-muted">{project.summary}</p>
       </header>

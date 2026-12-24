@@ -77,6 +77,9 @@ public sealed class WebAppFactory : WebApplicationFactory<Program>, IAsyncLifeti
                 ["Media:UploadsPath"] = UploadsPath,
                 ["Revalidate:FrontendUrl"] = Frontend.Url,
                 ["Revalidate:Secret"] = RevalidateSecret,
+                // Tests save projects with health URLs; nothing here may call the internet. ProjectHealthMonitorTests run
+                // rounds themselves, against a fake network.
+                ["ProjectHealth:Enabled"] = "false",
             }));
     }
 }

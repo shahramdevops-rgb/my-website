@@ -271,6 +271,25 @@ function handlePublicProjects(response: ServerResponse, url: URL): boolean {
     return true;
   }
 
+  // The live status (P6-T8): the first project answers, the second doesn't, the third couldn't be checked.
+  if (url.pathname === "/api/projects/health") {
+    const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+    const states = [
+      { state: "up", checkedAt: minutesAgo(3) },
+      { state: "down", checkedAt: minutesAgo(3) },
+      { state: "unknown", checkedAt: null },
+    ];
+    json(
+      response,
+      200,
+      projects
+        .filter((project) => project.language === url.searchParams.get("lang"))
+        .toSorted((a, b) => a.sortOrder - b.sortOrder)
+        .map(({ slug }, index) => ({ slug, ...(states[index] ?? states[2]) })),
+    );
+    return true;
+  }
+
   const [, lang, slug] = /^\/api\/projects\/([^/]+)\/([^/]+)$/.exec(url.pathname) ?? [];
   if (!lang) return false;
   const project = projects.find((other) => other.language === lang && other.slug === slug);

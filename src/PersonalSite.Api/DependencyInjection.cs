@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 using PersonalSite.Api.Auth;
 using PersonalSite.Api.Configuration;
 using PersonalSite.Api.Infrastructure;
+using PersonalSite.Application.Projects;
 using PersonalSite.Application.Site;
 using PersonalSite.Domain.Common;
 using PersonalSite.Domain.Projects;
@@ -77,6 +78,7 @@ public static class DependencyInjection
             options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<Language>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ProjectStatus>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ProjectHealthState>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<DemoKey>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
         });
 

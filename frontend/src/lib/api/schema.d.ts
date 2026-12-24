@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Live status of one language's watched projects: the last check, at most a few minutes old. */
+        get: operations["ListProjectHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{lang}/{slug}": {
         parameters: {
             query?: never;
@@ -397,6 +414,18 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        /**
+         * @description A project's live status for visitors. Never the health URL itself. `CheckedAt` is `null` until the first
+         *     check: a state without a time would claim more than we measured (ADR-018).
+         */
+        ProjectHealthDto: {
+            slug: string;
+            state: components["schemas"]["ProjectHealthState"];
+            /** Format: date-time */
+            checkedAt: null | string;
+        };
+        /** @enum {unknown} */
+        ProjectHealthState: "unknown" | "up" | "down";
         /** @description A row of the admin's project list. */
         ProjectListItemDto: {
             /** Format: uuid */
@@ -699,6 +728,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PagedListOfPublicProjectDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListProjectHealth: {
+        parameters: {
+            query: {
+                lang: "fa" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectHealthDto"][];
                 };
             };
             /** @description Bad Request */

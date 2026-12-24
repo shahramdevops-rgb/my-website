@@ -58,6 +58,31 @@ describe("ProjectCard", () => {
     );
   });
 
+  it("says nothing about the live status when nobody checked", () => {
+    const card = renderCard();
+
+    expect(within(card).queryByText(/checked/)).toBeNull();
+  });
+
+  it.each([
+    ["up", "Online"],
+    ["down", "Not responding"],
+  ] as const)("shows a check that found the site %s, with its time", (state, words) => {
+    const card = renderCard({
+      liveCheck: {
+        state,
+        checkedAt: "2026-12-25T10:00:00Z",
+        readAt: new Date("2026-12-25T10:03:20Z"),
+      },
+    });
+
+    expect(within(card).getByText(words)).toBeInTheDocument();
+    expect(within(card).getByText("checked 3 minutes ago")).toHaveAttribute(
+      "datetime",
+      "2026-12-25T10:00:00Z",
+    );
+  });
+
   it("without a cover draws the system map: the request's path, then what it runs on", () => {
     const card = renderCard();
 

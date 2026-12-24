@@ -27,6 +27,9 @@
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.16" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
 
+    <!-- IHttpClientFactory for the project health checks (P6-T8); part of ASP.NET Core, a package for class libraries -->
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
+
     <!-- Validation of admin commands (P6-T4); Apache-2.0 -->
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
 

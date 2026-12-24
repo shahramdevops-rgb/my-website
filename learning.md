@@ -962,3 +962,26 @@ rule about the *screen* (`sm:`) can't be right for both. A container query asks 
 parent, `@sm:grid-cols-3` inside.
 
 **Try it:** open the project list at 1440 px, then at 360 px: the map stands upright only where its own card is narrow.
+
+### 7.25 Work that no request asked for: background services (P6-T8)
+"Is the gym's site up?" must not be answered while a visitor waits: another server could take five seconds. So one loop
+asks every five minutes and remembers the answer, and pages read the memory:
+```csharp
+using var timer = new PeriodicTimer(TimeSpan.FromMinutes(5));
+do { await RunRoundAsync(ct); } while (await timer.WaitForNextTickAsync(ct));
+```
+- **An exception that escapes stops the whole API.** That is .NET's default for a `BackgroundService`. So each round
+  catches its own failures, keeps the last result and tries again at the next tick.
+- **A scope per round.** The service lives as long as the app; a `DbContext` should live for one unit of work. Injected
+  directly, it would be one context for weeks (the container refuses that in development).
+- **`IHttpClientFactory`, asked each time.** `new HttpClient()` per call leaves used-up sockets behind; one client forever
+  never notices a changed DNS entry. The factory shares connections and renews them every two minutes. A *typed* client
+  injected into a singleton is that "one client forever" again, so this one is named and created per call.
+- **Three states, not two.** `HttpClient` failing says "I couldn't reach it", not "it is down". Without DNS or a route the
+  fault is ours: `Unknown`, and the page shows nothing instead of blaming a healthy site.
+
+**What may be cached?** The projects change when someone edits them, so they stay cached until then. The live status
+changes by itself, so a cached "online" would be a claim about an hour ago. Two lifetimes, two endpoints.
+
+**Try it:** give a project the health URL `https://127.0.0.1:1/` in the admin panel and restart the API: "Not responding".
+Then `https://no-such-host.invalid/`: the page says nothing.

@@ -7,6 +7,7 @@ using PersonalSite.Api.Endpoints;
 using PersonalSite.Api.Infrastructure;
 using PersonalSite.Application;
 using PersonalSite.Infrastructure;
+using PersonalSite.Infrastructure.Monitoring;
 using PersonalSite.Infrastructure.Persistence;
 using PersonalSite.Infrastructure.Persistence.Seed;
 using Serilog;
@@ -43,6 +44,9 @@ try
         // The tool runs as Production (appsettings.Production.json), but the build machine has no /app/data volume:
         // keep the framework's per-user key location instead of creating the production directory.
         builder.Services.PostConfigure<DataProtectionKeyOptions>(options => options.KeysDirectory = null);
+
+        // The tool really starts the host, background services included: no health checks from a build.
+        builder.Services.PostConfigure<ProjectHealthOptions>(options => options.Enabled = false);
     }
 
     var app = builder.Build();
