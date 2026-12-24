@@ -1,14 +1,18 @@
 // The main navigation (architecture.md §6), in display order. `key` names the label in messages (`nav.<key>`);
-// `href` has no language, the locale-aware Link adds it. Pages that don't exist yet answer 404 until their phase.
-export const mainNav = [
-  { key: "home", href: "/" },
-  { key: "about", href: "/about" },
-  { key: "projects", href: "/projects" },
-  { key: "blog", href: "/blog" },
-  { key: "services", href: "/services" },
-  { key: "resume", href: "/resume" },
-  { key: "contact", href: "/contact" },
+// `href` has no language, the locale-aware Link adds it. A section whose page doesn't exist yet has `ready: false`
+// and is left out of the menu, so the public site has no link to a 404 (P4-T8). Its task flips it.
+const sections = [
+  { key: "home", href: "/", ready: true },
+  { key: "about", href: "/about", ready: true },
+  { key: "projects", href: "/projects", ready: false }, // P6-T7
+  { key: "blog", href: "/blog", ready: false }, // P7-T5
+  { key: "services", href: "/services", ready: true },
+  { key: "resume", href: "/resume", ready: true },
+  { key: "contact", href: "/contact", ready: true },
 ] as const;
+
+/** The sections the menu links to. */
+export const mainNav = sections.filter((section) => section.ready);
 
 export type NavItem = { href: string; label: string };
 

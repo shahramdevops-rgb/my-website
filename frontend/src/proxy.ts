@@ -73,7 +73,7 @@ function nonceRequestHeaders(request: NextRequest): { requestHeaders: Headers; p
  * to the same path under the visitor's language (/en/de/about). That path matches no page, so app/[locale]/
  * [...rest] answers 404 with the localized not-found page. Without the rewrite, /de reaches [locale] itself,
  * whose 404 comes from the root layout and has an empty body. New top-level routes outside [locale]
- * (sitemap.xml, robots.txt) must be excluded here or in `config.matcher`, as the admin panel is in `proxy`.
+ * (sitemap.xml, robots.txt) must be excluded here or in `config.matcher`, as icon.svg is.
  */
 function renderPage(request: NextRequest): NextResponse {
   const { requestHeaders, policy } = nonceRequestHeaders(request);
@@ -127,7 +127,7 @@ export const config = {
   matcher: [
     {
       // Pages only: not the API (own headers), static files, or the internal healthcheck.
-      source: "/((?!api|_next/static|_next/image|internal|favicon.ico).*)",
+      source: "/((?!api|_next/static|_next/image|internal|favicon.ico|icon\\.svg$).*)",
       // Link prefetches return data, not a page; they need no nonce.
       missing: [
         { type: "header", key: "next-router-prefetch" },

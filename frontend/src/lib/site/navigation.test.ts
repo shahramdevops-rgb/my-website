@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { isCurrentSection } from "./navigation";
+import { isCurrentSection, mainNav } from "./navigation";
+
+describe("mainNav", () => {
+  it("leaves out sections whose page does not exist yet", () => {
+    const keys = mainNav.map((section) => section.key);
+
+    expect(keys).toEqual(["home", "about", "services", "resume", "contact"]);
+  });
+});
 
 describe("isCurrentSection", () => {
   it("matches Home only on the home page", () => {

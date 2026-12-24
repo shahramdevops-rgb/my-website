@@ -29,21 +29,41 @@ test.describe("header", () => {
     await page.goto("/fa");
 
     const nav = page.getByRole("navigation", { name: "اصلی" });
-    await expect(nav.getByRole("link")).toHaveCount(7);
+    await expect(nav.getByRole("link")).toHaveCount(5);
     await expect(nav.getByRole("link", { name: "خانه" })).toHaveAttribute("aria-current", "page");
-    await expect(nav.getByRole("link", { name: "بلاگ" })).toHaveAttribute("href", "/fa/blog");
+    await expect(nav.getByRole("link", { name: "خدمات" })).toHaveAttribute("href", "/fa/services");
+  });
+
+  test("no menu link leads to a page that does not exist yet", async ({ page, request }) => {
+    await page.goto("/en");
+    const links = page.getByRole("navigation", { name: "Main" }).first().getByRole("link");
+    const hrefs = await links.evaluateAll((all) => all.map((link) => link.getAttribute("href")));
+
+    expect(hrefs.length).toBeGreaterThan(0);
+    for (const href of hrefs) {
+      expect((await request.get(href ?? "")).status(), href ?? "").toBe(200);
+    }
+  });
+
+  test("the browser tab has the site's icon", async ({ page, request }) => {
+    await page.goto("/fa");
+    const href = await page.locator('link[rel="icon"]').getAttribute("href");
+
+    const icon = await request.get(href ?? "");
+    expect(icon.status()).toBe(200);
+    expect(icon.headers()["content-type"]).toContain("image/svg+xml");
   });
 
   test("below lg the navigation is a menu: Esc closes it and focus returns", async ({ page }) => {
     await page.setViewportSize(mobile);
     await page.goto("/en");
     const menuButton = page.getByRole("button", { name: "Menu" });
-    const blogLink = page.getByRole("link", { name: "Blog" });
-    await expect(blogLink).toBeHidden();
+    const servicesLink = page.getByRole("banner").getByRole("link", { name: "Services" });
+    await expect(servicesLink).toBeHidden();
 
     await menuButton.click();
     await expect(menuButton).toHaveAttribute("aria-expanded", "true");
-    await expect(blogLink).toBeVisible();
+    await expect(servicesLink).toBeVisible();
 
     // Keyboard only: Tab from the button lands in the panel.
     await page.keyboard.press("Tab");
@@ -52,7 +72,7 @@ test.describe("header", () => {
     await page.keyboard.press("Escape");
     await expect(menuButton).toHaveAttribute("aria-expanded", "false");
     await expect(menuButton).toBeFocused();
-    await expect(blogLink).toBeHidden();
+    await expect(servicesLink).toBeHidden();
   });
 });
 
