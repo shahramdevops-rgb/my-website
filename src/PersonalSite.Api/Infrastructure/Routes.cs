@@ -13,6 +13,9 @@ public static class Routes
     public const string Api = "/api";
     public const string Site = "/site";
     public const string Resume = "/resume";
+    /// <summary>The portfolio: public here, managed under <see cref="Admin"/> with the same name.</summary>
+    public const string Projects = "/projects";
+    public const string ByLanguageAndSlug = "/{lang}/{slug}";
 
     /// <summary>Admin sign-in (P5-T3): <see cref="Login"/>, <see cref="Logout"/> and <see cref="Me"/> are below it.</summary>
     public const string Auth = "/auth";
@@ -23,7 +26,6 @@ public static class Routes
     /// <summary>Admin endpoints (P5-T4): the whole group requires the <c>Admin</c> policy.</summary>
     public const string Admin = "/admin";
     public const string Dashboard = "/dashboard";
-    public const string Projects = "/projects";
     public const string ById = "/{id:guid}";
     public const string Order = "/order";
     public const string Featured = "/featured";

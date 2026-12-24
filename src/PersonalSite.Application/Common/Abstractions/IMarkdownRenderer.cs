@@ -8,6 +8,12 @@ namespace PersonalSite.Application.Common.Abstractions;
 public interface IMarkdownRenderer
 {
     RenderedMarkdown Render(string markdown);
+
+    /// <summary>
+    /// The headings of a text whose HTML is already stored: the same as <see cref="RenderedMarkdown.TableOfContents"/>,
+    /// without rendering and sanitizing the HTML again.
+    /// </summary>
+    IReadOnlyList<TocEntry> TableOfContents(string markdown);
 }
 
 /// <summary>

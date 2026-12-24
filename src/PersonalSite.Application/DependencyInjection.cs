@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddSingleton<IValidator<UpdateProjectCommand>, UpdateProjectCommandValidator>();
         services.AddSingleton<IValidator<ReorderProjectsCommand>, ReorderProjectsCommandValidator>();
         services.AddScoped<ProjectAdminService>();
+        services.AddScoped<ProjectService>();
 
         // The Api fills ResumeContent from its content files; this validator runs on it at startup (ValidateOnStart).
         services.AddSingleton<IValidateOptions<ResumeContent>, ResumeContentValidator>();

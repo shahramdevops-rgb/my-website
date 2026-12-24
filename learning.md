@@ -941,3 +941,22 @@ admin saves → API commits → POST /internal/revalidate {"tags":["projects"]} 
   would mean: admin saves, closes the tab, and the public page stays old.
 
 **Try it:** stop the front-end and save a project. The save succeeds, and the API logs one warning.
+
+### 7.24 A whole card that is clickable, with one real link (P6-T7)
+Wrapping a card in `<a>` looks easy and fails twice: a screen reader reads the whole card as the link's name, and a second
+link inside ("Visit site") is invalid HTML, because a link can't contain a link. So the link stays on the title, and CSS
+stretches its click area:
+```tsx
+<article className="relative">
+  <h2><Link href={href} className="after:absolute after:inset-0">{title}</Link></h2>
+  <a href={liveUrl} className="relative z-10">Visit site</a>
+</article>
+```
+`::after` is an empty box that belongs to the link; `absolute inset-0` makes it as large as the nearest `relative` parent,
+the card. The second link lies one layer above, so it still gets its own clicks. Keyboard users find exactly two links.
+
+**The size that counts is the card's.** The same system map appears in a wide and in a narrow card on one screen, so a
+rule about the *screen* (`sm:`) can't be right for both. A container query asks the parent instead: `@container` on the
+parent, `@sm:grid-cols-3` inside.
+
+**Try it:** open the project list at 1440 px, then at 360 px: the map stands upright only where its own card is narrow.

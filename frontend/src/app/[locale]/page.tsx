@@ -5,6 +5,7 @@ import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { HomeBento } from "@/components/bento/HomeBento";
 import { locales } from "@/lib/i18n/config";
+import { getProjects } from "@/lib/projects/get-projects";
 import { getResume } from "@/lib/resume/get-resume";
 import { getSiteInfo } from "@/lib/site/get-site-info";
 
@@ -27,12 +28,16 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
   // Render on each request, never at build time: the API isn't running during `next build`.
   await connection();
-  // Both requests start at once; the page waits for the slower one, not for their sum.
-  const [site, resume] = await Promise.all([getSiteInfo(), getResume(locale)]);
+  // All requests start at once; the page waits for the slowest one, not for their sum.
+  const [site, resume, projects] = await Promise.all([
+    getSiteInfo(),
+    getResume(locale),
+    getProjects(locale),
+  ]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 md:py-16">
-      <HomeBento name={site.name[locale]} resume={resume} />
+      <HomeBento name={site.name[locale]} resume={resume} projects={projects} />
     </div>
   );
 }

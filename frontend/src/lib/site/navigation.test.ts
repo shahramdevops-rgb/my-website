@@ -5,7 +5,7 @@ describe("mainNav", () => {
   it("leaves out sections whose page does not exist yet", () => {
     const keys = mainNav.map((section) => section.key);
 
-    expect(keys).toEqual(["home", "about", "services", "resume", "contact"]);
+    expect(keys).toEqual(["home", "about", "projects", "services", "resume", "contact"]);
   });
 });
 

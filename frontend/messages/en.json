@@ -133,6 +133,24 @@
       "action": "Start a project"
     }
   },
+  "projects": {
+    "meta": {
+      "title": "Projects — {name}",
+      "projectTitle": "{title} — {name}"
+    },
+    "title": "Projects",
+    "lead": "Systems I built and keep running, with the decisions behind them and the mistakes in them.",
+    "none": "The projects will be here soon.",
+    "all": "All projects",
+    "caseStudy": "Case study",
+    "visitSite": "Visit site",
+    "source": "Source code",
+    "facts": "Facts",
+    "period": "When",
+    "tech": "Technologies",
+    "onThisPage": "On this page",
+    "systemMap": "System map: {title}"
+  },
   "resume": {
     "meta": {
       "title": "Resume — {name}"

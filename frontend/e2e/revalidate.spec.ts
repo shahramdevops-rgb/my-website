@@ -4,8 +4,7 @@ import { expect, test } from "@playwright/test";
 const headers = { authorization: "Bearer e2e-secret-0123456789abcdef0123456789" };
 const url = "/internal/revalidate";
 
-// The hook answers in the production build. That an edit really shows on a public page is tested with the first page
-// whose data is cached (P6-T7).
+// The hook answers in the production build. That an edit really shows on a public page is in projects.spec.ts.
 test("the revalidation hook takes known tags from the API only", async ({ request }) => {
   const data = { tags: ["projects"] };
 

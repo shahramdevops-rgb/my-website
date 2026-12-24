@@ -120,7 +120,7 @@ function mockProject(n: number, fields: Partial<ProjectDetails>): ProjectDetails
     title: `e2e project ${n}`,
     summary: "e2e summary",
     bodyMarkdown: "## Problem\n\ne2e text",
-    bodyHtml: "<h2>Problem</h2><p>e2e text</p>",
+    bodyHtml: '<h2 id="problem" dir="auto">Problem</h2><p dir="auto">e2e text</p>',
     status: "live",
     isFeatured: false,
     sortOrder: n,
@@ -204,6 +204,92 @@ function toListItem(project: ProjectDetails): ProjectListItem {
   return { id, language, translationGroup, slug, title, status, isFeatured, sortOrder, updatedAt };
 }
 
+// What visitors read (P6-T7); must match e2e/projects.spec.ts.
+type PublicProject = components["schemas"]["PublicProjectDto"];
+type PublicProjectDetails = components["schemas"]["PublicProjectDetailsDto"];
+
+function toPublic(project: ProjectDetails): PublicProject {
+  const { slug, title, summary, status, isFeatured, liveUrl, startedOn, finishedOn } = project;
+  const profile = resume(project.language);
+  const known = [...profile.techStack, ...profile.alsoUsed];
+  return {
+    slug,
+    title,
+    summary,
+    status,
+    isFeatured,
+    liveUrl,
+    startedOn,
+    finishedOn,
+    techStack: project.techStack.flatMap((id) =>
+      known.filter((tech) => tech.id === id).map(({ name, category }) => ({ id, name, category })),
+    ),
+    cover: project.coverImageUrl
+      ? { url: project.coverImageUrl, width: 1200, height: 600, altText: "e2e cover" }
+      : null,
+  };
+}
+
+function toPublicDetails(project: ProjectDetails): PublicProjectDetails {
+  const { slug, title, summary, status, liveUrl, startedOn, finishedOn, techStack, cover } =
+    toPublic(project);
+  return {
+    slug,
+    title,
+    summary,
+    status,
+    liveUrl,
+    startedOn,
+    finishedOn,
+    techStack,
+    cover,
+    sourceUrl: project.sourceUrl,
+    bodyHtml: project.bodyHtml,
+    tableOfContents: [...project.bodyHtml.matchAll(/<h2 id="([^"]+)"[^>]*>([^<]+)</g)].map(
+      ([, id = "", text = ""]) => ({ level: 2, id, text }),
+    ),
+    translations: projects
+      .filter((other) => other !== project && other.translationGroup === project.translationGroup)
+      .map(({ language, slug: otherSlug }) => ({ language, slug: otherSlug })),
+  };
+}
+
+/** `GET /api/projects?lang=` and `GET /api/projects/{lang}/{slug}`; false when the path is not one of them. */
+function handlePublicProjects(response: ServerResponse, url: URL): boolean {
+  if (url.pathname === "/api/projects") {
+    const items = projects
+      .filter((project) => project.language === url.searchParams.get("lang"))
+      .toSorted((a, b) => a.sortOrder - b.sortOrder)
+      .map(toPublic);
+    json(response, 200, {
+      items,
+      page: 1,
+      pageSize: 100,
+      totalCount: items.length,
+      totalPages: 1,
+    });
+    return true;
+  }
+
+  const [, lang, slug] = /^\/api\/projects\/([^/]+)\/([^/]+)$/.exec(url.pathname) ?? [];
+  if (!lang) return false;
+  const project = projects.find((other) => other.language === lang && other.slug === slug);
+  if (project) json(response, 200, toPublicDetails(project));
+  else problem(response, 404, "project.not_found");
+  return true;
+}
+
+/** Tells the front-end that projects changed, as the API does after every save, before it answers (P6-T6). */
+async function revalidateProjects(): Promise<void> {
+  const { APP_URL, REVALIDATE_SECRET } = process.env;
+  if (!APP_URL) return;
+  await fetch(`${APP_URL}/internal/revalidate`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${REVALIDATE_SECRET}`, "content-type": "application/json" },
+    body: JSON.stringify({ tags: ["projects"] }),
+  });
+}
+
 /** Answers with the first broken rule, or null when `fields` can be saved as project `id`. */
 function refuseProject(
   response: ServerResponse,
@@ -272,6 +358,7 @@ async function handleProjects(
     projects = projects.map((project) =>
       project.language === language ? { ...project, sortOrder: ids.indexOf(project.id) } : project,
     );
+    await revalidateProjects();
     response.writeHead(204).end();
     return true;
   }
@@ -287,6 +374,7 @@ async function handleProjects(
       coverImageUrl: fields.coverImageId ? coverUrl : null,
     });
     projects.push(created);
+    await revalidateProjects();
     json(response, 201, created);
     return true;
   }
@@ -302,6 +390,7 @@ async function handleProjects(
   }
   if (method === "DELETE") {
     projects = projects.filter((other) => other !== project);
+    await revalidateProjects();
     response.writeHead(204).end();
     return true;
   }
@@ -313,6 +402,7 @@ async function handleProjects(
       fields.coverImageUrl = candidate.coverImageId ? coverUrl : null;
     }
     projects = projects.map((other) => (other === project ? { ...project, ...fields } : other));
+    await revalidateProjects();
     if (action === "featured") response.writeHead(204).end();
     else
       json(
@@ -378,6 +468,7 @@ createServer(async (request, response) => {
   const url = new URL(request.url ?? "/", "http://localhost");
   if (request.method === "POST" && url.pathname === "/e2e/reset-projects") {
     projects = initialProjects();
+    await revalidateProjects();
     response.writeHead(204).end();
     return;
   }
@@ -386,6 +477,7 @@ createServer(async (request, response) => {
     return;
   }
   if (await handleAdmin(request, response, url.pathname)) return;
+  if (request.method === "GET" && handlePublicProjects(response, url)) return;
   const lang = url.searchParams.get("lang");
 
   if (request.method === "GET" && url.pathname === "/api/site") {

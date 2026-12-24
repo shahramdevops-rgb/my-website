@@ -18,8 +18,18 @@ function subscribeToSpotlight(onChange: () => void) {
 
 const spotlightAllowed = () => window.matchMedia(spotlightMediaQuery).matches;
 
+// Whole class names: Tailwind finds them by scanning the source.
+const columnsAtLg = { 4: "lg:grid-cols-4", 5: "lg:grid-cols-5" } as const;
+
+type BentoGridProps = {
+  /** Columns from lg: 4 (BentoCard's own spans) or 5 (the project list's large first card, showcase.ts). */
+  columns?: keyof typeof columnsAtLg;
+  className?: string;
+  children: ReactNode;
+};
+
 /**
- * The Bento layout (ADR-024): 1 column on phones, 2 from md, 4 from lg. Children are BentoCards, rendered on the
+ * The Bento layout (ADR-024): 1 column on phones, 2 from md, 4 (or 5) from lg. Children are BentoCards, rendered on the
  * server; this component only adds the cursor spotlight (architecture.md §8.2).
  *
  * One pointer listener on the grid writes the cursor position into --x/--y on every card, relative to that card,
@@ -27,7 +37,7 @@ const spotlightAllowed = () => window.matchMedia(spotlightMediaQuery).matches;
  * CSP never blocks, at most once per frame. Off on touch and with reduced motion: no listener, and no
  * data-spotlight attribute for the CSS glow to match.
  */
-export function BentoGrid({ className, children }: { className?: string; children: ReactNode }) {
+export function BentoGrid({ columns = 4, className, children }: BentoGridProps) {
   const gridRef = useRef<HTMLDivElement>(null);
   // The server can't know the visitor's device: it renders "off", and the browser switches it on after hydration.
   const enabled = useSyncExternalStore(subscribeToSpotlight, spotlightAllowed, () => false);
@@ -70,7 +80,8 @@ export function BentoGrid({ className, children }: { className?: string; childre
       ref={gridRef}
       data-spotlight={enabled ? "" : undefined}
       className={cn(
-        "grid auto-rows-[minmax(11rem,auto)] grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4",
+        "grid auto-rows-[minmax(11rem,auto)] grid-cols-1 gap-4 md:grid-cols-2",
+        columnsAtLg[columns],
         className,
       )}
     >
