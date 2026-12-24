@@ -92,6 +92,150 @@
         }
       }
     },
+    "/api/projects": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "One language's projects, paged, in the order set in the admin panel.",
+        "operationId": "ListProjects",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "fa",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedListOfPublicProjectDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{lang}/{slug}": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "One project's case study.",
+        "operationId": "GetProject",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "fa",
+                "en"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicProjectDetailsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -1269,6 +1413,40 @@
         },
         "description": "One page of a list, with what a pager needs to draw itself."
       },
+      "PagedListOfPublicProjectDto": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicProjectDto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "One page of a list, with what a pager needs to draw itself."
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -1304,6 +1482,35 @@
             ]
           }
         }
+      },
+      "ProjectCoverDto": {
+        "required": [
+          "url",
+          "width",
+          "height",
+          "altText"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "altText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "The cover image. Its size lets the page reserve the space before the image has loaded."
       },
       "ProjectDetailsDto": {
         "required": [
@@ -1496,6 +1703,41 @@
         ],
         "description": "Where a project stands. Stored as a string (rules.md §5), so the order here can change safely."
       },
+      "ProjectTechDto": {
+        "required": [
+          "id",
+          "name",
+          "category"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/TechCategory"
+          }
+        },
+        "description": "A technology of the project, with its name and category from the résumé (ADR-013)."
+      },
+      "ProjectTranslationDto": {
+        "required": [
+          "language",
+          "slug"
+        ],
+        "type": "object",
+        "properties": {
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "slug": {
+            "type": "string"
+          }
+        }
+      },
       "PublicFeaturesDto": {
         "required": [
           "newsletterSignup",
@@ -1519,6 +1761,165 @@
           }
         },
         "description": "Only the flags that change what a visitor sees. Back-office flags (`Newsletter.Sending`,\n`Notifications.Email`, `Ai.AdminAssistant` …) stay private: they are nobody else's business."
+      },
+      "PublicProjectDetailsDto": {
+        "required": [
+          "slug",
+          "title",
+          "summary",
+          "bodyHtml",
+          "tableOfContents",
+          "status",
+          "liveUrl",
+          "sourceUrl",
+          "techStack",
+          "cover",
+          "startedOn",
+          "finishedOn",
+          "translations"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "bodyHtml": {
+            "type": "string"
+          },
+          "tableOfContents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TocEntry"
+            }
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProjectStatus"
+          },
+          "liveUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "techStack": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectTechDto"
+            }
+          },
+          "cover": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProjectCoverDto"
+              }
+            ]
+          },
+          "startedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "finishedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "translations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectTranslationDto"
+            }
+          }
+        },
+        "description": "The case-study page: the card's fields plus the text. `TableOfContents` lists the headings with the ids they\nhave in `BodyHtml`; `Translations` says where the same project is in other languages."
+      },
+      "PublicProjectDto": {
+        "required": [
+          "slug",
+          "title",
+          "summary",
+          "status",
+          "isFeatured",
+          "liveUrl",
+          "techStack",
+          "cover",
+          "startedOn",
+          "finishedOn"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProjectStatus"
+          },
+          "isFeatured": {
+            "type": "boolean"
+          },
+          "liveUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "techStack": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectTechDto"
+            }
+          },
+          "cover": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProjectCoverDto"
+              }
+            ]
+          },
+          "startedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "finishedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        },
+        "description": "A project as a visitor's card shows it. Never the admin's fields: no health URL, ids or Markdown source."
       },
       "ReorderProjectsCommand": {
         "required": [
@@ -1834,6 +2235,27 @@
         ],
         "description": "Which part of the stack a technology belongs to (P3-T11): it groups the keyboard's keycaps by color and sound.\nLowercase strings in the résumé files and on the wire; the attribute applies to both, so the content files and\nthe API can't spell it differently, and the OpenAPI document lists the four values (a TS union on the front-end)."
       },
+      "TocEntry": {
+        "required": [
+          "level",
+          "id",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "description": "A section heading: its level (2 or 3), the `id` the HTML gives it (the link target), its text."
+      },
       "UpdateProjectCommand": {
         "required": [
           "slug",
@@ -1937,6 +2359,9 @@
     },
     {
       "name": "Resume"
+    },
+    {
+      "name": "Projects"
     },
     {
       "name": "Auth"

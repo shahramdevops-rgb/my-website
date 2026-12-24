@@ -327,8 +327,9 @@ The `Slug` value object (P6-T1) is the one place the rule lives: words of `a-z0-
 3. `Accept-Language` header, filtered by supported locales
 4. Default: `fa` (becomes `en` with the international move, ADR-023)
 
-Exception: Caddy sends `/` from a terminal client (`curl`/`Wget`/`HTTPie` User-Agent, no `text/html` in `Accept`)
-to the API, which returns the plain-text résumé card (P10-T5; `Vary: User-Agent, Accept`).
+Exception, from P10-T5: Caddy sends `/` from a terminal client (`curl`/`Wget`/`HTTPie` User-Agent, no `text/html` in
+`Accept`) to the API, which returns the plain-text résumé card (`Vary: User-Agent, Accept`). Until the card exists,
+terminals get the same redirect as browsers (the rule was in the gateway from P4-T1 to v0.2.0 and answered 404).
 
 ### 5.5 Authentication (same origin)
 `POST /api/auth/login` (rate limit `login`, Identity lockout) sets the Identity cookie (`HttpOnly`, `Secure`,
@@ -382,7 +383,7 @@ configured locales (`fa`, `en`), anything else is a 404. Admin routes live under
 
 | URL | Page |
 |---|---|
-| `/` | redirect → `/fa` or `/en` (§5.4); `curl` → API card |
+| `/` | redirect → `/fa` or `/en` (§5.4); `curl` → API card (P10-T5) |
 | `/{locale}` | Home (Bento grid) |
 | `/{locale}/about` · `/services` · `/resume` · `/contact` (`?type=hiring\|project`) | static pages |
 | `/{locale}/decisions` | Engineering decisions (ADR cards) |
@@ -402,7 +403,7 @@ configured locales (`fa`, `en`), anything else is a 404. Admin routes live under
 |---|---|
 | `/api/site` | name, social links, public feature flags |
 | `/api/resume?lang=fa\|en` | structured résumé for the pages (ADR-013); unknown `lang` → 400 |
-| `/api/projects?lang=`, `/api/projects/{lang}/{slug}` | projects |
+| `/api/projects?lang=`, `/api/projects/{lang}/{slug}` | public projects (P6-T7): paged list in the admin's order (`page`, `pageSize` ≤ 100) · case study with `bodyHtml`, `tableOfContents` and the slugs of its `translations`; unknown `lang` → 400, unknown slug → 404 `project.not_found` |
 | `/api/posts?lang=&page=`, `/api/posts/{lang}/{slug}`, `/api/tags/{lang}/{slug}` | blog |
 | `/api/demos/cinema/*`, `/api/demos/gym/*` | live demo sandboxes (ADR-027) |
 | `/api/resume.json?lang=`, `/llms.txt`, `curl /` | machine-readable résumé (P10) |
@@ -480,7 +481,7 @@ answers `/internal/*` with 404. 204 = dropped, 401 = wrong secret, 400 = a tag t
   (e.g. `/api/site` down) are not caught by it.
 - **UI kit (P2-T10):** `src/components/ui/` — `Button` (`<button>`, `type="button"` by default) and `ButtonLink`
   (locale-aware `Link`) share `button-styles.ts` (primary/ghost/link); `Card`; `BentoGrid` (the only client
-  component: 1 → 2 → 4 columns, one `pointermove` listener writes `--x/--y` per `.bento-card` once per frame,
+  component: 1 → 2 → 4 columns, or 5 with `columns={5}` for the project list, one `pointermove` listener writes `--x/--y` per `.bento-card` once per frame,
   enabled by `matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)")` via
   `data-spotlight`) + `BentoCard` (`columns`/`rows` spans; glow drawn in `globals.css`); `Tag` (`dir="auto"`, so
   `C#` stays `C#` in RTL); `Badge` (`live`/`inProgress`/`archived`, labels from `ui.badge.*`); `SectionHeader`;
@@ -494,7 +495,8 @@ answers `/internal/*` with 404. 204 = dropped, 401 = wrong secret, 400 = a tag t
   hero 2×2 (résumé headline, name as the page's only h1, pitch from `home.hero.pitch`, the reserved status-line slot
   for P11-T7) + keyboard 2×2 (`StackCard` → keyboard hero, below) / the AI card on a full row (`AiCard`, P3-T15: LLMs, RAG,
   this site's assistant as "In progress" until P12-T9) / the two audience paths (`PathCard`: Resume + Decisions; Contact
-  `?type=project` + Services) / `UpcomingCard`s for featured projects (2 wide, P6), live demo (P6), latest posts (P7)
+  `?type=project` + Services) / the featured projects (P6-T7: `FeaturedProjects`, a section of its own with a second grid
+  below it; an `UpcomingCard` while none is featured) / `UpcomingCard`s for the live demo (P6) and latest posts (P7)
   with an "In progress" badge instead of sample data (ADR-018). Each card is a `section` named by its heading
   (`Card`'s `labelledBy`). DOM order = reading order = the 1-column phone order. `e2e/home.spec.ts` checks the
   reflow (360/1440, RTL mirroring) and the path links.
@@ -537,6 +539,17 @@ answers `/internal/*` with 404. 204 = dropped, 401 = wrong secret, 400 = a tag t
   carry visible `[placeholder]` facts for Shahram to confirm (ADR-018). Linked from the home hiring path, the About
   prose and the end of the Resume page (`resume.decisions`, a `t.rich` sentence with a `Link`; hidden in print);
   not in the main navigation.
+- **Projects (P6-T7):** `lib/projects/get-projects.ts` reads the API through `createCachedServerApi(cacheTags.projects)`
+  (`getProject` → `null` on 404). `app/[locale]/projects/page.tsx` = a `BentoGrid columns={5}`: `showcaseSpan(index,
+  total)` gives the first project a large card and leaves no hole for any count. `[slug]/page.tsx` = header, cover,
+  `ProjectFacts` (dates, tools, "Visit site", table of contents; sticky side column from lg) beside `SystemMap` + the
+  case study. `ProjectCard`: the title's link is stretched over the card (`after:absolute after:inset-0`), the live
+  site's link lies above it, so there is one link per target and no link inside a link. `SystemMap` draws front-end →
+  back-end → database over DevOps from the tech stack and the résumé's categories, in the keyboard's colors; it is the
+  picture of a project without a cover, and a container query (`@sm:`) lays it out by the card's width, not the
+  screen's. `components/content/RichText` is the only component that sets `bodyHtml` (sanitized by the API) and styles
+  it (`.rich-text` in `globals.css`). The language switcher keeps the path but slugs are per language, so a slug only
+  the other language knows is redirected (temporarily) to its translation, or to the list.
 - **Keyboard hero (P3-T3):** `lib/keyboard/keycaps.ts` turns the résumé into `Keycap`s on the server (`buildKeycaps`:
   each tech gets the first free letter/digit of its name as its key — C# → C, Next.js → X once N is taken — and the
   `experience` entries whose `tech` lists it; `keyboardLayout`: one row per category since 2026-10-25 — main keys
@@ -677,7 +690,7 @@ service `personalsite` is the gateway (below).
 80/443 and every certificate. It forwards all of this site's hostnames as plain HTTP to `personalsite:8080` over the
 internal network `yalfan_personal-front` (`10.201.89.0/24`, created by Yalfan). Only the gateway joins that network;
 it is a Caddy with `deploy/gateway/Caddyfile`, configured by environment (`SITE_HOST`, `SITE_NOINDEX`, `PROXY_SUBNET`).
-Its routes match `Caddyfile.dev` plus: `curl`/`Wget`/`HTTPie` on `/` → API, `/health/*` (readiness) blocked, `/health`
+Its routes match `Caddyfile.dev` plus: `/health/*` (readiness) blocked, `/health`
 public, any other hostname → 301 to `SITE_HOST`. It proxies to the aliases `personalsite-api`/`personalsite-frontend`,
 never to `api`/`frontend`, which could also exist on the shared network. Security headers stay in the apps, except
 HSTS (`max-age=2592000`) on every response and, while `SITE_NOINDEX=true`, `X-Robots-Tag: noindex, nofollow`

@@ -87,6 +87,12 @@ internal sealed partial class MarkdigRenderer : IMarkdownRenderer
             ReadingMinutes(Markdig.Markdown.ToPlainText(markdown, _pipeline)));
     }
 
+    public IReadOnlyList<TocEntry> TableOfContents(string markdown)
+    {
+        ArgumentNullException.ThrowIfNull(markdown);
+        return TableOfContents(Markdig.Markdown.Parse(markdown, _pipeline));
+    }
+
     /// <summary>Steps 2 and 3 on any HTML; internal so tests can check them without Markdig in front.</summary>
     internal string Sanitize(string html)
     {

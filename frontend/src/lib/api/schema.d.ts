@@ -38,6 +38,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One language's projects, paged, in the order set in the admin panel. */
+        get: operations["ListProjects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{lang}/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One project's case study. */
+        get: operations["GetProject"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -298,6 +332,18 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        /** @description One page of a list, with what a pager needs to draw itself. */
+        PagedListOfPublicProjectDto: {
+            items: components["schemas"]["PublicProjectDto"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -305,6 +351,15 @@ export interface components {
             status?: null | number;
             detail?: null | string;
             instance?: null | string;
+        };
+        /** @description The cover image. Its size lets the page reserve the space before the image has loaded. */
+        ProjectCoverDto: {
+            url: string;
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
+            altText: null | string;
         };
         /**
          * @description Everything the admin's edit form needs: the editable fields as UpdateProjectCommand takes them,
@@ -363,6 +418,16 @@ export interface components {
          * @enum {unknown}
          */
         ProjectStatus: "live" | "inProgress" | "archived";
+        /** @description A technology of the project, with its name and category from the résumé (ADR-013). */
+        ProjectTechDto: {
+            id: string;
+            name: string;
+            category: components["schemas"]["TechCategory"];
+        };
+        ProjectTranslationDto: {
+            language: components["schemas"]["Language"];
+            slug: string;
+        };
         /**
          * @description Only the flags that change what a visitor sees. Back-office flags (`Newsletter.Sending`,
          *     `Notifications.Email`, `Ai.AdminAssistant` …) stay private: they are nobody else's business.
@@ -372,6 +437,42 @@ export interface components {
             comments: boolean;
             analytics: boolean;
             semanticSearch: boolean;
+        };
+        /**
+         * @description The case-study page: the card's fields plus the text. `TableOfContents` lists the headings with the ids they
+         *     have in `BodyHtml`; `Translations` says where the same project is in other languages.
+         */
+        PublicProjectDetailsDto: {
+            slug: string;
+            title: string;
+            summary: string;
+            bodyHtml: string;
+            tableOfContents: components["schemas"]["TocEntry"][];
+            status: components["schemas"]["ProjectStatus"];
+            liveUrl: null | string;
+            sourceUrl: null | string;
+            techStack: components["schemas"]["ProjectTechDto"][];
+            cover: null | components["schemas"]["ProjectCoverDto"];
+            /** Format: date */
+            startedOn: null | string;
+            /** Format: date */
+            finishedOn: null | string;
+            translations: components["schemas"]["ProjectTranslationDto"][];
+        };
+        /** @description A project as a visitor's card shows it. Never the admin's fields: no health URL, ids or Markdown source. */
+        PublicProjectDto: {
+            slug: string;
+            title: string;
+            summary: string;
+            status: components["schemas"]["ProjectStatus"];
+            isFeatured: boolean;
+            liveUrl: null | string;
+            techStack: components["schemas"]["ProjectTechDto"][];
+            cover: null | components["schemas"]["ProjectCoverDto"];
+            /** Format: date */
+            startedOn: null | string;
+            /** Format: date */
+            finishedOn: null | string;
         };
         /**
          * @description The new order of one language's projects: every project of that language, first to last. The whole list, not
@@ -473,6 +574,13 @@ export interface components {
          * @enum {unknown}
          */
         TechCategory: "backend" | "frontend" | "database" | "devops";
+        /** @description A section heading: its level (2 or 3), the `id` the HTML gives it (the link target), its text. */
+        TocEntry: {
+            /** Format: int32 */
+            level: number;
+            id: string;
+            text: string;
+        };
         /** @description Replaces every editable field of an existing project (a PUT: the form sends the whole project). */
         UpdateProjectCommand: {
             slug: string;
@@ -553,6 +661,98 @@ export interface operations {
             };
             /** @description Bad Request */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListProjects: {
+        parameters: {
+            query: {
+                lang: "fa" | "en";
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedListOfPublicProjectDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lang: "fa" | "en";
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicProjectDetailsDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

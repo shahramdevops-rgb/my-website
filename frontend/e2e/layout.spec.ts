@@ -29,7 +29,7 @@ test.describe("header", () => {
     await page.goto("/fa");
 
     const nav = page.getByRole("navigation", { name: "اصلی" });
-    await expect(nav.getByRole("link")).toHaveCount(5);
+    await expect(nav.getByRole("link")).toHaveCount(6);
     await expect(nav.getByRole("link", { name: "خانه" })).toHaveAttribute("aria-current", "page");
     await expect(nav.getByRole("link", { name: "خدمات" })).toHaveAttribute("href", "/fa/services");
   });

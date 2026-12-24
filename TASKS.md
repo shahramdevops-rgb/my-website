@@ -453,12 +453,24 @@
   `src/lib/api/cache-tags.ts`, `createCachedServerApi(...tags)` (answers expire after an hour anyway). One new value in
   `.env` for both apps: `REVALIDATE_SECRET` (**add it on the server before the next deploy**, `deploy/README.md §4`).
 
-- [ ] **P6-T7 Public project pages**
+- [x] **P6-T7 Public project pages**
   Scope: `/{locale}/projects` (Bento cards: cover, title, summary, tech tags, "Live" badge + status, demo badge), `/{locale}/projects/{slug}` (case study, demo slot), featured projects on Home.
   Read projects through `createCachedServerApi(cacheTags.projects)` (P6-T6). A page knows the slug, not the id, before it
   asks, so the case study is tagged `projects` too.
   Done when: your live project is visible with a working link; e2e: an edit in the admin panel shows on the public page
   on the next request (from P6-T6).
+  Status: done 2026-12-25 (code; the two projects themselves are entered in the admin panel after the next deploy).
+  Shahram, 2026-12-25: show both the gym and Yalfan; "Visit site" goes to the public site, never to a panel. So the gym's
+  live URL is its public site, and Yalfan's stays empty until its store is online: no address, no button.
+  API: `GET /api/projects?lang=&page=&pageSize=` and `GET /api/projects/{lang}/{slug}` (`ProjectService`,
+  `PublicProjectDtos`): technology names and categories from the résumé, table of contents, translations' slugs; no ids,
+  Markdown or health URL. Every saved project is public (there is no draft status).
+  Front-end: list = a large lead card + smaller ones on 5 columns, without holes for any count (`showcaseSpan`); case
+  study = facts in a side column beside the text; Home = "Featured projects" section, or the "In progress" card while
+  none is featured. A project without a cover gets a **system map** drawn from its tech stack in the keyboard's colors.
+  A slug that exists only in the other language redirects to its translation, or to the list. `mainNav` shows Projects.
+  Left out on purpose: the demo badge and the demo slot (nothing to show before P6-T11/T12, which add them), and "role"
+  in the facts (`Project` has no such field).
 
 > **Next after P6-T7: the site's AI assistant** — P12-T1, P12-T2, P12-T8, P12-T9, P12-T10, P12-T11, in this order (ADR-030, Shahram's
 > decision of 2026-12-25). P6-T8 and the rest of this phase continue after it.
@@ -477,7 +489,7 @@
   Done when: integration tests for reset and rate limiting; demo data never appears in public content queries.
 
 - [ ] **P6-T11 Cinema live demo**
-  Scope: seat map UI (screen, rows, seat states, price total updating instantly), hold → purchase flow on real endpoints with a concurrency guard (row lock or optimistic `version` column — decide and explain in the task), **"simulate simultaneous purchase"** fires two parallel purchases for the same seat: one succeeds, the other gets a clean "seat already taken", and the UI explains why with a link to the code excerpt; Motion for seat feedback; keyboard operable; text summary for reduced motion.
+  Scope: the demo badge on `ProjectCard` and the demo slot in the case study (left out of P6-T7); seat map UI (screen, rows, seat states, price total updating instantly), hold → purchase flow on real endpoints with a concurrency guard (row lock or optimistic `version` column — decide and explain in the task), **"simulate simultaneous purchase"** fires two parallel purchases for the same seat: one succeeds, the other gets a clean "seat already taken", and the UI explains why with a link to the code excerpt; Motion for seat feedback; keyboard operable; text summary for reduced motion.
   Done when: a test fires N parallel purchases for one seat and always gets exactly one success; demo works in both languages.
   Learn: race conditions, row locks vs optimistic concurrency.
 
@@ -592,6 +604,9 @@
 
 - [ ] **P10-T5 Machine-readable résumé: JSON, `curl`, `llms.txt`**
   Scope: from the structured résumé (P3-T1): `GET /api/resume.json?lang=fa|en` (JSON Resume schema); `curl mahdiazghandi.ir` (Caddy routes terminal User-Agents without `text/html` in `Accept` on `/` to the API) returns a plain-text card with ANSI colours, `Vary: User-Agent, Accept`; `/llms.txt`. Rate limit `public-api`.
+  The gateway rule goes into `deploy/gateway/Caddyfile` with this task, together with the card (removed on 2026-12-25: without
+  the card it answered `curl` with a 404): a matcher `@terminal` with `path /`, `header_regexp User-Agent
+  (?i)^(curl|wget|httpie)/` and `not header Accept *text/html*` → `import to_api`.
   Done when: integration tests for each; browsers still get the normal redirect.
   Learn: content negotiation, `Vary`.
 

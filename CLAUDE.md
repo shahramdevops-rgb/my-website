@@ -105,7 +105,7 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   "In progress". LLM/RAG experience is Shahram's own statement, the old code is lost: never invent details about it).
 - **Done in P4:** `P4-T1` (`compose.prod.yaml`: GHCR images by `IMAGE_TAG`, `build: !reset`, restart + log caps, only
   Caddy on 80/443(+udp), `uploads`/`dpkeys` volumes on `/app/data/*`, `.env` as the api `env_file`; `deploy/Caddyfile`
-  with `SITE_HOST`/`REDIRECT_HOSTS`/`ACME_EMAIL` from env, curl-UA `/` → API, `/internal/*` + `/health/*` blocked;
+  with `SITE_HOST`/`REDIRECT_HOSTS`/`ACME_EMAIL` from env, `/internal/*` + `/health/*` blocked;
   checked locally as `localhost` on Caddy's local CA; HSTS on every response set by Caddy).
   `P4-T2` (`UseForwardedHeaders` trusting loopback + `ReverseProxy:TrustedNetworks` = the prod compose network pinned
   to `172.30.0.0/24`; `UseHsts` outside Development; Data Protection keys in `/app/data/dp-keys` via
@@ -125,12 +125,13 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   = our gateway (Caddy, `deploy/gateway/Caddyfile`, env `SITE_HOST`/`SITE_NOINDEX`/`PROXY_SUBNET`), the only container on
   the external network `yalfan_personal-front` (`10.201.89.0/24`); upstreams are the aliases `personalsite-api` /
   `personalsite-frontend`, never `api`/`frontend`; `header_up X-Forwarded-For {client_ip}`; no published ports; own
-  networks `internal` + `isolated`. Contract, order of the first deploy: `deploy/SHARED-SERVER.md`.
+  networks `internal` + `isolated`. Contract, order of the first deploy: `deploy/SHARED-SERVER.md`. The rule that sent `curl`
+  on `/` to the API is out until P10-T5 brings the résumé card (without it, v0.2.0 answers `curl` with a 404).
   `P4-T7` (hardening for the shared server: `x-hardening` in `compose.prod.yaml` = `cap_drop ALL` (db adds back 5, the
   gateway 1), `no-new-privileges`, `read_only` + tmpfs, `pids_limit 256`; db only on the network `backend`; bodies:
   gateway 10 MB, Kestrel 1 MB; verified locally — `deploy/SHARED-SERVER.md §4`, repeat the checks on the server).
   `P4-T8` done 2026-12-24 (first public version: `mainNav` leaves out sections with `ready: false`
-  (projects → P6-T7, blog → P7-T5); `src/app/icon.svg`, excluded in `proxy.ts`' matcher; `SITE_NOINDEX=true` until launch;
+  (blog → P7-T5); `src/app/icon.svg`, excluded in `proxy.ts`' matcher; `SITE_NOINDEX=true` until launch;
   the keyboard's card lists project names only, so it ends above the keys: keep résumé `organization` short, e2e checks it).
 - **Done in P5:** `P5-T1` (`AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>`, `AppUser` in
   `Infrastructure/Identity` (UUID v7); migration `AddIdentity` with snake_case tables via
@@ -187,6 +188,12 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   `POST /internal/revalidate` in Next (Bearer secret, known tags only, `expire: 0`); cached reads via
   `createCachedServerApi(...tags)`, 1 h expiry as the safety net; tests use `FakeFrontend`, a real server in `WebAppFactory`.
   **The next deploy needs `REVALIDATE_SECRET` in the server's `.env`**, `deploy/README.md §4`).
+  `P6-T7` (public project pages: `GET /api/projects?lang=` + `/api/projects/{lang}/{slug}` (`ProjectService`; every saved
+  project is public, no draft status); `/{locale}/projects` + `/{slug}` + Home's "Featured projects" from
+  `components/projects/`; no cover → `SystemMap` from the tech stack; `components/content/RichText` = the only place for
+  `bodyHtml`; slug of the other language → redirect to the translation; "Visit site" = the project's **public** site, never
+  a panel, no address → no button; `e2e/projects.spec.ts` in the Playwright project `changes-projects`, which runs after
+  the read-only tests). The demo badge/slot come with P6-T11/T12.
 - **Done in P7:** `P7-T1` (`IMarkdownRenderer` → `RenderedMarkdown(Html, TableOfContents, ReadingMinutes)`;
   `Infrastructure/Markdown/MarkdigRenderer` singleton: Markdig 1.6 with `DisableHtml` + an explicit extension list
   (GitHub heading ids that keep Persian letters, pipe tables, emphasis extras, task lists, autolinks, footnotes, list
@@ -197,7 +204,8 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   Docker, majors + held-back TS/ESLint ignored; CI fails on vulnerable NuGet packages (transitive too) and on
   high/critical `pnpm audit --prod`).
 - **GitHub:** `main` pushed on 2026-10-23 (fast-forward to the stacked branches); CI green there for the first time.
-  Pushed again on 2026-11-05 up to `P7-T1`.
+  Last push 2026-12-24 (`d51da0d`). **Not pushed yet:** P6-T5, P6-T6, P6-T7, P3-T15 and P3-T17, all on
+  `feat/P6-T7-public-projects`; the next task branches off from there (or from `main` once it is pushed).
 - **Server rules:** the server is Yalfan's and live with real data — nothing named `yalfan` is touched, no global Docker
   clean-up, every server command explained and approved first. **Before anything goes to the server** (deploy, images,
   `.env`, crontab, restart, clean-up) **ask Yalfan and wait for the answer**: an open Yalfan session (`ListAgents` +
@@ -205,16 +213,16 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   Shahram. It never replaces Shahram's own yes. Another Claude session may work in this checkout too: look before
   switching branches, and if one is working on this repo, use your own `git worktree` (e2e ports 3100/3101 are shared).
 - **Next task:** Shahram: decide when search engines may list the site (`SITE_NOINDEX=false`), copy backups to the PC, restore
-  drill on the server (`deploy/SHARED-SERVER.md §3`, steps 7–9). Claude: `P6-T7` (public
-  project pages, with the e2e left over from P6-T6), then the public assistant: `P12-T1`, `T2`, `T8`, `T9`, `T10`, `T11` (ADR-030). Shahram may still
+  drill on the server (`deploy/SHARED-SERVER.md §3`, steps 7–9); after the next deploy, enter the gym and Yalfan in the admin
+  panel (fa + en). Claude: the public assistant, `P12-T1`, `T2`, `T8`, `T9`, `T10`, `T11` (ADR-030), then `P6-T8`. Shahram may still
   retune the keyboard by ear/eye (P3-T12 hues in `globals.css`, P3-T13 switch values in `keyboard-sound.ts`).
 - **Accent color:** electric blue (`#4DB5FF` dark / `#0A63C9` light), picked by Claude at Shahram's request; easy to change (`architecture.md §8.1`).
-- **Waiting on Shahram:** before the first real image upload, decide whether uploads are re-encoded (strips EXIF/GPS;
+- **Waiting on Shahram:** the status of the cinema project on the site (archived can't be featured on Home); before the first real image upload, decide whether uploads are re-encoded (strips EXIF/GPS;
   needs an image library — a new dependency); until then he strips EXIF himself (agreed 2026-11-05); optional display face (P2-T8 left it out);
   a photo for About (Shahram sends one later); a check of his two earlier AI
   projects in `resume.*.json` (client name withheld at the client's wish; which one was August and which October 2026, and
   their stack = his usual one, are Claude's reading of his words); whether AI gets its own row and color on the keyboard (P3-T16); the drafted `alsoUsed` descriptions in `resume.*.json`.
-- **Code today:** an API-only ASP.NET Core app (`/health`, `/health/ready`, `GET /api/site`, `GET /api/resume?lang=`; unknown paths → 404
+- **Code today:** an API-only ASP.NET Core app (`/health`, `/health/ready`, `GET /api/site`, `GET /api/resume?lang=`, `GET /api/projects`; unknown paths → 404
   ProblemDetails; CSP `default-src 'none'`). Every build rewrites `openapi/v1.json` — commit it with contract changes.
   `frontend/` serves `/fa` and `/en` (header/footer shell + the Bento home from `/api/site` and `/api/resume`; pages not
   built yet are not linked, P4-T8); fonts in `src/fonts/`. Contract change = `dotnet build` (→ `openapi/v1.json`) + `pnpm gen:api`, both committed.

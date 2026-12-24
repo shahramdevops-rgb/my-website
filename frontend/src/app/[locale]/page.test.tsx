@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Locale } from "@/lib/i18n/config";
+import type { Project } from "@/lib/projects/get-projects";
 import type { Resume } from "@/lib/resume/get-resume";
 import type { SiteInfo } from "@/lib/site/get-site-info";
 import en from "../../../messages/en.json";
@@ -37,16 +38,35 @@ const resume: Resume = {
   ],
 };
 
+function project(n: number, isFeatured: boolean): Project {
+  return {
+    slug: `project-${n}`,
+    title: `Project ${n}`,
+    summary: "Summary",
+    status: "live",
+    isFeatured,
+    liveUrl: null,
+    techStack: [],
+    cover: null,
+    startedOn: null,
+    finishedOn: null,
+  };
+}
+
+let projects: Project[] = [];
+
 // The page's data and Next.js request APIs are replaced, so the test checks only what the page renders.
 vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("next-intl/server", () => ({ setRequestLocale: () => {}, getTranslations: vi.fn() }));
 vi.mock("@/lib/site/get-site-info", () => ({ getSiteInfo: async () => site }));
 vi.mock("@/lib/resume/get-resume", () => ({ getResume: async () => resume }));
+vi.mock("@/lib/projects/get-projects", () => ({ getProjects: async () => projects }));
 
 const messages = { fa, en };
 
 // jsdom has no matchMedia; the grid asks it whether to run the cursor spotlight. A touch screen: no spotlight.
 beforeEach(() => {
+  projects = [];
   vi.stubGlobal("matchMedia", (query: string) => ({
     media: query,
     matches: false,
@@ -149,4 +169,22 @@ describe("HomePage", () => {
       ).toBeInTheDocument();
     },
   );
+
+  it("shows the featured projects, and only those, in the place of the in-progress card", async () => {
+    projects = [project(1, true), project(2, false), project(3, true)];
+    await renderHome("en");
+
+    const featured = screen.getByRole("region", { name: "Featured projects" });
+    const cards = within(featured).getAllByRole("article");
+    expect(cards.map((card) => within(card).getByRole("heading").textContent)).toEqual([
+      "Project 1",
+      "Project 3",
+    ]);
+    expect(within(featured).queryByText("In progress")).toBeNull();
+    expect(within(featured).getByRole("link", { name: "All projects" })).toHaveAttribute(
+      "href",
+      "/en/projects",
+    );
+    expect(screen.getByRole("region", { name: "Live demo" })).toBeInTheDocument();
+  });
 });

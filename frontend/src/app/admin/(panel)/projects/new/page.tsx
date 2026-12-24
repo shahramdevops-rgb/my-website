@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import { BackLink } from "@/components/admin/BackLink";
+import { BackLink } from "@/components/ui/BackLink";
 import { ProjectForm } from "@/components/admin/projects/ProjectForm";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { caseStudyTemplate, newProjectValues, translationValues } from "@/lib/admin/projects";

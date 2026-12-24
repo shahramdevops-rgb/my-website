@@ -4,7 +4,7 @@
 const sections = [
   { key: "home", href: "/", ready: true },
   { key: "about", href: "/about", ready: true },
-  { key: "projects", href: "/projects", ready: false }, // P6-T7
+  { key: "projects", href: "/projects", ready: true },
   { key: "blog", href: "/blog", ready: false }, // P7-T5
   { key: "services", href: "/services", ready: true },
   { key: "resume", href: "/resume", ready: true },
