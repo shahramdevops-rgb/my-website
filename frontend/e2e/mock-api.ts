@@ -36,6 +36,17 @@ function resume(lang: "fa" | "en"): Resume {
         highlights: ["e2e highlight 1", "e2e highlight 2"],
         tech: ["csharp", "react"],
       },
+      // Three jobs share C#, as in the real résumé: its keyboard card is the tallest one (keyboard.spec.ts).
+      ...[2, 3].map((n) => ({
+        organization: lang === "fa" ? `سازمان آزمایشی ${n}` : `e2e organization ${n}`,
+        role: lang === "fa" ? `نقش آزمایشی ${n}` : `e2e role ${n}`,
+        start: "2019-01",
+        end: "2020-08",
+        location: null,
+        summary: "e2e summary",
+        highlights: [],
+        tech: ["csharp"],
+      })),
     ],
     // Newest first, like the real résumé.
     education: [
@@ -58,7 +69,14 @@ function resume(lang: "fa" | "en"): Resume {
       { category: lang === "fa" ? "گروه آزمایشی e2e" : "e2e group", items: ["C#", "React"] },
     ],
     techStack: [
-      { id: "csharp", name: "C#", description: "e2e", category: "backend" },
+      {
+        id: "csharp",
+        name: "C#",
+        // Two lines on the card, like the real one.
+        description:
+          "e2e description that is long enough to need a second line on the keyboard's card.",
+        category: "backend",
+      },
       { id: "dotnet", name: ".NET", description: "e2e", category: "backend" },
       { id: "react", name: "React", description: "e2e", category: "frontend" },
     ],

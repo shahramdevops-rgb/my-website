@@ -225,7 +225,7 @@ export function KeyboardHero({
       {/*
         One box for poster and scene: its aspect ratio is fixed before any script runs, so the swap moves nothing.
         Taller on phones (4:3): a narrow keyboard would be tiny in a 16:9 box. From sm up it starts 12rem lower:
-        that band above it is where the glass card opens, so the card never covers a key.
+        that band above it is where the glass card opens, so the card never covers a key (e2e/keyboard.spec.ts).
         dir="ltr": a keyboard is a physical object with Latin legends, the same way round in both languages.
       */}
       <div

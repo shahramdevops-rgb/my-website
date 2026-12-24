@@ -20,13 +20,17 @@ test.describe("resume page", () => {
     ]);
 
     const experience = page.getByRole("region", { name: "Experience" });
-    await expect(experience.getByRole("heading", { level: 3 })).toHaveText("e2e role");
-    await expect(experience.getByText("e2e organization")).toBeVisible();
+    await expect(experience.getByRole("heading", { level: 3 })).toHaveText([
+      "e2e role",
+      "e2e role 2",
+      "e2e role 3",
+    ]);
+    await expect(experience.getByText("e2e organization", { exact: true })).toBeVisible();
     await expect(experience.getByText("September 2020 – Present")).toBeVisible();
     await expect(experience.getByText("e2e highlight 2")).toBeVisible();
     // techStack ids → names.
     await expect(
-      experience.getByRole("list", { name: "Technologies" }).getByRole("listitem"),
+      experience.getByRole("list", { name: "Technologies" }).first().getByRole("listitem"),
     ).toHaveText(["C#", "React"]);
 
     const education = page.getByRole("region", { name: "Education" });
@@ -55,7 +59,9 @@ test.describe("resume page", () => {
     ]);
 
     const experience = page.getByRole("region", { name: "سوابق کاری" });
-    await expect(experience.getByRole("heading", { level: 3 })).toHaveText("نقش آزمایشی e2e");
+    await expect(experience.getByRole("heading", { level: 3 }).first()).toHaveText(
+      "نقش آزمایشی e2e",
+    );
     await expect(experience.getByText("شهریور ۱۳۹۹ تا اکنون")).toBeVisible();
     await expect(
       page.getByRole("region", { name: "تحصیلات" }).getByRole("heading", { level: 3 }).first(),

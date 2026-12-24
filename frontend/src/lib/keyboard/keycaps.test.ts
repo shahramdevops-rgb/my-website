@@ -73,11 +73,8 @@ describe("buildKeycaps", () => {
       experience: [experience("Gym", ["csharp", "react"]), experience("Cinema", ["csharp"])],
     });
 
-    expect(keycaps[0]?.usedIn).toEqual([
-      { organization: "Gym", role: "Gym role" },
-      { organization: "Cinema", role: "Cinema role" },
-    ]);
-    expect(keycaps[1]?.usedIn).toEqual([{ organization: "Gym", role: "Gym role" }]);
+    expect(keycaps[0]?.usedIn).toEqual(["Gym", "Cinema"]);
+    expect(keycaps[1]?.usedIn).toEqual(["Gym"]);
   });
 });
 
@@ -113,7 +110,7 @@ describe("buildKeycaps with alsoUsed", () => {
       ["python", "Y", "also"],
       ["redis", "E", "also"],
     ]);
-    expect(keycaps[2]?.usedIn).toEqual([{ organization: "Shop", role: "Shop role" }]);
+    expect(keycaps[2]?.usedIn).toEqual(["Shop"]);
   });
 });
 

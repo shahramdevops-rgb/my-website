@@ -86,7 +86,6 @@ describe("KeyboardHero", () => {
     expect(within(card).getByText("Back-end")).toBeInTheDocument();
     expect(within(card).getByText("C# description")).toBeInTheDocument();
     expect(within(card).getByText("Gym")).toBeInTheDocument();
-    expect(within(card).getByText("Lead developer")).toBeInTheDocument();
   });
 
   it("says so when no résumé entry used the technology", () => {

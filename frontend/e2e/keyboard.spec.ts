@@ -101,6 +101,26 @@ test.describe("keyboard hero", () => {
     await expect(panel).toContainText("پایگاه داده");
   });
 
+  for (const width of [640, 1024, 1440]) {
+    test(`the open card stays above the keyboard at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/en");
+
+      for (const name of [...technologies, ...alsoUsed]) {
+        const button = techButton(page, name);
+        await button.click();
+        const panel = page.locator(`[id="${await button.getAttribute("aria-controls")}"]`);
+        await expect(panel.getByRole("heading", { level: 3 })).toHaveText(name);
+
+        const cardBottom = await panel.evaluate((el) => el.getBoundingClientRect().bottom);
+        const stageTop = await page
+          .getByTestId("keyboard-stage")
+          .evaluate((el) => el.getBoundingClientRect().top);
+        expect(cardBottom, name).toBeLessThanOrEqual(stageTop);
+      }
+    });
+  }
+
   test("the list of buttons exposes every card", async ({ page }) => {
     await page.goto("/fa");
     const card = page.getByRole("region", { name: "پشته فنی" });

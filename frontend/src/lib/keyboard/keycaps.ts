@@ -29,7 +29,7 @@ export type Keycap = {
    */
   code: string;
   /** Résumé entries whose `tech` lists this keycap's id, in résumé order. */
-  usedIn: { organization: string; role: string }[];
+  usedIn: string[];
   /** `main`: the stack the site is about, big keys. `also`: worked with besides it, the small top row. */
   row: KeycapRow;
   category: TechCategory;
@@ -77,7 +77,7 @@ export function buildKeycaps(
       code: codeOf(key),
       usedIn: resume.experience
         .filter((entry) => entry.tech.includes(tech.id))
-        .map(({ organization, role }) => ({ organization, role })),
+        .map(({ organization }) => organization),
       row,
       category: tech.category,
     });
