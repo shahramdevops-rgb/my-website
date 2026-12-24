@@ -1,8 +1,8 @@
 {
   "basics": {
     "name": "Mahdi Azghandi",
-    "headline": "Full-stack engineer — C#/.NET back-end, React/TypeScript front-end",
-    "summary": "I build real systems under hard constraints and engineer AI into them. This site is the proof: a Next.js front-end and an ASP.NET Core API on one origin.",
+    "headline": "Full-stack engineer — C#/.NET, React/TypeScript and AI (LLM, RAG)",
+    "summary": "I build real systems under hard constraints, and I bring AI into them with LLMs and RAG. This site shows how I work: a Next.js front-end and an ASP.NET Core API on one origin.",
     "location": "Iran"
   },
   "links": [],
@@ -36,6 +36,20 @@
         "More than 3,500 automated back-end tests, many of them against a real PostgreSQL."
       ],
       "tech": ["csharp", "dotnet", "ef-core", "postgresql", "react", "typescript", "docker", "git", "linux", "tailwind"]
+    },
+    {
+      "organization": "InterviewCoach",
+      "role": "Developer (personal project)",
+      "start": "2026-11",
+      "end": "2026-11",
+      "location": null,
+      "summary": "A Windows app for practising job interviews: it asks a question aloud, turns the spoken answer into text and shows feedback from an LLM (Gemini).",
+      "highlights": [
+        "Speech becomes text on the computer itself, with a local Whisper model; the app checks the transcript against the recording and transcribes again when a part is missing.",
+        "The LLM has to answer in a fixed JSON format, and the code checks it before using it: a score outside 0–10, a missing section or a reply to another answer is refused.",
+        "More than 200 automated tests."
+      ],
+      "tech": ["csharp", "dotnet", "git"]
     },
     {
       "organization": "Cinema reservation API",
@@ -75,6 +89,10 @@
     {
       "category": "Front-end",
       "items": ["React", "TypeScript", "Next.js (App Router)", "Tailwind CSS", "RTL & i18n"]
+    },
+    {
+      "category": "AI engineering",
+      "items": ["LLM integration (streaming, structured output)", "RAG", "Embeddings & vector search", "Prompt design", "Speech-to-text (Whisper)"]
     },
     {
       "category": "Delivery",

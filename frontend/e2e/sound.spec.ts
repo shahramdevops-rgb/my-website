@@ -27,34 +27,52 @@ const techButton = (page: Page, name: string) =>
     .getByRole("region", { name: "Tech stack", exact: true })
     .getByRole("button", { name, exact: true });
 const soundToggle = (page: Page) => page.getByRole("button", { name: "Keyboard sound" });
+/** A visitor who switched the sound on in an earlier visit. */
+const switchedOnBefore = (page: Page) =>
+  page.addInitScript(() => localStorage.setItem("sound", "on"));
 
 test.describe("keyboard sound", () => {
   test.beforeEach(async ({ page }) => {
     await countSounds(page);
   });
 
-  test("a technology button plays a keystroke, and muting silences it across reloads", async ({
+  test("the keyboard is silent until the visitor switches the sound on", async ({ page }) => {
+    await page.goto("/en");
+    await expect(soundToggle(page)).toHaveAttribute("aria-pressed", "false");
+
+    await techButton(page, "C#").click();
+    await page.getByTestId("keyboard-stage").hover({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("KeyC");
+    await page.waitForTimeout(200);
+
+    expect(await sounds(page)).toBe(0);
+  });
+
+  test("switched on, a technology button plays a keystroke; the choice survives a reload", async ({
     page,
   }) => {
     await page.goto("/en");
+    await soundToggle(page).click();
     await expect(soundToggle(page)).toHaveAttribute("aria-pressed", "true");
 
     // C# is a back-end key, a Blue switch: press (3 layers) + release (2 layers) 70 ms later.
     await techButton(page, "C#").click();
     await expect.poll(() => sounds(page)).toBe(5);
 
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-sound", "on");
+    await expect(soundToggle(page)).toHaveAttribute("aria-pressed", "true");
+
     await soundToggle(page).click();
     await expect(soundToggle(page)).toHaveAttribute("aria-pressed", "false");
     await techButton(page, "React").click();
     await page.waitForTimeout(200);
-    expect(await sounds(page)).toBe(5);
-
-    await page.reload();
-    await expect(page.locator("html")).toHaveAttribute("data-sound", "off");
-    await expect(soundToggle(page)).toHaveAttribute("aria-pressed", "false");
+    // The reload started the count again: nothing has sounded since.
+    expect(await sounds(page)).toBe(0);
   });
 
   test("a real key over the keyboard sounds down and up", async ({ page }) => {
+    await switchedOnBefore(page);
     await page.goto("/en");
     await page.getByTestId("keyboard-stage").hover({ position: { x: 5, y: 5 } });
 
@@ -67,6 +85,7 @@ test.describe("keyboard sound", () => {
   test("a linear (Red) key sounds differently from a clicky one: no click on release", async ({
     page,
   }) => {
+    await switchedOnBefore(page);
     await page.goto("/en");
     await page.getByTestId("keyboard-stage").hover({ position: { x: 5, y: 5 } });
 
@@ -78,6 +97,7 @@ test.describe("keyboard sound", () => {
   });
 
   test("nothing sounds before the visitor has clicked, tapped or typed", async ({ page }) => {
+    await switchedOnBefore(page);
     await page.goto("/en");
 
     // Hovering is no user activation: browsers would block the audio, so the site doesn't even try.

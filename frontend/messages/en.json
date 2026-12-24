@@ -69,6 +69,23 @@
         "devops": "DevOps"
       }
     },
+    "ai": {
+      "eyebrow": "AI engineering",
+      "title": "AI as a part of the system, not a box beside it",
+      "body": "A language model can be wrong, slow or down. So its answers are checked, its costs are capped, and the system keeps working without it.",
+      "llm": {
+        "title": "LLMs in an application",
+        "body": "Answers that stream in as they are written, and replies in a fixed format that the code checks before it uses them."
+      },
+      "rag": {
+        "title": "Answers from your own content (RAG)",
+        "body": "The system first finds the passages that matter, by meaning and not only by words. The model then answers from those passages."
+      },
+      "assistant": {
+        "title": "An assistant on this site",
+        "body": "Ask about my work and get an answer from this site's own content, with links to its sources."
+      }
+    },
     "hiring": {
       "eyebrow": "Hiring?",
       "title": "See how I work",

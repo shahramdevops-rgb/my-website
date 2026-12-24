@@ -5,11 +5,11 @@ import { setSoundEnabled, soundEnabled, subscribeToSound } from "@/lib/sound/sou
 
 /**
  * Keyboard-sound switch next to the language switcher: a toggle button ("Keyboard sound", aria-pressed = on), like
- * ThemeToggle. The icon comes from CSS (data-sound on <html>, set before the first paint), so a muted visitor never
- * sees the speaker flash on; aria-pressed is corrected right after hydration.
+ * ThemeToggle. Off until pressed (P3-T17). The icon comes from CSS (data-sound on <html>, set before the first paint),
+ * so a visitor who switched it on never sees the muted icon flash; aria-pressed is corrected right after hydration.
  */
 export function SoundToggle({ label }: { label: string }) {
-  const enabled = useSyncExternalStore(subscribeToSound, soundEnabled, () => true);
+  const enabled = useSyncExternalStore(subscribeToSound, soundEnabled, () => false);
 
   return (
     <button
@@ -19,8 +19,8 @@ export function SoundToggle({ label }: { label: string }) {
       onClick={() => setSoundEnabled(!enabled)}
       className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text hover:bg-surface-2"
     >
-      <SpeakerIcon className="size-5 sound-off:hidden" />
-      <MutedIcon className="hidden size-5 sound-off:block" />
+      <SpeakerIcon className="hidden size-5 sound-on:block" />
+      <MutedIcon className="size-5 sound-on:hidden" />
     </button>
   );
 }

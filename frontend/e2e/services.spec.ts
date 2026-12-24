@@ -25,6 +25,7 @@ test.describe("services page", () => {
       "Have a project in mind?",
     ]);
     await expect(page.getByRole("heading", { name: "Full-stack web applications" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "AI in your software" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Code review and consulting" })).toBeVisible();
 
     // The steps are an ordered list: the order is part of the meaning.

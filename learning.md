@@ -545,10 +545,12 @@ A key press is tuned like a clicky Cherry MX Blue: that click, higher and shorte
 "tick", and a mid plastic clack ~14 ms later (the bottom-out); the release clicks again, softer. Each key gets its
 own pitch from a hash of its id, plus a little randomness, so it never sounds like one sample on repeat.
 **Autoplay rule:** browsers start audio only after the visitor has clicked, tapped or pressed a key on the page —
-hovering alone doesn't count (`navigator.userActivation.hasBeenActive`). So pointing at a key is silent until the
-first click; after that, every hover plays.
-**Like the theme:** the mute choice is in localStorage and set on `<html>` by the pre-paint script, so the icon
-(chosen by CSS: `sound-off:hidden`) is right before React has loaded.
+hovering alone doesn't count (`navigator.userActivation.hasBeenActive`). So even with the
+sound switched on, pointing at a key is silent until the first click; after that, every hover plays.
+**Off by default (P3-T17):** noise nobody asked for drives people away, so only the visitor's own press on the switch
+turns it on.
+**Like the theme:** that choice is in localStorage and set on `<html>` by the pre-paint script, so the icon
+(chosen by CSS: `sound-on:block`) is right before React has loaded.
 
 ## Part 5 — Security
 

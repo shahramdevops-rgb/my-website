@@ -3,6 +3,7 @@
 > High-level plan: **what** each phase delivers and **why it's in that order**.
 > Step-by-step tasks with acceptance criteria are in `TASKS.md` (task IDs like `P7-T3`).
 > **Revised 2026-10-18:** full-stack positioning and a Next.js front-end + ASP.NET Core API (ADR-021…027).
+> **Revised 2026-12-25:** AI moves to the front: visible in the content now, a public assistant (RAG) before the launch (ADR-030).
 
 ## Positioning — what the site must prove
 
@@ -15,7 +16,7 @@ alone looks like every other developer site, so the site is built on three pilla
 | Pillar | Idea | Main pieces |
 |---|---|---|
 | **1. Show, don't tell** | Make the work visible and touchable | Bento home with keyboard hero (P3), **live demos on real sandbox APIs** (P6), case studies with live status (P6), engineering decisions (P3), **X-Ray mode** + request scrollytelling + honest metrics (P11) |
-| **2. Readable by machines & AI** | The site is an API, not only HTML | Structured résumé → `curl`, JSON, `llms.txt` (P3/P10), typed OpenAPI contract (P2), MCP server, semantic search with a local model (P12) |
+| **2. Readable by machines & AI** | The site is an API, not only HTML | Structured résumé → `curl`, JSON, `llms.txt` (P3/P10), typed OpenAPI contract (P2), **an assistant that answers from the site's own content and shows how (RAG, before the launch)**, MCP server, semantic search with a local model (P12) |
 | **3. Become a reference** | Own a niche nobody covers in Persian | Content track: ".NET under Iranian constraints", "Building this site (full-stack)"; digital-garden growth stages (P7) |
 | **Story** | Nobody else has it | "From circuits to cloud": electrical engineering (Guilan, Shahid Beheshti) → software engineering (P3) |
 
@@ -48,10 +49,10 @@ Done: P0 Foundation → P1 Razor front-end (retired, ADR-021)
 
 MVP (≈ 6 months, target ≈ April 2027) ──────────────────────────────────────────────►  🚀 Launch
 P2 Full-stack foundation → P3 Static pages + Bento + keyboard → P4 First deploy → P5 Admin
-→ P6 Projects, case studies & live demos → P7 Blog → P8 Comments → P9 Contact + Resume PDF → P10 SEO + machine-readable ═► 🚀
+→ P6 Projects (P6-T7) → AI assistant (P12-T1, T2, T8…T10) → P6 case studies & live demos → P7 Blog → P8 Comments → P9 Contact + Resume PDF → P10 SEO + machine-readable ═► 🚀
 
 Post-launch ─────────────────────────────────────────────────────────────────────────►
-P11 Under the hood: X-Ray, scrollytelling, metrics, analytics → P12 AI layer → P13 Hardening → P14 Newsletter
+P11 Under the hood: X-Ray, scrollytelling, metrics, analytics → P12 rest of the AI layer → P13 Hardening → P14 Newsletter
 → P15 International move (.com, English-first, GeoIP)
 
 In parallel from now: Content track (writing only) — published through the admin once P7 exists.
@@ -59,7 +60,7 @@ In parallel from now: Content track (writing only) — published through the adm
 
 Rough effort (evenings/weekends pace, learning React/Next.js included): P2 ≈ 4 weeks, P3 ≈ 5 weeks (bilingual
 writing + keyboard), P4 ≈ 1 week, P5 ≈ 2 weeks, P6 ≈ 4 weeks (demos), P7 ≈ 3 weeks, P8–P9 ≈ 2 weeks,
-P10 ≈ 2 weeks → about 23 weeks.
+P10 ≈ 2 weeks → about 23 weeks, without the AI assistant (added 2026-12-25, not estimated yet).
 
 ---
 
@@ -159,8 +160,11 @@ API + hero status line, **X-Ray mode** (UI peels back to real code excerpts and 
 **You'll learn:** metrics & percentiles, `Server-Timing`, build metadata, scroll-driven animation.
 
 ## Phase 12 — AI layer
-**Goal:** *Engineered* AI that runs on our own server. Optional (ADR-014): every feature behind an `Ai.*` flag.
-**Deliverables:** local embedding model (ONNX, in-process), pgvector, hybrid **semantic search**, **related posts**,
+**Goal:** *Engineered* AI. Optional (ADR-014): every feature behind an `Ai.*` flag; searching runs on our own server.
+**Before the launch (ADR-030):** local embedding model, pgvector, and the **public assistant**: answers from the site's own
+content with links to the sources, and shows how it got there (passages, scores, timings). An external model writes the text.
+**After the launch:** hybrid search page, related posts, Ctrl+K, MCP server, admin assistant.
+**All deliverables:** local embedding model (ONNX, in-process), pgvector, hybrid **semantic search**, **related posts**,
 **Ctrl+K command palette** (React), **MCP server** (read-only), **admin-only AI assistant** (ADR-015).
 New dependencies are approved by Shahram at the start of the task that adds them.
 
@@ -174,7 +178,7 @@ scaffold behind `Newsletter.Sending` (off).
 ## Phase 15 — International move
 Foreign server, `.com` domain (canonical, English-first: `/` → `en`), decision on the `.ir` domains (301 or Persian
 mirror), migration runbook executed (volumes + `pg_dump` + DNS), GeoIP language step on `/`, optional English display
-font, AI provider review (ADR-015) and public chat reconsidered (Backlog).
+font, AI provider review (ADR-015, ADR-030).
 
 ## Content track (parallel, no code)
 Writing starts now; posts are published through the admin once P7 exists. At least two posts are ready for launch.
@@ -184,8 +188,6 @@ Writing starts now; posts are published through the admin once P7 exists. At lea
 - **Case-study texts** — gym system, cinema reservation, microservices platform.
 
 ## Backlog (unscheduled ideas)
-- **Public "Ask about my work" RAG chat** (flag `Ai.Chat`, off) — only after the international move, with a hard
-  spending cap, cited answers only and a kill switch.
 - Typing mini-game on the keyboard hero ("type `dotnet run` to enter").
 - Self-hosted "mate in one" chess puzzle (no third-party widget).
 - Live GitHub activity card (fetched and cached by the API, never by the browser).
@@ -203,4 +205,4 @@ Writing starts now; posts are published through the admin once P7 exists. At lea
 | Hard-coded **"99.98% uptime"** | Can't be measured from inside the server | "Up since last deploy" + measured latency |
 | **Live Chess.com widget** | Third-party runtime dependency (ADR-007) | Self-hosted puzzle (Backlog) |
 | **Typing-speed (WPM) / tool badges** | Shallow, dates quickly | Keyboard hero that leads to real projects |
-| **Public chatbot via an Iranian AI gateway** | Shaky upstream, privacy | Admin-only assistant (ADR-015); public chat in Backlog |
+| ~~Public chatbot via an Iranian AI gateway~~ | Was rejected for a shaky upstream and privacy; **Shahram decided for it on 2026-12-25** | Built with limits, a notice and an off switch (ADR-030) |

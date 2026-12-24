@@ -7,36 +7,48 @@ describe("sound preference", () => {
     document.documentElement.removeAttribute("data-sound");
   });
 
-  it("is on by default", () => {
-    expect(soundEnabled()).toBe(true);
+  it("is off by default", () => {
+    expect(soundEnabled()).toBe(false);
   });
 
-  it("remembers muting and tells subscribers", () => {
+  it("remembers switching on and tells subscribers", () => {
     const onChange = vi.fn();
     const unsubscribe = subscribeToSound(onChange);
 
-    setSoundEnabled(false);
+    setSoundEnabled(true);
 
-    expect(soundEnabled()).toBe(false);
-    expect(localStorage.getItem("sound")).toBe("off");
-    expect(document.documentElement.dataset.sound).toBe("off");
+    expect(soundEnabled()).toBe(true);
+    expect(localStorage.getItem("sound")).toBe("on");
+    expect(document.documentElement.dataset.sound).toBe("on");
     expect(onChange).toHaveBeenCalledOnce();
     unsubscribe();
   });
 
-  it("forgets the choice when switched back on, so the default applies again", () => {
-    setSoundEnabled(false);
+  it("forgets the choice when switched back off, so the default applies again", () => {
     setSoundEnabled(true);
+    setSoundEnabled(false);
 
-    expect(soundEnabled()).toBe(true);
+    expect(soundEnabled()).toBe(false);
     expect(localStorage.getItem("sound")).toBeNull();
   });
 
-  it("the pre-paint script restores a saved mute before React runs", () => {
-    localStorage.setItem("sound", "off");
+  it("the pre-paint script restores a sound that was switched on before React runs", () => {
+    localStorage.setItem("sound", "on");
 
     new Function(soundScript)();
 
-    expect(document.documentElement.dataset.sound).toBe("off");
+    expect(document.documentElement.dataset.sound).toBe("on");
   });
+
+  // Before P3-T17 the sound was on by default and muting stored "off".
+  it.each([null, "off"])(
+    "the pre-paint script stays silent when the saved value is %s",
+    (saved) => {
+      if (saved) localStorage.setItem("sound", saved);
+
+      new Function(soundScript)();
+
+      expect(soundEnabled()).toBe(false);
+    },
+  );
 });

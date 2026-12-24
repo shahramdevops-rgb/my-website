@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { buildKeycaps } from "@/lib/keyboard/keycaps";
 import type { Project } from "@/lib/projects/get-projects";
 import type { Resume } from "@/lib/resume/get-resume";
+import { AiCard } from "./AiCard";
 import { HeroCard } from "./HeroCard";
 import { PathCard } from "./PathCard";
 import { StackCard } from "./StackCard";
@@ -14,6 +15,7 @@ import { UpcomingCard } from "./UpcomingCard";
  * The home page's Bento grid (ADR-024). At lg (4 columns):
  *
  *   [ hero 2×2        ][ keyboard 2×2      ]
+ *   [ AI engineering, the full row         ]
  *   [ hiring path     ][ project path      ]
  *   [ featured project ][ featured project ]   under a heading of their own (P6-T7)
  *   [ demo            ][ posts             ]
@@ -62,6 +64,7 @@ export function HomeBento({
           status={t("hero.status")}
         />
         <StackCard keycaps={buildKeycaps(resume)} />
+        <AiCard />
         <PathCard
           id="home-hiring"
           eyebrow={t("hiring.eyebrow")}
