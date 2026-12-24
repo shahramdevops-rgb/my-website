@@ -259,6 +259,20 @@
   Status: done 2026-10-25 (`src/lib/sound/`, `SoundToggle`, `e2e/sound.spec.ts`). The character of the sound is a
   handful of constants in `keyboard-sound.ts` — Shahram tunes them by ear.
 
+- [x] **P3-T15 AI on the résumé, Home and Services** (added 2026-12-25 at Shahram's request; ADR-030)
+  Scope: résumé (fa + en): headline and summary name AI (LLM, RAG), a skill group "AI engineering", the personal project
+  InterviewCoach (local Whisper, checked JSON from an LLM); Home: a full-row AI card under the hero (`AiCard`), with this
+  site's own assistant marked "In progress"; Services: "AI in your software".
+  Done when: both languages and themes, 360/1440; e2e; nothing says the site already has AI features.
+  Status: done 2026-12-25. LLM, RAG, embeddings and vector search are Shahram's own statement (he built such projects; their
+  code is lost). InterviewCoach's facts come from its repository. Those projects get their own entries once Shahram gives
+  names, dates and what they did: never invented.
+
+- [ ] **P3-T16 AI on the keyboard** (proposed 2026-12-25; the look is Shahram's call, so ask first)
+  Scope: a fifth `TechCategory` `ai` with its own row, keycap color and switch sound; keys such as LLM and RAG.
+  `alsoUsed` has room for 2 more technologies (10 of 12).
+  Done when: contrast test covers the new color; poster and scene fit five rows at 360/1440; both themes; e2e.
+
 ## Phase 4 — First deployment (walking skeleton)
 
 - [x] **P4-T1 Production compose & Caddy**
@@ -439,6 +453,9 @@
   Done when: your live project is visible with a working link; e2e: an edit in the admin panel shows on the public page
   on the next request (from P6-T6).
 
+> **Next after P6-T7: the site's AI assistant** — P12-T1, P12-T2, P12-T8, P12-T9, P12-T10, in this order (ADR-030, Shahram's
+> decision of 2026-12-25). P6-T8 and the rest of this phase continue after it.
+
 - [ ] **P6-T8 Live status monitor**
   Scope: `ProjectHealthMonitor : BackgroundService` (`PeriodicTimer` 5 min, 5 s timeout, typed `HttpClient`), last result in memory (`Up`/`Down`/`Unknown` + checked-at), exposed by the project endpoints; badge 🟢/🔴 "checked N min ago".
   Done when: tests with a fake handler cover up, down and timeout; failures never break a page.
@@ -572,7 +589,7 @@
   Learn: content negotiation, `Vary`.
 
 - [ ] **P10-T6 Launch checklist**
-  Scope: real content in **both languages** (about, services, decisions, résumé data + PDF, gym case study, demos live, at least 2 posts), favicon/app icons, final backup check, admin password rotated, dev seeders off in prod.
+  Scope: real content in **both languages** (about, services, decisions, résumé data + PDF, gym case study, demos live, at least 2 posts), the assistant answers with sources in both languages (P12-T10), favicon/app icons, final backup check, admin password rotated, dev seeders off in prod.
   Done when: every item ticked → 🚀
 
 ## Phase 11 — Under the hood: X-Ray, scrollytelling, metrics & analytics
@@ -615,16 +632,23 @@
 
 > AI is optional (ADR-014): every feature is behind an `Ai.*` flag; with all off the site is complete. New
 > dependencies (pgvector, ONNX Runtime, MCP C# SDK, Microsoft.Extensions.AI) are approved by Shahram at the start of
-> the task that adds them. Public features never call an external AI service.
+> the task that adds them. Searching always runs on our own server; only the public assistant (ADR-030) and the admin
+> assistant (ADR-015) call an external model, to write the answer.
+>
+> **Before the launch, right after P6-T7:** P12-T1 → P12-T2 → P12-T8 → P12-T9 → P12-T10. The others stay after the launch.
 
 - [ ] **P12-T1 Local embedding model**
   Scope: `IEmbeddingGenerator<string, Embedding<float>>` with ONNX Runtime and a small multilingual model with good Persian support (licence checked); model file in the image or a mounted volume — never downloaded at runtime.
+  The API container is limited to 384 MB: measure the model's memory first; a higher limit is agreed with Yalfan.
   Done when: two Persian sentences with the same meaning score closer than an unrelated pair; one embedding < 100 ms on the VPS CPU.
   Learn: embeddings, cosine similarity.
 
 - [ ] **P12-T2 Vector storage & indexing**
   Scope: pgvector (DB image becomes a pgvector build of PostgreSQL 17), `content_embeddings`, HNSW index, indexing on publish via a background queue, admin "re-index all".
-  Done when: publishing a post creates its chunks; integration test with pgvector.
+  First sources: the résumé and the published projects; posts join when P7 exists. About, Services and Decisions are MDX in
+  the front-end, which the API can't read: decide in this task how their text gets into the index (e.g. exported at build).
+  Every chunk keeps its language, title and page URL, so an answer can link to its source.
+  Done when: publishing a project (later: a post) creates its chunks; integration test with pgvector.
 
 - [ ] **P12-T3 Semantic search page**
   Scope: `/{locale}/search?q=` hybrid ranking (vector + full-text with Persian normalization: ي→ی, ك→ک, ZWNJ), rate limit `public-api`, flag `Ai.SemanticSearch`; "found in 40 ms by a local model".
@@ -645,6 +669,30 @@
 - [ ] **P12-T7 Admin AI assistant**
   Scope: `IChatClient` against an OpenAI-compatible endpoint (AvalAI today; `Ai:Chat:BaseUrl|ApiKey|Model`, validated when the flag is on, in `.env.example`); admin-only: suggest excerpt + SEO description, suggest tags, draft an English translation (never auto-published); daily token budget; flag `Ai.AdminAssistant` (off). ADR-015.
   Done when: tests with a fake `IChatClient`; budget exceeded → actions disabled; no AI endpoint reachable without `Admin`.
+
+- [ ] **P12-T8 Public assistant: API** (ADR-030)
+  Scope: `POST /api/assistant/messages` (Server-Sent Events): embed the question → hybrid search (P12-T2) → prompt with the
+  best passages → `IChatClient` (`Ai:Chat:*`, AvalAI today) → stream the answer with its sources. Nothing relevant found →
+  "I don't know" without calling the model. Public content only, no tools, so an injected instruction has nothing to
+  reach. Limits: own rate limit `assistant`, question length, answer tokens, a daily token budget kept in the DB, timeout.
+  Flag `Ai.Chat`. The answer also carries what really happened: passages, scores, milliseconds per step (ADR-018).
+  Done when: tests with a fake `IChatClient` cover answer + sources, nothing found, budget spent, provider down, flag off
+  → 404; a small set of real questions per language is checked for the right source.
+  Learn: RAG, chunking, prompt injection, streaming with SSE.
+
+- [ ] **P12-T9 Public assistant: UI**
+  Scope: the assistant on Home (the AI card's third part) and a page `/{locale}/assistant`; streamed answer with source
+  links, example questions, stop button, and "How was this answered?" (passages, scores, timings). Before the first
+  question it says that this is an AI, that it can be wrong, and that the question goes to an outside AI service.
+  Clear states for budget spent and service down. Loaded only when opened.
+  Done when: keyboard and screen reader (answers announced), fa/en, both themes, 360/1440; e2e with the mock API.
+
+- [ ] **P12-T10 Public assistant: way out to the provider and switch on**
+  Scope: today no container of this site can reach the internet (`internal` + `isolated` networks). Open one narrow way: only
+  the API, only to the provider's host over HTTPS; everything else stays closed. DB image → pgvector on the server (backup
+  first). `Ai__Chat__*` in `.env`. **Ask Yalfan first**, then Shahram's yes for each server command.
+  Done when: from the API container the provider answers and any other host fails; the daily budget is tested on the
+  server; switching `Ai.Chat` off removes the assistant and the rest of the site is unchanged.
 
 ## Phase 13 — Hardening & polish
 
@@ -673,7 +721,7 @@
 - [ ] **P15-T2 Migration runbook & move**: volumes + `pg_dump` restore + DNS switch, rehearsed once on a staging host; downtime noted.
 - [ ] **P15-T3 English-first default**: `/` defaults to `en`, canonical `Site__BaseUrl`/`SITE_URL` = `.com`, hreflang/sitemaps updated, redirects per P15-T1.
 - [ ] **P15-T4 GeoIP language step** on `/` only (GeoLite2 file mounted, refreshed monthly; `IR → fa`, else `en`).
-- [ ] **P15-T5 Provider review**: AI assistant provider (ADR-015), optional English display font, public chat reconsidered (Backlog).
+- [ ] **P15-T5 Provider review**: AI assistant provider (ADR-015), optional English display font, the public assistant's provider (ADR-030).
 
 ## Content track (parallel, writing only)
 

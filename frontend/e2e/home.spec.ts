@@ -7,6 +7,7 @@ const desktop = { width: 1440, height: 900 };
 const cards = {
   hero: "e2e test name",
   stack: "Tech stack",
+  ai: "AI as a part of the system, not a box beside it",
   hiring: "See how I work",
   project: "Let's build it together",
   projects: "Featured projects",
@@ -41,13 +42,13 @@ test.describe("home Bento grid", () => {
     );
   });
 
-  test("at 1440 px cards pair up in rows: hero + keyboard, the two paths, projects + demo + posts", async ({
+  test("at 1440 px cards pair up in rows: hero + keyboard, AI, the two paths, projects + demo + posts", async ({
     page,
   }) => {
     await page.setViewportSize(desktop);
     await page.goto("/en");
 
-    const [hero, stack, hiring, project, projects, demo, posts] = await Promise.all(
+    const [hero, stack, ai, hiring, project, projects, demo, posts] = await Promise.all(
       Object.values(cards).map((name) => box(card(page, name))),
     );
 
@@ -55,7 +56,11 @@ test.describe("home Bento grid", () => {
     expect(project?.y).toBe(hiring?.y);
     expect(demo?.y).toBe(projects?.y);
     expect(posts?.y).toBe(projects?.y);
-    expect(hiring?.y).toBeGreaterThan(hero?.y ?? 0);
+    expect(hiring?.y).toBeGreaterThan(ai?.y ?? 0);
+    // The AI card is a row of its own, from the hero's edge to the keyboard's.
+    expect(ai?.y).toBeGreaterThan(hero?.y ?? 0);
+    expect(ai?.x).toBe(hero?.x);
+    expect((ai?.x ?? 0) + (ai?.width ?? 0)).toBeCloseTo((stack?.x ?? 0) + (stack?.width ?? 0), 0);
   });
 
   test("in Persian the grid mirrors: the hero starts on the right", async ({ page }) => {

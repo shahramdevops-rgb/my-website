@@ -23,7 +23,8 @@ endpoints) to the API and everything else to Next.js. Phase 1 built a Razor Page
 **Positioning (filter for every feature):** *a full-stack engineer who builds real systems under hard constraints
 and engineers AI into them — and this site is the proof.* Pillars: **show, don't tell** (Bento home, keyboard hero,
 live demos, X-Ray mode, honest telemetry), **readable by machines & AI** (structured résumé, `curl`, OpenAPI, MCP,
-local-model search), **become a reference** (Persian content on .NET under Iranian constraints). Every showpiece must
+local-model search, an assistant that answers from the site's own content), **become a
+reference** (Persian content on .NET under Iranian constraints). Every showpiece must
 reveal something real about the back-end. Details and rejected ideas: `roadmap.md`.
 
 ## 2. Current status
@@ -98,6 +99,9 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   `Challenge`/`Choice`/`Why` from `src/components/decisions/` (each an `article`, parts a `<dl>`, labels from
   `decisions.parts`); three from this site's ADRs, three about the gym, Yalfan and the cinema; linked from the
   hiring path, About and Resume (`t.rich` link); `e2e/decisions.spec.ts`).
+  `P3-T15` (AI in the content, 2026-12-25: résumé headline/summary + skill group "AI engineering" + InterviewCoach entry,
+  `AiCard` = full row under the hero on Home, service "AI in your software"; the site's assistant is only announced as
+  "In progress". LLM/RAG experience is Shahram's own statement, the old code is lost: never invent details about it).
 - **Done in P4:** `P4-T1` (`compose.prod.yaml`: GHCR images by `IMAGE_TAG`, `build: !reset`, restart + log caps, only
   Caddy on 80/443(+udp), `uploads`/`dpkeys` volumes on `/app/data/*`, `.env` as the api `env_file`; `deploy/Caddyfile`
   with `SITE_HOST`/`REDIRECT_HOSTS`/`ACME_EMAIL` from env, curl-UA `/` → API, `/internal/*` + `/health/*` blocked;
@@ -198,15 +202,16 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   `.env`, crontab, restart, clean-up) **ask Yalfan and wait for the answer**: an open Yalfan session (`ListAgents` +
   `SendMessage`); if none is open or answers, the read-only checks in `deploy/SHARED-SERVER.md` ("ask Yalfan") + ask
   Shahram. It never replaces Shahram's own yes. Another Claude session may work in this checkout too: look before
-  switching branches.
+  switching branches, and if one is working on this repo, use your own `git worktree` (e2e ports 3100/3101 are shared).
 - **Next task:** Shahram: decide when search engines may list the site (`SITE_NOINDEX=false`), copy backups to the PC, restore
   drill on the server (`deploy/SHARED-SERVER.md §3`, steps 7–9). Claude: `P6-T7` (public
-  project pages, with the e2e left over from P6-T6). Shahram may still
+  project pages, with the e2e left over from P6-T6), then the public assistant: `P12-T1`, `T2`, `T8`, `T9`, `T10` (ADR-030). Shahram may still
   retune the keyboard by ear/eye (P3-T12 hues in `globals.css`, P3-T13 switch values in `keyboard-sound.ts`).
 - **Accent color:** electric blue (`#4DB5FF` dark / `#0A63C9` light), picked by Claude at Shahram's request; easy to change (`architecture.md §8.1`).
 - **Waiting on Shahram:** before the first real image upload, decide whether uploads are re-encoded (strips EXIF/GPS;
   needs an image library — a new dependency); until then he strips EXIF himself (agreed 2026-11-05); optional display face (P2-T8 left it out);
-  a photo for About (Shahram sends one later); the drafted `alsoUsed` descriptions in `resume.*.json`.
+  a photo for About (Shahram sends one later); names, dates and results of
+  his earlier LLM/RAG projects for the résumé; whether AI gets its own row and color on the keyboard (P3-T16); the drafted `alsoUsed` descriptions in `resume.*.json`.
 - **Code today:** an API-only ASP.NET Core app (`/health`, `/health/ready`, `GET /api/site`, `GET /api/resume?lang=`; unknown paths → 404
   ProblemDetails; CSP `default-src 'none'`). Every build rewrites `openapi/v1.json` — commit it with contract changes.
   `frontend/` serves `/fa` and `/en` (header/footer shell + the Bento home from `/api/site` and `/api/resume`; pages not
@@ -286,10 +291,11 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
 | – | Admin panel | Next.js UI; ASP.NET Identity in the API; single admin, no registration | P5 |
 | – | Machine-readable résumé | `/api/resume.json`, `curl` card, `llms.txt` | P10 |
 | – | Under the hood | **X-Ray mode**, scrollytelling request journey, honest live metrics, Umami | P11 |
-| – | AI layer | Local-model semantic search, related posts, Ctrl+K, MCP server, admin-only assistant | P12 |
+| – | AI assistant | Public, answers from the site's own content with sources and shows how (RAG, ADR-030) | P12-T1, T2, T8…T10, **before launch** |
+| – | AI layer (rest) | Local-model semantic search, related posts, Ctrl+K, MCP server, admin-only assistant | P12 |
 | – | International move | Foreign server, `.com`, English-first, GeoIP | P15 |
 
-**Out of scope for now:** public user accounts, LinkedIn/phone, payments, newsletter sending, public AI chat (backlog).
+**Out of scope for now:** public user accounts, LinkedIn/phone, payments, newsletter sending.
 
 ## 6. Stack (short)
 
@@ -335,6 +341,7 @@ Planned for P12 (approve per task): Microsoft.Extensions.AI · ONNX Runtime · p
 | 027 | **Live demos on real endpoints with sandbox data** | Show the back-end working, not a video |
 | 028 | ~~Shared edge proxy beside the gym system~~ → superseded by 029 | — |
 | 029 | **On Yalfan's server, behind its proxy, through one gateway of our own** | One owner of 80/443; our routes change without a Yalfan release |
+| 030 | **Public assistant (RAG): we search, an external model writes** | AI visible and working; the server can't run a capable model |
 
 **Layering:** `frontend ─HTTP→ Api → Application → Domain`; `Infrastructure → Application`. Endpoints are thin and
 call Application services only — never `AppDbContext`. The front-end uses only the generated API client.
@@ -360,8 +367,9 @@ InMemory; Vitest + Playwright for the front-end.
 ## 9. Non-negotiables
 
 - **No external runtime dependencies**: no CDNs, Google Fonts, reCAPTCHA, hosted comment/email/analytics/AI APIs, or
-  Iran-specific services at runtime (build-time npm/NuGet packages are fine). Only exception: the admin-only AI
-  assistant (ADR-015) — public features never depend on it.
+  Iran-specific services at runtime (build-time npm/NuGet packages are fine). Only exceptions: the admin-only AI
+  assistant (ADR-015) and the public assistant's answers (ADR-030: flag, budget, notice to the visitor). Every other
+  public feature works without them.
 - **Honest telemetry & demos**: never show a number the site doesn't measure or a stack it doesn't run; never expose
   CPU/RAM, container names or package versions publicly (ADR-018). Demos run on real endpoints with sandbox data (ADR-027).
 - **Dark theme is the default**; everything must look right in both themes.
@@ -374,9 +382,9 @@ InMemory; Vitest + Playwright for the front-end.
 
 | Kind | Names |
 |---|---|
-| Feature flags | `Newsletter.Signup` (on), `Newsletter.Sending` (off), `Notifications.Email` (off), `Comments.Enabled` (on), `Analytics.Umami` (on in prod), `Ai.SemanticSearch`, `Ai.Mcp` (on once built), `Ai.AdminAssistant` (off), `Ai.Chat` (off, backlog) |
+| Feature flags | `Newsletter.Signup` (on), `Newsletter.Sending` (off), `Notifications.Email` (off), `Comments.Enabled` (on), `Analytics.Umami` (on in prod), `Ai.SemanticSearch`, `Ai.Mcp` (on once built), `Ai.AdminAssistant` (off), `Ai.Chat` (off until P12-T10) |
 | Auth policy | `Admin` |
-| Rate-limit policies | `public-forms`, `login`, `public-api` (JSON/MCP/search/curl/demos) |
+| Rate-limit policies | `public-forms`, `login`, `public-api` (JSON/MCP/search/curl/demos), `assistant` (P12-T8) |
 | Cache tags | `blog`, `post:{id}`, `projects`, `project:{id}` |
 | Locales | `fa` (default now), `en` |
 | Compose services | `frontend`, `api`, `db`, `caddy` (dev only), `personalsite` (prod only: the gateway; Yalfan's proxy knows it by this name) (+ `umami` in P11) |

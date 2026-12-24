@@ -126,6 +126,19 @@ describe("HomePage", () => {
     );
   });
 
+  it("says what I build with AI, and that this site's own assistant isn't ready yet", async () => {
+    await renderHome("en");
+
+    const ai = screen.getByRole("region", {
+      name: "AI as a part of the system, not a box beside it",
+    });
+    const [llm, rag, assistant] = within(ai).getAllByRole("listitem");
+    expect(llm).toHaveTextContent("LLMs in an application");
+    expect(rag).toHaveTextContent("RAG");
+    expect(within(assistant as HTMLElement).getByText("In progress")).toBeInTheDocument();
+    expect(within(ai).getAllByText("In progress")).toHaveLength(1);
+  });
+
   it.each(["Featured projects", "Live demo", "Latest posts"])(
     "marks the %s card as in progress instead of showing sample data",
     async (title) => {

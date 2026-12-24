@@ -36,8 +36,8 @@ function resume(lang: "fa" | "en"): Resume {
         highlights: ["e2e highlight 1", "e2e highlight 2"],
         tech: ["csharp", "react"],
       },
-      // Three jobs share C#, as in the real résumé: its keyboard card is the tallest one (keyboard.spec.ts).
-      ...[2, 3].map((n) => ({
+      // Four entries share C#, as in the real résumé: its keyboard card is the tallest one (keyboard.spec.ts).
+      ...[2, 3, 4].map((n) => ({
         organization: lang === "fa" ? `سازمان آزمایشی ${n}` : `e2e organization ${n}`,
         role: lang === "fa" ? `نقش آزمایشی ${n}` : `e2e role ${n}`,
         start: "2019-01",
