@@ -38,6 +38,33 @@
       "tech": ["csharp", "dotnet", "ef-core", "postgresql", "react", "typescript", "docker", "git", "linux", "tailwind"]
     },
     {
+      "organization": "AI support platform",
+      "role": "Full-stack developer (private client, name withheld)",
+      "start": "2026-10",
+      "end": "2026-10",
+      "location": null,
+      "summary": "A support platform where customers ask in their own words and the AI answers from documents, rules, product information and the customer's history.",
+      "highlights": [
+        "The passages an answer needs are found by meaning, with embeddings and RAG.",
+        "With function calling the assistant gets an order's status from the API, sorts the problem and opens a ticket.",
+        "Difficult cases are handed over to a human operator."
+      ],
+      "tech": ["csharp", "dotnet", "postgresql", "react", "typescript"]
+    },
+    {
+      "organization": "AI sales analysis",
+      "role": "Full-stack developer (private client, name withheld)",
+      "start": "2026-08",
+      "end": "2026-08",
+      "location": null,
+      "summary": "A web system that reads sales, customers and transactions from the database and analyses them with an LLM.",
+      "highlights": [
+        "Answers questions in plain language, such as “how much did sales fall this month compared with last month?” or “which products will probably sell more next month?”",
+        "Combines RAG with data-analysis tools and a direct connection to the database."
+      ],
+      "tech": ["csharp", "dotnet", "postgresql", "react", "typescript"]
+    },
+    {
       "organization": "InterviewCoach",
       "role": "Developer (personal project)",
       "start": "2026-11",
@@ -92,7 +119,7 @@
     },
     {
       "category": "AI engineering",
-      "items": ["LLM integration (streaming, structured output)", "RAG", "Embeddings & vector search", "Prompt design", "Speech-to-text (Whisper)"]
+      "items": ["LLM integration (streaming, structured output)", "RAG", "Function calling", "Embeddings & vector search", "Prompt design", "Speech-to-text (Whisper)"]
     },
     {
       "category": "Delivery",

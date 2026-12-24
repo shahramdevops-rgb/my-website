@@ -206,13 +206,14 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   switching branches, and if one is working on this repo, use your own `git worktree` (e2e ports 3100/3101 are shared).
 - **Next task:** Shahram: decide when search engines may list the site (`SITE_NOINDEX=false`), copy backups to the PC, restore
   drill on the server (`deploy/SHARED-SERVER.md §3`, steps 7–9). Claude: `P6-T7` (public
-  project pages, with the e2e left over from P6-T6), then the public assistant: `P12-T1`, `T2`, `T8`, `T9`, `T10` (ADR-030). Shahram may still
+  project pages, with the e2e left over from P6-T6), then the public assistant: `P12-T1`, `T2`, `T8`, `T9`, `T10`, `T11` (ADR-030). Shahram may still
   retune the keyboard by ear/eye (P3-T12 hues in `globals.css`, P3-T13 switch values in `keyboard-sound.ts`).
 - **Accent color:** electric blue (`#4DB5FF` dark / `#0A63C9` light), picked by Claude at Shahram's request; easy to change (`architecture.md §8.1`).
 - **Waiting on Shahram:** before the first real image upload, decide whether uploads are re-encoded (strips EXIF/GPS;
   needs an image library — a new dependency); until then he strips EXIF himself (agreed 2026-11-05); optional display face (P2-T8 left it out);
-  a photo for About (Shahram sends one later); names, dates and results of
-  his earlier LLM/RAG projects for the résumé; whether AI gets its own row and color on the keyboard (P3-T16); the drafted `alsoUsed` descriptions in `resume.*.json`.
+  a photo for About (Shahram sends one later); a check of his two earlier AI
+  projects in `resume.*.json` (client name withheld at the client's wish; which one was August and which October 2026, and
+  their stack = his usual one, are Claude's reading of his words); whether AI gets its own row and color on the keyboard (P3-T16); the drafted `alsoUsed` descriptions in `resume.*.json`.
 - **Code today:** an API-only ASP.NET Core app (`/health`, `/health/ready`, `GET /api/site`, `GET /api/resume?lang=`; unknown paths → 404
   ProblemDetails; CSP `default-src 'none'`). Every build rewrites `openapi/v1.json` — commit it with contract changes.
   `frontend/` serves `/fa` and `/en` (header/footer shell + the Bento home from `/api/site` and `/api/resume`; pages not
@@ -292,7 +293,7 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
 | – | Admin panel | Next.js UI; ASP.NET Identity in the API; single admin, no registration | P5 |
 | – | Machine-readable résumé | `/api/resume.json`, `curl` card, `llms.txt` | P10 |
 | – | Under the hood | **X-Ray mode**, scrollytelling request journey, honest live metrics, Umami | P11 |
-| – | AI assistant | Public, answers from the site's own content with sources and shows how (RAG, ADR-030) | P12-T1, T2, T8…T10, **before launch** |
+| – | AI assistant | Public, answers from the site's own content with sources and shows how (RAG, ADR-030) | P12-T1, T2, T8…T11, **before launch** |
 | – | AI layer (rest) | Local-model semantic search, related posts, Ctrl+K, MCP server, admin-only assistant | P12 |
 | – | International move | Foreign server, `.com`, English-first, GeoIP | P15 |
 

@@ -49,7 +49,7 @@ Done: P0 Foundation → P1 Razor front-end (retired, ADR-021)
 
 MVP (≈ 6 months, target ≈ April 2027) ──────────────────────────────────────────────►  🚀 Launch
 P2 Full-stack foundation → P3 Static pages + Bento + keyboard → P4 First deploy → P5 Admin
-→ P6 Projects (P6-T7) → AI assistant (P12-T1, T2, T8…T10) → P6 case studies & live demos → P7 Blog → P8 Comments → P9 Contact + Resume PDF → P10 SEO + machine-readable ═► 🚀
+→ P6 Projects (P6-T7) → AI assistant (P12-T1, T2, T8…T11) → P6 case studies & live demos → P7 Blog → P8 Comments → P9 Contact + Resume PDF → P10 SEO + machine-readable ═► 🚀
 
 Post-launch ─────────────────────────────────────────────────────────────────────────►
 P11 Under the hood: X-Ray, scrollytelling, metrics, analytics → P12 rest of the AI layer → P13 Hardening → P14 Newsletter
@@ -185,7 +185,8 @@ Writing starts now; posts are published through the admin once P7 exists. At lea
 - **".NET under Iranian constraints"** — building images abroad and pulling from GHCR, `docker save | docker load`,
   mirrors, Let's Encrypt on a `.ir` domain.
 - **"Building this site"** — one post per finished phase (now a full-stack story: Next.js + .NET on one origin).
-- **Case-study texts** — gym system, cinema reservation, microservices platform.
+- **Case-study texts** — gym system, cinema reservation, microservices platform, this site's assistant (P12-T11), and
+  Yalfan's AI (sales analysis, support assistant) once it is built there.
 
 ## Backlog (unscheduled ideas)
 - Typing mini-game on the keyboard hero ("type `dotnet run` to enter").

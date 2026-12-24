@@ -133,7 +133,7 @@ describe("HomePage", () => {
       name: "AI as a part of the system, not a box beside it",
     });
     const [llm, rag, assistant] = within(ai).getAllByRole("listitem");
-    expect(llm).toHaveTextContent("LLMs in an application");
+    expect(llm).toHaveTextContent("Sales analysis with an LLM");
     expect(rag).toHaveTextContent("RAG");
     expect(within(assistant as HTMLElement).getByText("In progress")).toBeInTheDocument();
     expect(within(ai).getAllByText("In progress")).toHaveLength(1);

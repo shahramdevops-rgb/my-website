@@ -3,8 +3,8 @@ import { Badge } from "@/components/ui/Badge";
 import { BentoCard } from "@/components/ui/BentoCard";
 
 /**
- * The home page's AI card (P3-T15): a full row of the grid, right under the hero. It says what I build with LLMs and
- * RAG, and that this site's own assistant is coming. The assistant keeps its "In progress" badge until it really
+ * The home page's AI card (P3-T15): a full row of the grid, right under the hero. It shows two systems I built with LLMs
+ * and RAG (Shahram's own description), and that this site's own assistant is coming. The assistant keeps its "In progress" badge until it really
  * answers (P12-T9), like every other part that isn't built yet (ADR-018).
  */
 export function AiCard() {

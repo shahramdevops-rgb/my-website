@@ -265,8 +265,10 @@
   site's own assistant marked "In progress"; Services: "AI in your software".
   Done when: both languages and themes, 360/1440; e2e; nothing says the site already has AI features.
   Status: done 2026-12-25. LLM, RAG, embeddings and vector search are Shahram's own statement (he built such projects; their
-  code is lost). InterviewCoach's facts come from its repository. Those projects get their own entries once Shahram gives
-  names, dates and what they did: never invented.
+  code is lost). InterviewCoach's facts come from its repository. Shahram described two of those projects on 2026-12-25 (sales
+  analysis with an LLM; a support platform with RAG and function calling): they are on Home, About and the résumé. The client is private and
+  doesn't want to be named. Shahram gave "about 2 and 4 months ago" and "the usual tools": 2026-10 (support), 2026-08
+  (sales), stack = his usual one. He corrects them if needed.
 
 - [ ] **P3-T16 AI on the keyboard** (proposed 2026-12-25; the look is Shahram's call, so ask first)
   Scope: a fifth `TechCategory` `ai` with its own row, keycap color and switch sound; keys such as LLM and RAG.
@@ -458,7 +460,7 @@
   Done when: your live project is visible with a working link; e2e: an edit in the admin panel shows on the public page
   on the next request (from P6-T6).
 
-> **Next after P6-T7: the site's AI assistant** — P12-T1, P12-T2, P12-T8, P12-T9, P12-T10, in this order (ADR-030, Shahram's
+> **Next after P6-T7: the site's AI assistant** — P12-T1, P12-T2, P12-T8, P12-T9, P12-T10, P12-T11, in this order (ADR-030, Shahram's
 > decision of 2026-12-25). P6-T8 and the rest of this phase continue after it.
 
 - [ ] **P6-T8 Live status monitor**
@@ -640,7 +642,8 @@
 > the task that adds them. Searching always runs on our own server; only the public assistant (ADR-030) and the admin
 > assistant (ADR-015) call an external model, to write the answer.
 >
-> **Before the launch, right after P6-T7:** P12-T1 → P12-T2 → P12-T8 → P12-T9 → P12-T10. The others stay after the launch.
+> **Before the launch, right after P6-T7:** P12-T1 → P12-T2 → P12-T8 → P12-T9 → P12-T10 → P12-T11. The others stay after
+> the launch.
 
 - [ ] **P12-T1 Local embedding model**
   Scope: `IEmbeddingGenerator<string, Embedding<float>>` with ONNX Runtime and a small multilingual model with good Persian support (licence checked); model file in the image or a mounted volume — never downloaded at runtime.
@@ -699,6 +702,12 @@
   Done when: from the API container the provider answers and any other host fails; the daily budget is tested on the
   server; switching `Ai.Chat` off removes the assistant and the rest of the site is unchanged.
 
+- [ ] **P12-T11 Public assistant: the write-up** (Shahram's decision of 2026-12-25: what we build with AI is documented here)
+  Scope: a project page (P6-T7) with the case-study template in both languages: the problem, the path of one question
+  (embedding → search → prompt → answer), decisions and their cost, measured numbers, what went wrong; a card on
+  Engineering decisions; linked from the AI card and from the assistant itself.
+  Done when: published in fa and en; every number in it was measured on this site (ADR-018).
+
 ## Phase 13 — Hardening & polish
 
 - [ ] **P13-T1 CSP & security headers audit** (ADR-025) — securityheaders.com A on HTML and API responses.
@@ -735,4 +744,4 @@
 
 - [ ] **C-T1 Series ".NET under Iranian constraints"**: outline + first two posts (images built abroad and pulled from GHCR; `docker save | docker load`; mirrors; Let's Encrypt on a `.ir` domain).
 - [ ] **C-T2 Series "Building this site"**: one post per finished phase — now a full-stack story (Next.js + .NET on one origin), made from the ADRs and `learning.md`.
-- [ ] **C-T3 Case-study texts**: gym system (P6-T9), cinema reservation, microservices platform — Problem · Architecture · Key decisions · Results · What went wrong.
+- [ ] **C-T3 Case-study texts**: gym system (P6-T9), cinema reservation, microservices platform, and Yalfan's AI (sales analysis, support assistant) once it is built in Yalfan's own repository — Problem · Architecture · Key decisions · Results · What went wrong.

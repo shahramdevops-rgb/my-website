@@ -74,12 +74,12 @@
       "title": "AI as a part of the system, not a box beside it",
       "body": "A language model can be wrong, slow or down. So its answers are checked, its costs are capped, and the system keeps working without it.",
       "llm": {
-        "title": "LLMs in an application",
-        "body": "Answers that stream in as they are written, and replies in a fixed format that the code checks before it uses them."
+        "title": "Sales analysis with an LLM",
+        "body": "A web system I built: it reads sales, customers and transactions from the database and answers questions such as “how much did sales fall this month compared with last month?”"
       },
       "rag": {
-        "title": "Answers from your own content (RAG)",
-        "body": "The system first finds the passages that matter, by meaning and not only by words. The model then answers from those passages."
+        "title": "Support with RAG and function calling",
+        "body": "A support platform I built: it answers from the documents and the customer's history, looks up an order, opens a ticket and hands a difficult case to a person."
       },
       "assistant": {
         "title": "An assistant on this site",

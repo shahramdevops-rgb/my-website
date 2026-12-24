@@ -25,6 +25,8 @@ test.describe("resume page", () => {
       "e2e role 2",
       "e2e role 3",
       "e2e role 4",
+      "e2e role 5",
+      "e2e role 6",
     ]);
     await expect(experience.getByText("e2e organization", { exact: true })).toBeVisible();
     await expect(experience.getByText("September 2020 – Present")).toBeVisible();

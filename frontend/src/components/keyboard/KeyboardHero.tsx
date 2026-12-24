@@ -295,7 +295,7 @@ export function KeyboardHero({
         className="mt-4 sm:pointer-events-none sm:absolute sm:inset-x-0 sm:top-0 sm:z-10 sm:mt-0"
       >
         {active ? (
-          <div className="sm:max-w-sm">
+          <div className="sm:max-w-md">
             <TechCard
               keycap={active}
               categoryLabel={labels.categories[active.category]}
@@ -305,7 +305,7 @@ export function KeyboardHero({
           </div>
         ) : (
           // The card's outline, holding the hint until a key is chosen (display: none on phones, so read once).
-          <p className="hidden rounded-xl border border-dashed border-border p-4 text-sm text-muted sm:block sm:max-w-sm">
+          <p className="hidden rounded-xl border border-dashed border-border p-4 text-sm text-muted sm:block sm:max-w-md">
             {labels.hint}
           </p>
         )}
