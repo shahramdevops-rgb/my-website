@@ -11,7 +11,12 @@ export type ServerEnv = {
    * `http://api:8080` in Docker, `http://localhost:5080` on the host (`.env.development`). No trailing slash.
    */
   apiInternalUrl: string;
+  /** Shared with the API only, which proves with it that a call to /internal/revalidate is its own (P6-T6). */
+  revalidateSecret: string;
 };
+
+/** Like `RevalidateOptions.SecretMinLength` in the API. */
+const secretMinLength = 32;
 
 type EnvSource = Record<string, string | undefined>;
 
@@ -20,12 +25,13 @@ export function parseServerEnv(source: EnvSource): ServerEnv {
   const problems: string[] = [];
 
   const apiInternalUrl = readHttpUrl(source, "API_INTERNAL_URL", problems);
+  const revalidateSecret = readSecret(source, "REVALIDATE_SECRET", problems);
 
   if (problems.length > 0) {
     throw new Error(`Invalid environment variables:\n- ${problems.join("\n- ")}`);
   }
 
-  return { apiInternalUrl };
+  return { apiInternalUrl, revalidateSecret };
 }
 
 let cached: ServerEnv | undefined;
@@ -34,6 +40,17 @@ let cached: ServerEnv | undefined;
 export function serverEnv(): ServerEnv {
   cached ??= parseServerEnv(process.env);
   return cached;
+}
+
+function readSecret(source: EnvSource, name: string, problems: string[]): string {
+  const value = source[name] ?? "";
+  // The message must not repeat the value: it ends up in the container's log.
+  if (value.length < secretMinLength) {
+    problems.push(
+      `${name} must have at least ${secretMinLength} characters (openssl rand -hex 32).`,
+    );
+  }
+  return value;
 }
 
 function readHttpUrl(source: EnvSource, name: string, problems: string[]): string {

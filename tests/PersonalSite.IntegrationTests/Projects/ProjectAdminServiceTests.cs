@@ -321,7 +321,7 @@ public sealed class ProjectAdminServiceTests(WebAppFactory factory)
         StartedOn: null,
         FinishedOn: null);
 
-    private static UpdateProjectCommand ToUpdate(CreateProjectCommand c) => new(
+    internal static UpdateProjectCommand ToUpdate(CreateProjectCommand c) => new(
         c.Slug, c.Title, c.Summary, c.BodyMarkdown, c.Status, c.IsFeatured, c.LiveUrl, c.SourceUrl, c.HealthUrl,
         c.DemoKey, c.TechStack, c.CoverImageId, c.StartedOn, c.FinishedOn);
 

@@ -419,14 +419,25 @@
   own before saving; an uploaded image whose project is never saved stays in the storage. No preview of the Markdown
   yet: that comes with the post editor (`architecture.md §5.2`).
 
-- [ ] **P6-T6 Cache revalidation across apps**
+- [x] **P6-T6 Cache revalidation across apps**
   Scope: `IFrontendRevalidator` (API → `POST {FRONTEND_INTERNAL_URL}/internal/revalidate`, shared secret `Revalidate__Secret`, timeout, failure logged not thrown), Next route handler revalidating tags; tags `projects`, `project:{id}`, `blog`, `post:{id}` as constants on both sides.
   Done when: integration test with a fake front-end; e2e: edit in admin shows on the public page on the next request.
   Learn: cache invalidation across services.
+  Status: done 2026-12-24, except the e2e line: no public page reads projects yet, so "an edit shows on the next request"
+  is tested with P6-T7 (checked by hand here with a temporary page against the real API, and the hook inside the
+  production compose stack). API: `CacheTags` (`Application/Common/Caching`), `IFrontendRevalidator` (never throws, takes
+  no CancellationToken: the change is already saved) → `Infrastructure/Frontend/HttpFrontendRevalidator`, options
+  `Revalidate:{FrontendUrl,Secret,Timeout}` (3 s), called by every write of `ProjectAdminService` after the save.
+  Front-end: `POST /internal/revalidate` (Bearer secret, only known tags, `revalidateTag(tag, { expire: 0 })`),
+  `src/lib/api/cache-tags.ts`, `createCachedServerApi(...tags)` (answers expire after an hour anyway). One new value in
+  `.env` for both apps: `REVALIDATE_SECRET` (**add it on the server before the next deploy**, `deploy/README.md §4`).
 
 - [ ] **P6-T7 Public project pages**
   Scope: `/{locale}/projects` (Bento cards: cover, title, summary, tech tags, "Live" badge + status, demo badge), `/{locale}/projects/{slug}` (case study, demo slot), featured projects on Home.
-  Done when: your live project is visible with a working link.
+  Read projects through `createCachedServerApi(cacheTags.projects)` (P6-T6). A page knows the slug, not the id, before it
+  asks, so the case study is tagged `projects` too.
+  Done when: your live project is visible with a working link; e2e: an edit in the admin panel shows on the public page
+  on the next request (from P6-T6).
 
 - [ ] **P6-T8 Live status monitor**
   Scope: `ProjectHealthMonitor : BackgroundService` (`PeriodicTimer` 5 min, 5 s timeout, typed `HttpClient`), last result in memory (`Up`/`Down`/`Unknown` + checked-at), exposed by the project endpoints; badge 🟢/🔴 "checked N min ago".

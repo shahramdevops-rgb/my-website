@@ -15,7 +15,27 @@ export function createServerApi(headers?: Record<string, string>): ApiClient {
 }
 
 /**
- * Same, but forwards the visitor's cookies, so the API sees the logged-in admin (used from P5).
+ * How long a cached answer lives when nobody drops it. Normally the API does, right after a change; this is the
+ * safety net for a call that got lost (the front-end was restarting, the network hiccuped): old content for an hour
+ * at most, not until the next deploy.
+ */
+const cachedSeconds = 60 * 60;
+
+/**
+ * Same, but its answers stay in Next's data cache until one of `tags` is revalidated (src/lib/api/cache-tags.ts,
+ * /internal/revalidate). For public data only: every visitor gets the same cached answer.
+ */
+export function createCachedServerApi(...tags: [string, ...string[]]): ApiClient {
+  return createClient<paths>({
+    baseUrl: serverEnv().apiInternalUrl,
+    // Passing `next` to GET() instead would do nothing, silently: openapi-fetch puts its options into a Request
+    // object, which drops every field it doesn't know. Next reads it from fetch's second argument.
+    fetch: (request) => fetch(request, { next: { tags, revalidate: cachedSeconds } }),
+  });
+}
+
+/**
+ * Same as createServerApi, but forwards the visitor's cookies, so the API sees the logged-in admin (used from P5).
  * Reading cookies makes the page render per visitor: use it only where the response depends on who asks.
  */
 export async function createServerApiWithCookies(): Promise<ApiClient> {

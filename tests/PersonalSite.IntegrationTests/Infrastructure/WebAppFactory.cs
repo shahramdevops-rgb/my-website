@@ -28,7 +28,12 @@ public sealed class WebAppFactory : WebApplicationFactory<Program>, IAsyncLifeti
     // Stands in for the compose network Caddy sits on (compose.prod.yaml pins 172.30.0.0/24).
     public const string TrustedProxyNetwork = "10.20.30.0/24";
 
+    public const string RevalidateSecret = "integration-test-secret-0123456789abcdef";
+
     private readonly PostgresFixture _postgres = new();
+
+    /// <summary>Receives the app's revalidation calls (P6-T6).</summary>
+    public FakeFrontend Frontend { get; private set; } = null!;
 
     /// <summary>Uploaded files of this test run; a fresh directory, deleted when the run ends.</summary>
     public string UploadsPath { get; } = Path.Combine(Path.GetTempPath(), $"personalsite-uploads-{Guid.NewGuid():N}");
@@ -36,6 +41,7 @@ public sealed class WebAppFactory : WebApplicationFactory<Program>, IAsyncLifeti
     public async ValueTask InitializeAsync()
     {
         await _postgres.InitializeAsync();
+        Frontend = await FakeFrontend.StartAsync();
 
         // Accessing Services builds and starts the host, after the container (and its connection string) exists.
         await Services.MigrateDatabaseAsync(TestContext.Current.CancellationToken);
@@ -45,6 +51,7 @@ public sealed class WebAppFactory : WebApplicationFactory<Program>, IAsyncLifeti
     {
         await base.DisposeAsync();
         await _postgres.DisposeAsync();
+        await Frontend.DisposeAsync();
         if (Directory.Exists(UploadsPath))
         {
             Directory.Delete(UploadsPath, recursive: true);
@@ -68,6 +75,8 @@ public sealed class WebAppFactory : WebApplicationFactory<Program>, IAsyncLifeti
                 [$"FeatureManagement:{FeatureFlags.AiSemanticSearch}"] = SemanticSearchEnabled.ToString(),
                 ["ReverseProxy:TrustedNetworks:0"] = TrustedProxyNetwork,
                 ["Media:UploadsPath"] = UploadsPath,
+                ["Revalidate:FrontendUrl"] = Frontend.Url,
+                ["Revalidate:Secret"] = RevalidateSecret,
             }));
     }
 }

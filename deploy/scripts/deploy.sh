@@ -140,6 +140,10 @@ main() {
 	[[ $host =~ ^[A-Za-z0-9.-]+$ ]] || die "SITE_HOST in .env must be one hostname, e.g. mahdiazghandi.ir"
 	[[ $(env_value SITE_NOINDEX) =~ ^(true|false)$ ]] ||
 		die "SITE_NOINDEX in .env must be true (hidden from search engines) or false"
+	# Both apps refuse to start with a shorter one: better to stop here, while the old release is still running.
+	local secret
+	secret=$(env_value REVALIDATE_SECRET)
+	((${#secret} >= 32)) || die "REVALIDATE_SECRET in .env must have at least 32 characters (openssl rand -hex 32)"
 
 	# Compose files and the gateway's config must belong to the same release as the images.
 	log "Checking out $tag"

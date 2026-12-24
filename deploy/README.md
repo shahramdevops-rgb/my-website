@@ -38,12 +38,14 @@ The clone has no remote: tags are pushed into it from your PC (§5).
 cd /opt/personalsite && git checkout --quiet v0.2.0
 cp .env.example .env && chmod 600 .env
 openssl rand -hex 24              # a POSTGRES_PASSWORD (hex: no ';' that would break the connection string)
+openssl rand -hex 32              # a REVALIDATE_SECRET
 nano .env
 ```
 
 | Key | Value |
 |---|---|
 | `POSTGRES_PASSWORD` | the generated value. Set it **before the first deploy**: PostgreSQL stores it when it creates `pgdata` |
+| `REVALIDATE_SECRET` | the second generated value, needed from the first release after v0.2.0 on (P6-T6). **Add it before that deploy**: without it `deploy.sh` stops before anything changes; with fewer than 32 characters both apps refuse to start |
 | `SITE_HOST` | `mahdiazghandi.ir` |
 | `SITE_NOINDEX` | `true` until launch (hidden from search engines), then `false` |
 | `Site__Social__*` | contact links |

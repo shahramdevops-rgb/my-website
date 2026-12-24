@@ -924,3 +924,20 @@ If the API refuses, nobody has to undo anything: the assumption ends and the rea
 **The server's half:** the request carries the *whole* order, not "move this one up", and the API saves it only when it
 names exactly the projects that exist (409 otherwise). It is optimistic concurrency without a version column: two tabs
 can't combine their moves into an order nobody chose. Requests are sent one after the other for the same reason.
+
+### 7.23 Cache invalidation across two services (P6-T6)
+The front-end remembers the API's answers, so a page view needs no database. The price: after an edit the memory is
+wrong, and only the API knows it. So the API calls the front-end:
+```
+admin saves → API commits → POST /internal/revalidate {"tags":["projects"]} → front-end drops what carries that tag
+```
+- **Tags, not URLs.** The API says *what changed* ("projects"); which pages show it is the front-end's business. A new
+  page that lists projects works without touching the API.
+- **After the commit, never before.** Dropped too early, a visitor in between would load the old row again and the cache
+  would keep it.
+- **Two systems can't commit together.** If the call gets lost, the save must still count: log it and go on. A time limit
+  on every cached answer (one hour) repairs what a lost call left behind. Push for speed, expiry for correctness.
+- **Not cancellable.** ASP.NET Core cancels `HttpContext.RequestAborted` when the browser disconnects. Passing it here
+  would mean: admin saves, closes the tab, and the public page stays old.
+
+**Try it:** stop the front-end and save a project. The save succeeds, and the API logs one warning.

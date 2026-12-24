@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using PersonalSite.Application.Common.Abstractions;
+using PersonalSite.Application.Common.Caching;
 using PersonalSite.Application.Common.Paging;
 using PersonalSite.Application.Common.Results;
 using PersonalSite.Application.Media;
@@ -11,12 +12,14 @@ namespace PersonalSite.Application.Projects;
 
 /// <summary>
 /// The admin's project use cases. Every write follows the same order: validate the input (field errors) → check
-/// what needs the database (slug free, cover exists) → change the entity through its own methods → save once.
+/// what needs the database (slug free, cover exists) → change the entity through its own methods → save once → tell
+/// the front-end which cached data is out of date.
 /// The Markdown body is rendered here, on save, so reads only ever serve the stored HTML (ADR-005).
 /// </summary>
 public sealed class ProjectAdminService(
     IAppDbContext db,
     IMarkdownRenderer markdown,
+    IFrontendRevalidator frontend,
     IValidator<CreateProjectCommand> createValidator,
     IValidator<UpdateProjectCommand> updateValidator,
     IValidator<ReorderProjectsCommand> reorderValidator)
@@ -111,6 +114,7 @@ public sealed class ProjectAdminService(
 
         db.Projects.Add(project);
         await db.SaveChangesAsync(ct);
+        await RevalidateAsync(project.Id);
         return await GetAsync(project.Id, ct);
     }
 
@@ -143,6 +147,7 @@ public sealed class ProjectAdminService(
 
         Apply(project, command, slug);
         await db.SaveChangesAsync(ct);
+        await RevalidateAsync(project.Id);
         return await GetAsync(project.Id, ct);
     }
 
@@ -172,6 +177,7 @@ public sealed class ProjectAdminService(
         }
 
         await db.SaveChangesAsync(ct);
+        await frontend.RevalidateAsync(CacheTags.Projects);
         return Result.Success;
     }
 
@@ -192,6 +198,7 @@ public sealed class ProjectAdminService(
 
         SetFeatured(project, command.IsFeatured);
         await db.SaveChangesAsync(ct);
+        await RevalidateAsync(project.Id);
         return Result.Success;
     }
 
@@ -199,8 +206,17 @@ public sealed class ProjectAdminService(
     public async Task<Result> DeleteAsync(Guid id, CancellationToken ct)
     {
         var deleted = await db.Projects.Where(project => project.Id == id).ExecuteDeleteAsync(ct);
-        return deleted == 0 ? ProjectErrors.NotFound : Result.Success;
+        if (deleted == 0)
+        {
+            return ProjectErrors.NotFound;
+        }
+
+        await RevalidateAsync(id);
+        return Result.Success;
     }
+
+    // Lists show a project's title, status and cover, and its translation's page links to it: hence both tags.
+    private Task RevalidateAsync(Guid id) => frontend.RevalidateAsync(CacheTags.Projects, CacheTags.Project(id));
 
     private void Apply(Project project, IProjectFields fields, Slug slug)
     {

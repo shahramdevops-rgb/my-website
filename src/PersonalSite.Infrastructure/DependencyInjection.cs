@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using PersonalSite.Application.Common.Abstractions;
 using PersonalSite.Infrastructure.Files;
+using PersonalSite.Infrastructure.Frontend;
 using PersonalSite.Infrastructure.Markdown;
 using PersonalSite.Infrastructure.Persistence;
 using PersonalSite.Infrastructure.Persistence.Interceptors;
@@ -24,6 +25,7 @@ public static class DependencyInjection
 
         services.AddPersistence();
         services.AddFileStorage();
+        services.AddFrontendRevalidation();
 
         // Stateless after construction (pipeline and sanitizer are configured once): one instance for the app.
         services.AddSingleton<IMarkdownRenderer, MarkdigRenderer>();
@@ -39,6 +41,20 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddSingleton<IFileStorage, LocalFileStorage>();
+    }
+
+    private static void AddFrontendRevalidation(this IServiceCollection services)
+    {
+        services.AddOptions<RevalidateOptions>()
+            .BindConfiguration(RevalidateOptions.SectionName)
+            .Validate(options => options.HasValidUrl(), "Revalidate:FrontendUrl must be an absolute http(s) URL.")
+            .Validate(
+                options => options.Secret.Length >= RevalidateOptions.SecretMinLength,
+                $"Revalidate:Secret must have at least {RevalidateOptions.SecretMinLength} characters (openssl rand -hex 32).")
+            .Validate(options => options.Timeout > TimeSpan.Zero, "Revalidate:Timeout must be positive.")
+            .ValidateOnStart();
+
+        services.AddSingleton<IFrontendRevalidator, HttpFrontendRevalidator>();
     }
 
     private static void AddPersistence(this IServiceCollection services)

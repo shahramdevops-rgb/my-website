@@ -31,7 +31,11 @@ export default defineConfig({
         ? `next start --port ${port}`
         : `next build && next start --port ${port}`,
       url: baseURL,
-      env: { API_INTERNAL_URL: `http://localhost:${mockApiPort}` },
+      env: {
+        API_INTERNAL_URL: `http://localhost:${mockApiPort}`,
+        // Must match e2e/revalidate.spec.ts.
+        REVALIDATE_SECRET: "e2e-secret-0123456789abcdef0123456789",
+      },
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
     },

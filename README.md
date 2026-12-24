@@ -87,7 +87,8 @@ In this mode Next.js itself forwards `/api/*` to `:5080` (a `rewrites` rule acti
 
 - Health: `/health` (liveness) · `/health/ready` (checks the DB). Unknown API paths answer `404` with a ProblemDetails JSON body.
 - In Development the API applies pending EF Core migrations at startup; in production that is a separate deploy step.
-- The front-end refuses to start without `API_INTERNAL_URL` (validated in `frontend/src/lib/env.ts`).
+- The front-end refuses to start without `API_INTERNAL_URL` and `REVALIDATE_SECRET` (validated in `frontend/src/lib/env.ts`);
+  `pnpm dev` and `docker compose up` bring development values.
 - PostgreSQL (dev): `localhost:5433` (host port 5433 avoids clashing with another local PostgreSQL).
 - `docker compose down` keeps the database (named volume `pgdata`); `docker compose down -v` **deletes** it.
 

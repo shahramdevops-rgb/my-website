@@ -14,6 +14,9 @@ services:
     environment:
       # Server-side calls go straight to the API container over the compose network, not through Caddy.
       API_INTERNAL_URL: http://api:8080
+      # The API's half is below: with this secret it may tell the front-end to drop cached data (P6-T6). One value in
+      # .env for both; the default is for development only, compose.prod.yaml refuses to start without a real one.
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:-dev-only-not-a-secret-dev-only-not-a-secret}
     depends_on:
       api:
         condition: service_healthy
@@ -29,6 +32,8 @@ services:
       # GSS Encryption Mode=Disable: Npgsql would first try Kerberos encryption, whose native library the chiseled
       # image doesn't have ("Cannot load library libgssapi_krb5.so.2" on every new connection). Not used here.
       ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB:-site};Username=${POSTGRES_USER:-site};Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
+      Revalidate__FrontendUrl: http://frontend:3000
+      Revalidate__Secret: ${REVALIDATE_SECRET:-dev-only-not-a-secret-dev-only-not-a-secret}
     depends_on:
       db:
         condition: service_healthy

@@ -87,6 +87,8 @@ services:
     restart: unless-stopped
     logging: *logging
     <<: [*limits, *hardening]
+    environment:
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:?REVALIDATE_SECRET is not set (openssl rand -hex 32, deploy/README.md §4)}
     tmpfs:
       # Next.js's data cache (cached API fetches, ADR-025) and image cache; uid 1000 = the image's "node" user.
       # In memory, so it starts empty after a restart, like a fresh deploy.
@@ -124,6 +126,7 @@ services:
       Site__BaseUrl: https://${SITE_HOST:?SITE_HOST is not set}
       # The gateway's X-Forwarded-For/-Proto are believed only from this network (client IP, https scheme).
       ReverseProxy__TrustedNetworks__0: *subnet
+      Revalidate__Secret: ${REVALIDATE_SECRET:?REVALIDATE_SECRET is not set (openssl rand -hex 32, deploy/README.md §4)}
     volumes:
       # Mount paths are fixed by the image (src/PersonalSite.Api; Dockerfile creates them owned by the app user).
       # uploads: admin-uploaded files (P6). dpkeys: Data Protection keys, so restarts keep cookies valid (P4-T2).

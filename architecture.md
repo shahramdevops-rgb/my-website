@@ -103,7 +103,7 @@ my-website/
    └─ src/
       ├─ app/[locale]/             # public routes (layout, page, about/, projects/, blog/ …)
       ├─ app/admin/                # admin UI (Persian only)
-      ├─ app/internal/             # health/ (container healthcheck), revalidate/ (P7) — Caddy answers 404
+      ├─ app/internal/             # health/ (container healthcheck), revalidate/ (P6-T6) — Caddy answers 404
       ├─ components/ ui/ layout/ (HtmlDocument) theme/ (ThemeScript, ThemeToggle) bento/ (home cards) demos/ xray/ keyboard/
       │              about/ (Timeline, Bridges, Skills, PhotoSlot — the components content/about.*.mdx may use)
       │              services/ (ServiceList, Service, Steps, Step for content/services.*.mdx; ProjectCta)
@@ -412,8 +412,9 @@ configured locales (`fa`, `en`), anything else is a 404. Admin routes live under
 | `/api/admin/projects`, `/api/admin/projects/{id}` | `GET` (paged: `page`, `pageSize` ≤ 100) · `POST` (201 + Location; `translationGroup` = add a translation) · `GET`/`PUT`/`DELETE` by id (P6-T4) · `PUT …/order` (`{language, ids}` = every project of the language, first to last) · `PUT …/{id}/featured` (P6-T5). Errors: `project.invalid` 400 with `errors: {field: [code]}` (`Common/Validation/FieldErrorCodes`), `project.slug_taken`/`translation_exists`/`order_outdated` 409, `project.featured_archived` 400, `project.not_found` 404. Enums in JSON are camelCase strings (`fa`, `inProgress`, `gym`) |
 | `/health`, `/health/ready` | infra (not routed publicly by Caddy in prod except `/health`) |
 
-`/internal/*` on the front-end (revalidation hook) is blocked by Caddy; only the API calls it over the docker network
-with a shared secret (`Revalidate__Secret`).
+`POST /internal/revalidate` `{tags}` on the front-end (P6-T6) drops cached API answers: only the API calls it, over the
+docker network, with `Authorization: Bearer <REVALIDATE_SECRET>` (one `.env` value; in the API `Revalidate:Secret`). Caddy
+answers `/internal/*` with 404. 204 = dropped, 401 = wrong secret, 400 = a tag the front-end doesn't know.
 
 ## 7. Cross-cutting concerns
 
@@ -430,7 +431,7 @@ with a shared secret (`Revalidate__Secret`).
 | Data Protection | API keys persisted to `/app/data/dp-keys` (volume `dpkeys`; `DataProtection:KeysDirectory` in `appsettings.Production.json`), application name `PersonalSite` — otherwise every restart logs the admin out and invalidates form tokens. Unset in dev/tests (per-user default). |
 | Reverse proxy | `UseForwardedHeaders` first in the pipeline (`X-Forwarded-For`, `X-Forwarded-Proto`); trusted only from loopback + `ReverseProxy:TrustedNetworks` (prod: the compose network pinned to `172.30.0.0/24` in `compose.prod.yaml`, where the gateway talks to the API; the gateway itself believes forwarded headers only from Yalfan's proxy network and passes on the visitor's address alone, because `ForwardLimit` is 1). HSTS (`UseHsts`, defaults: 30 days, no subdomains/preload) outside Development (Caddy also sets it on every response, incl. Next.js pages); no HTTPS redirection in the API — Caddy does it. |
 | Container isolation | Prod (P4-T7, `deploy/SHARED-SERVER.md §4`): every service `cap_drop: [ALL]` (db adds back 5 for its entrypoint, the gateway `NET_BIND_SERVICE`), `no-new-privileges`, read-only root filesystem + tmpfs, `pids_limit 256`; db only on the `internal` network `backend` (api ↔ db). Both own networks are `internal` + `gateway_mode_ipv4: isolated`: no way out to the internet or to the server itself. Request bodies: gateway 10 MB, API (Kestrel) 1 MB. |
-| Caching | Next data cache with tags for API fetches; the API calls the revalidate hook after writes. HTML is rendered per request (nonce), data is cached. Static assets (`/_next/static`, fonts) are fingerprinted and `immutable`. |
+| Caching | Next data cache with tags for API fetches (`createCachedServerApi(...tags)`; tags in `src/lib/api/cache-tags.ts` = `CacheTags` in the API); the API calls the revalidate hook after every write (`IFrontendRevalidator`: awaited, 3 s at most, a failure is a logged warning), and the next request waits for the fresh answer (`expire: 0`). Safety net for a lost call: cached answers expire after an hour. HTML is rendered per request (nonce), data is cached. Static assets (`/_next/static`, fonts) are fingerprinted and `immutable`. |
 | Files | `IFileStorage` → `LocalFileStorage` (volume). Allow-list of content types + magic bytes, max size, random storage key. |
 | Email | `IEmailSender` → `LoggingEmailSender` by default; `SmtpEmailSender` when a mail flag is on. |
 | Time | API: `TimeProvider`, UTC everywhere. Front-end: `Intl.DateTimeFormat` with `calendar: 'persian'` and `timeZone: 'Asia/Tehran'` for `fa` (Persian digits come from the locale), Gregorian + Latin digits for `en`. |
