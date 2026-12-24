@@ -1,7 +1,7 @@
 {/*
-  The Engineering decisions page's cards (P3-T8). Draft by Claude for Shahram to edit.
-  The first three are this site's own decisions (ADR-021, ADR-026, ADR-004 in architecture.md). The other three are
-  written in general terms: every "[placeholder]" marks a project fact Shahram must confirm or replace — no invented
+  The Engineering decisions page's cards (P3-T8). The first three are this site's own decisions (ADR-021, ADR-026,
+  ADR-004 in architecture.md). The other three state facts from the projects' own repositories: the gym's ADR 0001 and
+  0007, Yalfan's ADR 0001, 0054 and 0056, the cinema's ApplicationDbContext and ReservationRepository — no invented
   facts or numbers (ADR-018).
   Components (passed in by app/[locale]/decisions/page.tsx): <DecisionList>, <Decision project title>, and inside
   each Decision <Challenge>, <Choice>, <Why> in that order. The part labels come from messages (decisions.parts).
@@ -56,20 +56,39 @@ The first three are from this site, so you can see them at work right here.
             trade-off I accepted: the application layer depends on EF Core.
         </Why>
     </Decision>
-    <Decision project="Gym management system" title="A modular monolith for the MVP">
+    <Decision project="Pasargad Plus gym" title="One application instead of microservices">
         <Challenge>
-            An MVP whose features — memberships, check-in, lockers — were still changing, built by a
-            small team that also had to run it. [placeholder] Confirm the modules and the size of the
-            team.
+            One gym, one server and one developer. Few users, but many rules: plans are made of
+            sessions and can be frozen, payments can be partial, and a locker holds one person at a
+            time.
         </Challenge>
         <Choice>
-            One application and one database, split inside into modules with clear boundaries: each
-            module owns its tables and offers the others only a small public interface.
+            A modular monolith: one application and one PostgreSQL database, organized by feature
+            inside clean layers. The business rules live in the domain code, which can be tested
+            without a database.
         </Choice>
         <Why>
-            One deployment and plain database transactions while the domain was still being learned
-            — no network calls or distributed failures between parts that change together. The
-            boundaries keep a later split into services possible, if the load ever asks for it.
+            A payment and a plan change together in one transaction, with no network between them.
+            Microservices would solve problems this gym doesn't have. The cost I accepted: inside one
+            database, the border between features is an agreement I have to watch, not a wall.
+        </Why>
+    </Decision>
+    <Decision project="Yalfan" title="Microservice patterns inside one application">
+        <Challenge>
+            Every payment and every delivery at the workshop also sends the contractor a text
+            message, through an outside provider that can be slow or down. Saving the payment must
+            not wait for it, and the message must not get lost.
+        </Challenge>
+        <Choice>
+            A transactional outbox, the pattern microservices use to pass events on safely. The
+            message is a row saved in the same transaction as the payment; a background worker sends
+            it, and tries again when the provider fails.
+        </Choice>
+        <Why>
+            I have studied microservices in depth, and I take the patterns a project needs and leave
+            the distribution it doesn't. A separate messaging service would mean a message broker
+            and a second deployment for one developer to run. The cost I accepted: the worker lives
+            in the API's process, so the two can't be scaled apart.
         </Why>
     </Decision>
     <Decision project="Cinema reservation" title="The database decides who gets the seat">
@@ -78,33 +97,14 @@ The first three are from this site, so you can see them at work right here.
             may get it — and the other must find out at once, not at the cinema door.
         </Challenge>
         <Choice>
-            Holding a seat is one atomic change in the database, inside a transaction: it succeeds
-            only while the seat is still free. The second request finds the seat taken and gets a
-            clear answer to pick another. [placeholder] Confirm the mechanism the project used — a
-            row lock, a version column or a unique constraint.
+            A unique index on showtime and seat, which ignores cancelled bookings. Both requests try
+            to save; PostgreSQL accepts one and refuses the other, and the API turns that refusal
+            into a clear “already reserved” answer (409).
         </Choice>
         <Why>
             A check in application code (“is it free? then save it”) leaves a gap between its two
             steps, and with more than one server it can't even see the other requests. The database
             is the one place every request passes through, so that is where the rule belongs.
-        </Why>
-    </Decision>
-    <Decision project="Microservices platform" title="PostgreSQL and MongoDB, each where it fits">
-        <Challenge>
-            Some of the platform's data needed transactions and strict relations; other data changed
-            shape from record to record and was read as a whole. [placeholder] Name the services and
-            the data each one held.
-        </Challenge>
-        <Choice>
-            Each service owns its database: PostgreSQL for the services with transactional,
-            relational data; MongoDB for the services whose records are documents with a varying
-            shape.
-        </Choice>
-        <Why>
-            A database per service keeps the services independent — no service reads another's
-            tables. And each store plays to its strength: constraints and joins in PostgreSQL,
-            flexible documents read in one go in MongoDB. The cost: two databases to run, back up and
-            know well.
         </Why>
     </Decision>
 </DecisionList>

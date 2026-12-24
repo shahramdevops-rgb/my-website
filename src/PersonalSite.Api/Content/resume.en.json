@@ -2,39 +2,69 @@
   "basics": {
     "name": "Mahdi Azghandi",
     "headline": "Full-stack engineer — C#/.NET back-end, React/TypeScript front-end",
-    "summary": "I build real systems under hard constraints and engineer AI into them. This site is the proof: a Next.js front-end and an ASP.NET Core API on one origin, with live demos on real endpoints.",
+    "summary": "I build real systems under hard constraints and engineer AI into them. This site is the proof: a Next.js front-end and an ASP.NET Core API on one origin.",
     "location": "Iran"
   },
   "links": [],
   "experience": [
     {
-      "organization": "[placeholder] Company or client",
-      "role": "[placeholder] Role",
-      "start": "2000-01",
+      "organization": "Yalfan",
+      "role": "Full-stack developer, working alone",
+      "start": "2026-11",
       "end": null,
       "location": null,
-      "summary": "[placeholder] One or two sentences: what the product does and what you owned.",
+      "summary": "Software for a bag workshop: a panel for its production and accounts, a phone app for its outside contractors, and a store in Persian, Arabic and English. One ASP.NET Core API serves all three.",
       "highlights": [
-        "[placeholder] Gym management system: what you built and a measurable result.",
-        "[placeholder] Cinema reservation: what you built and a measurable result."
+        "The panel and the contractors' app are deployed on their server and being prepared for go-live; the store is still being built.",
+        "A contractor's account is an append-only ledger: PostgreSQL itself refuses to edit or delete an entry, a mistake is reversed by an entry of its own, and the balance is always added up from the entries.",
+        "A text message about work or money is queued in the same transaction as the event itself, so a crash can't lose it and none goes out for something that was never saved.",
+        "More than 2,200 automated tests: the API, the front-end code and the pages in real browsers."
       ],
-      "tech": ["csharp", "dotnet", "ef-core", "postgresql"]
+      "tech": ["csharp", "dotnet", "ef-core", "postgresql", "react", "typescript", "nextjs", "docker", "git", "linux", "tailwind"]
+    },
+    {
+      "organization": "Pasargad Plus gym",
+      "role": "Full-stack developer, working alone (client project)",
+      "start": "2026-09",
+      "end": null,
+      "location": null,
+      "summary": "The system a real gym runs on: members, plans, payments, lockers, attendance, the café and reports. I built all of it — database, API, Persian front-end and server — and I keep it running.",
+      "highlights": [
+        "In daily use at the gym's front desk since October 2026, on one Linux server with Docker.",
+        "A live map of 72 lockers where staff check people in, sell a plan and see unpaid debt in one place.",
+        "Important rules are enforced twice, in the code and in PostgreSQL, so two requests at the same moment can't store wrong data.",
+        "More than 3,500 automated back-end tests, many of them against a real PostgreSQL."
+      ],
+      "tech": ["csharp", "dotnet", "ef-core", "postgresql", "react", "typescript", "docker", "git", "linux", "tailwind"]
+    },
+    {
+      "organization": "Cinema reservation API",
+      "role": "Back-end developer (personal project)",
+      "start": "2026-08",
+      "end": "2026-09",
+      "location": null,
+      "summary": "An API for booking cinema seats: movies, showtimes, reservations and reviews, with sign-in and user roles.",
+      "highlights": [
+        "Two people can't book the same seat: a test sends both requests at once and expects exactly one to succeed.",
+        "Bookings live in PostgreSQL and reviews in MongoDB; the tests start both databases in containers."
+      ],
+      "tech": ["csharp", "dotnet", "ef-core", "postgresql", "docker", "mongodb"]
     }
   ],
   "education": [
     {
       "institution": "Shahid Beheshti University",
       "degree": "MSc",
-      "field": "Electrical Engineering",
-      "start": "2000-01",
-      "end": "2000-01"
+      "field": "Electrical Engineering (Electronics)",
+      "start": "2015-10",
+      "end": "2018-07"
     },
     {
       "institution": "University of Guilan",
       "degree": "BSc",
-      "field": "Electrical Engineering",
-      "start": "2000-01",
-      "end": "2000-01"
+      "field": "Software Engineering",
+      "start": "2011-10",
+      "end": "2015-07"
     }
   ],
   "skills": [
@@ -52,7 +82,7 @@
     },
     {
       "category": "Practices",
-      "items": ["Clean Architecture", "Automated testing (xUnit, Testcontainers, Playwright)", "Typed API contracts"]
+      "items": ["Clean Architecture", "Automated testing (xUnit, Testcontainers, Playwright)", "Typed API contracts", "Microservice patterns (gateway, transactional outbox)"]
     },
     {
       "category": "Also worked with",
@@ -87,7 +117,7 @@
     {
       "id": "react",
       "name": "React",
-      "description": "The UI library for interactive front-ends, from forms to live demos.",
+      "description": "The UI library for interactive front-ends, from simple forms to full admin panels.",
       "category": "frontend"
     },
     {
