@@ -678,7 +678,7 @@ prefixes, dark default, reduced motion). The code stays in git history (commits 
 | DB migrations | applied at API startup (Development only) | explicit step `docker compose run --rm api --migrate` (`MigrationCommand`: builds the host, migrates, exits without serving), run by `deploy.sh` |
 | TLS | none | Yalfan's proxy + Let's Encrypt (§9.1, ADR-029) |
 | Seed | `AdminSeeder` (user-secrets / `.env`) at startup, `DevDataSeeder` (fake posts/projects), `DemoSeeder` | `AdminSeeder` from `Admin__*` in the `--migrate` step, `DemoSeeder` |
-| Images | built locally | two images (`api`, `frontend`) built in GitHub Actions, pushed to GHCR, sent to the server over SSH (`docker load`) |
+| Images | built locally | two images (`api`, `frontend`) built in GitHub Actions, pushed to GHCR, sent to the server over SSH as a file, loaded by `deploy.sh` |
 
 **Production compose (P4-T1):** `compose.prod.yaml` drops the dev `build:` (`!reset`), pins both images to one
 `IMAGE_TAG`, adds `restart: unless-stopped`, capped json-file logs (3 × 10 MB) and limits (`cpus: 1`, `mem_limit:
@@ -706,8 +706,9 @@ via `workflow_call`), then a two-entry matrix builds `personalsite-api` (`Docker
 `org.opencontainers.image.source` label), so the server pulls without logging in; first release `v0.1.0` on 2026-10-23.
 
 **Deploy (P4-T4):** the server holds a git clone in `/opt/personalsite` plus the git-ignored `.env`, and downloads
-nothing: the PC pushes the tag into the clone and streams the images with `docker save | ssh docker load`, so a deploy
-works while the international internet is down. `deploy/scripts/deploy.sh vX.Y.Z` (over SSH): refuses if tracked files
+nothing: the PC pushes the tag into the clone and uploads the images as one file (`docker save`, `scp`), so a deploy
+works while the international internet is down. `deploy/scripts/deploy.sh vX.Y.Z` (over SSH): takes the server's turn
+(one deploy at a time for both projects, `deploy/SHARED-SERVER.md`), loads the images, refuses if tracked files
 changed, the tag is missing or predates the gateway (`v0.1.0` brings its own Caddy on 80/443) → `checkout` of the tag →
 checks that every image is loaded and runs the new gateway once (network present with the expected subnet, config
 valid) → `compose run --rm api --migrate` → writes `IMAGE_TAG` to `.env` → `up -d --wait` → re-creates the gateway

@@ -77,7 +77,19 @@ docker compose -f compose.yaml -f compose.prod.yaml up -d api
    IMAGES="ghcr.io/shahramdevops-rgb/personalsite-api:$TAG ghcr.io/shahramdevops-rgb/personalsite-frontend:$TAG"
    git push yalfan:/opt/personalsite "$TAG"
    for image in $IMAGES; do docker pull "$image"; done
-   docker save $IMAGES | gzip | ssh yalfan 'gunzip | docker load'
+   docker save $IMAGES | gzip > "personalsite-$TAG.tar.gz"
+   scp "personalsite-$TAG.tar.gz" yalfan:/opt/personalsite/
+   ```
+
+   Only an upload: nothing on the server changes yet, so it needs no turn (`SHARED-SERVER.md`, "The server's turn").
+   `deploy.sh` loads the file and deletes it. If the upload broke off, `deploy.sh` says so; send the file again.
+
+   **`v0.2.0`'s `deploy.sh` knows neither the file nor the turn**, and the script that starts is the one on the server.
+   So for the one deploy that replaces `v0.2.0` (and after a rollback to it), load the images by hand and agree on the
+   time with Yalfan's session:
+
+   ```bash
+   ssh yalfan "docker load --input /opt/personalsite/personalsite-$TAG.tar.gz && rm /opt/personalsite/personalsite-$TAG.tar.gz"
    ```
 
 3. Deploy. The first time, before DNS and Yalfan's proxy know the site, with `--before-public` at the end:
@@ -90,6 +102,8 @@ The script stops at the first failing step:
 
 | Step | What it does |
 |---|---|
+| turn | takes the server's turn; while another deploy has it: exit code 75, nothing changed |
+| load | loads `personalsite-<tag>.tar.gz` if it is there, then deletes it |
 | check out | refuses if tracked files changed, the tag is missing, or it predates the gateway (`v0.1.0`) |
 | check | every image is loaded; Yalfan's network exists with the expected subnet; the gateway's config is valid. If a check fails, the previous release's files are put back and nothing has changed |
 | migrate | `docker compose run --rm api --migrate` — starts `db` if needed, applies pending migrations, creates the first admin, exits. If it fails, the previous files are put back too |

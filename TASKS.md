@@ -344,6 +344,12 @@
   Status: code and content done 2026-12-24 (`e2e/layout.spec.ts` checks every menu link, `e2e/keyboard.spec.ts` that the
   card stays above the keys with three projects). Public since the same day with the contact links, still `noindex`.
 
+- [x] **P4-T9 One deploy at a time on the shared server** (added 2026-12-25, agreed with Yalfan's session, Shahram's yes)
+  Scope: `deploy.sh` takes the server's turn (`flock` on `~/server-turn/lock`, log of both projects, exit code 75 when
+  refused) and loads the uploaded images inside it; Yalfan's deploy does the same with the same files.
+  Done when: tested against Yalfan's real `server-turn.sh`: refused both ways, killed, signal, lost connection, failed
+  migration. Counts on the server only once a release with it runs there (`deploy/SHARED-SERVER.md`).
+
 ## Phase 5 — Admin panel & authentication
 
 - [x] **P5-T1 Identity setup**

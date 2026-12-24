@@ -985,3 +985,27 @@ changes by itself, so a cached "online" would be a claim about an hour ago. Two 
 
 **Try it:** give a project the health URL `https://127.0.0.1:1/` in the admin panel and restart the API: "Not responding".
 Then `https://no-such-host.invalid/`: the page says nothing.
+
+### 7.26 A lock that can't be forgotten: `flock` (P4-T9)
+Two projects deploy to one server, and both at once would step on each other. The obvious lock is a file: "if it exists,
+stop; else create it, and delete it at the end". Its weakness is the end: a deploy that is killed never deletes it, and
+the server stays "taken" until somebody dares to remove the file.
+
+`flock` turns that around. The *file* means nothing; the lock belongs to the **open file handle**, and the kernel closes
+handles when a process dies, whatever killed it:
+```bash
+exec 9<>"$HOME/server-turn/lock"            # open it as handle 9, without emptying it
+flock --exclusive --timeout 2 9 || exit 75  # wait 2 s for it, else leave
+```
+- **Children inherit the handle.** If the script is killed while its `docker compose` still works, the lock stays taken.
+  Here that is right: the server is still being changed.
+- **The text in the file is only for people:** who has it, since when. Text left behind while the lock is free means the
+  last deploy was cut off.
+- **`trap … EXIT` also runs when a signal ends the script,** and `$?` is then the code of the last command, usually 0. Our
+  first version logged a deploy with a lost connection as "done". So success is a flag set on the last line, never the
+  absence of an error.
+
+It is like C#'s `using` around a `Mutex`, but between programs and even after `kill -9`.
+
+**Try it (Linux):** `flock /tmp/x sleep 20` in one terminal, `flock --nonblock /tmp/x echo free || echo taken` in another.
+Then stop the first one with `kill -9`: while its `sleep` lives, still "taken".

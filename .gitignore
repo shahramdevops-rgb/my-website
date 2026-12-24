@@ -41,6 +41,8 @@ data/
 uploads/
 dp-keys/
 backups/
+# Images on their way to the server (deploy/README.md §5)
+/personalsite-*.tar.gz
 *.dump
 
 # ---------- OS ----------

@@ -145,7 +145,7 @@ and a Caddy with `tls internal` and `reverse_proxy personalsite:8080` on that ne
    tags `v0.2.0` and `sha-<commit>`. A manual run (Actions → Release → Run workflow) pushes `sha-<commit>` only.
    (`v0.1.0` predates the gateway and can't be deployed.)
 2. From your PC, send the tag and the images over SSH, then run
-   `ssh yalfan /opt/personalsite/deploy/scripts/deploy.sh v0.2.0` (check out the tag → check images, network and
+   `ssh yalfan /opt/personalsite/deploy/scripts/deploy.sh v0.2.0` (take the server's turn → load the images → check out the tag → check images, network and
    gateway config → migrate → up → check from inside and over HTTPS → prune old images). Rollback = the same command
    with the previous tag.
 3. Backups run nightly via cron (`deploy/scripts/backup.sh`; restore with `deploy/scripts/restore.sh`), and your PC

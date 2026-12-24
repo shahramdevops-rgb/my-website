@@ -26,8 +26,31 @@ ask Yalfan **and wait for the answer**:
    - it is between 02:55 and 03:15 Tehran time: Yalfan's nightly backup
 3. **Never read or change `/opt/yalfan/.env`.** A new host name for the site is asked of Yalfan.
 
+The server's turn (below) catches two deploys at once. It does not replace asking: a changed `.env`, a restart, a restore
+or a reboot takes no turn.
+
 Uploads to the server are capped at 2 GB a day for both projects together. None of this replaces Shahram's own yes for
 the deploy.
+
+### The server's turn: one deploy at a time
+
+Built on 2026-12-25 in both repositories (Yalfan's ADR 0086, `deploy/server-turn.sh` there; `take_turn` and `on_exit` in
+`deploy/scripts/deploy.sh` here). A change to it is agreed with Yalfan first: a lock works only if both sides keep it.
+
+- **The turn is an exclusive `flock` on `~/server-turn/lock`** (home of the user `yalfan`, whom both projects deploy as).
+  The kernel frees it once the deploy and the children it started have ended, so there is never a stale lock to clean.
+- **Refused = exit code 75, nothing changed.** The message says who has it, from the one line in the file.
+- **`~/server-turn/log`** gets a line at the start and at the end of every deploy of both projects.
+- **"cut off"** in the log: that deploy never reached its end (killed, reboot, ssh connection lost). Look at what it left
+  before going on.
+- **It counts only once a release with it runs on the server.** `v0.2.0` has none, so the first deploy after it, and any
+  deploy after a rollback to it, runs without a turn.
+
+Who has it, from the PC, before a long upload:
+
+```bash
+ssh yalfan 'cd ~/server-turn && { flock --shared --nonblock lock true && echo free || cat lock; }'
+```
 
 ## 1. Shape
 
@@ -57,7 +80,8 @@ The other half is ADR 0078 and `docs/server.md` ("The developer's personal site"
 | Forwards to `http://personalsite:8080` with the original `Host`, the visitor's address alone in `X-Forwarded-For`, `X-Forwarded-Proto: https`; adds no headers | The gateway believes those headers only from `10.201.89.0/24` and passes the visitor's address on to the API |
 | Creates the internal network `yalfan_personal-front` with the subnet `10.201.89.0/24` | Only the service `personalsite` joins it, never `api`, `frontend` or `db`: Yalfan has containers with such names |
 | The user `yalfan` runs both projects | Everything lives in `/opt/personalsite`: clone, `.env`, `backups/` |
-| Deploys must work without the international internet | The tag arrives by `git push` over SSH, images by `docker load`; `deploy.sh` never downloads anything |
+| Deploys must work without the international internet | The tag arrives by `git push` over SSH, the images as a file by `scp`; `deploy.sh` never downloads anything |
+| One deploy at a time, for both projects | `deploy.sh` takes the server's turn before it changes anything |
 
 Two rules from Yalfan's side:
 - **Never edit `/opt/yalfan/.env` from here.** One wrong character in `PERSONAL_HOSTS` stops Yalfan's proxy, and

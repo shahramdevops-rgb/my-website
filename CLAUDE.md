@@ -133,6 +133,9 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   `P4-T8` done 2026-12-24 (first public version: `mainNav` leaves out sections with `ready: false`
   (blog → P7-T5); `src/app/icon.svg`, excluded in `proxy.ts`' matcher; `SITE_NOINDEX=true` until launch;
   the keyboard's card lists project names only, so it ends above the keys: keep résumé `organization` short, e2e checks it).
+  `P4-T9` (the server's turn, one deploy at a time with Yalfan: `take_turn`/`on_exit` in `deploy.sh`, `flock` on
+  `~/server-turn/lock`, exit 75 = refused; images go up as `personalsite-<tag>.tar.gz` and `deploy.sh` loads them; contract in
+  `deploy/SHARED-SERVER.md`, change it only together with Yalfan; counts once a release with it runs on the server).
 - **Done in P5:** `P5-T1` (`AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>`, `AppUser` in
   `Infrastructure/Identity` (UUID v7); migration `AddIdentity` with snake_case tables via
   `Persistence/Configurations/IdentityConfigurations.cs`; `Api/Configuration/AdminAuthentication.cs`: password length
@@ -210,8 +213,9 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   high/critical `pnpm audit --prod`).
 - **GitHub:** `main` pushed on 2026-10-23 (fast-forward to the stacked branches); CI green there for the first time.
   Last push 2026-12-24 (`d51da0d`). **Not pushed yet:** P6-T5, P6-T6, P6-T7, P3-T15 and P3-T17, all on
-  `feat/P6-T7-public-projects`, and P6-T8 on `feat/P6-T8-live-status` (branched off from it); the next task branches off
-  from there (or from `main` once it is pushed).
+  `feat/P6-T7-public-projects`, P6-T8 on `feat/P6-T8-live-status` and P4-T9 on `feat/server-turn` (each branched off from the one
+  before); the next task branches off from the last one (or from `main` once it is pushed).
+- **No deploy for now** (Shahram, 2026-12-25): nothing goes to the server until a good part of the site is finished.
 - **Server rules:** the server is Yalfan's and live with real data — nothing named `yalfan` is touched, no global Docker
   clean-up, every server command explained and approved first. **Before anything goes to the server** (deploy, images,
   `.env`, crontab, restart, clean-up) **ask Yalfan and wait for the answer**: an open Yalfan session (`ListAgents` +
@@ -220,10 +224,12 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   switching branches, and if one is working on this repo, use your own `git worktree` (e2e ports 3100/3101 are shared).
 - **Next task:** Shahram: decide when search engines may list the site (`SITE_NOINDEX=false`), copy backups to the PC, restore
   drill on the server (`deploy/SHARED-SERVER.md §3`, steps 7–9); after the next deploy, enter the gym and Yalfan in the admin
-  panel (fa + en). Claude: the public assistant, `P12-T1`, `T2`, `T8`, `T9`, `T10`, `T11` (ADR-030), then `P6-T9`. Shahram may still
+  panel (fa + en). Claude: the public assistant, `P12-T1`, `T2`, `T8`, `T9`, `T10`, `T11` (ADR-030), then `P6-T9`
+  (`P12-T1` is committed on `feat/P12-T1-local-embeddings`, worktree `my-website-p12`; `P6-T10` can go in parallel). Shahram may still
   retune the keyboard by ear/eye (P3-T12 hues in `globals.css`, P3-T13 switch values in `keyboard-sound.ts`).
 - **Accent color:** electric blue (`#4DB5FF` dark / `#0A63C9` light), picked by Claude at Shahram's request; easy to change (`architecture.md §8.1`).
-- **Waiting on Shahram:** the status of the cinema project on the site (archived can't be featured on Home); before the first real image upload, decide whether uploads are re-encoded (strips EXIF/GPS;
+- **Waiting on Shahram:** the word on the badge of a `live` project: «آنلاین»/"Live" contradicts "Not responding" (P6-T8) beside it,
+  proposed «در حال استفاده»/"In use"; the status of the cinema project on the site (archived can't be featured on Home); before the first real image upload, decide whether uploads are re-encoded (strips EXIF/GPS;
   needs an image library — a new dependency); until then he strips EXIF himself (agreed 2026-11-05); optional display face (P2-T8 left it out);
   a photo for About (Shahram sends one later); a check of his two earlier AI
   projects in `resume.*.json` (client name withheld at the client's wish; which one was August and which October 2026, and
