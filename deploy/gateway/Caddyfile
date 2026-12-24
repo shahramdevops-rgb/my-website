@@ -60,18 +60,6 @@ http://{$SITE_HOST}:8080 {
 		max_size 10MB
 	}
 
-	# `curl https://<site>/` from a terminal → the API's plain-text résumé card (architecture.md §5.4).
-	# The card itself arrives in P10-T5; until then the API answers this with a 404 ProblemDetails.
-	# Browsers never match: they send a browser User-Agent and `text/html` in Accept.
-	@terminal {
-		path /
-		header_regexp User-Agent (?i)^(curl|wget|httpie)/
-		not header Accept *text/html*
-	}
-	handle @terminal {
-		import to_api
-	}
-
 	# Internal-only paths: the front-end's /internal/* (container healthcheck, P6 revalidation hook) and the API's
 	# readiness probe /health/ready (DB state).
 	@internal path /internal /internal/* /health/*

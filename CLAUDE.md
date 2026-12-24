@@ -105,7 +105,7 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   "In progress". LLM/RAG experience is Shahram's own statement, the old code is lost: never invent details about it).
 - **Done in P4:** `P4-T1` (`compose.prod.yaml`: GHCR images by `IMAGE_TAG`, `build: !reset`, restart + log caps, only
   Caddy on 80/443(+udp), `uploads`/`dpkeys` volumes on `/app/data/*`, `.env` as the api `env_file`; `deploy/Caddyfile`
-  with `SITE_HOST`/`REDIRECT_HOSTS`/`ACME_EMAIL` from env, curl-UA `/` → API, `/internal/*` + `/health/*` blocked;
+  with `SITE_HOST`/`REDIRECT_HOSTS`/`ACME_EMAIL` from env, `/internal/*` + `/health/*` blocked;
   checked locally as `localhost` on Caddy's local CA; HSTS on every response set by Caddy).
   `P4-T2` (`UseForwardedHeaders` trusting loopback + `ReverseProxy:TrustedNetworks` = the prod compose network pinned
   to `172.30.0.0/24`; `UseHsts` outside Development; Data Protection keys in `/app/data/dp-keys` via
@@ -125,7 +125,8 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   = our gateway (Caddy, `deploy/gateway/Caddyfile`, env `SITE_HOST`/`SITE_NOINDEX`/`PROXY_SUBNET`), the only container on
   the external network `yalfan_personal-front` (`10.201.89.0/24`); upstreams are the aliases `personalsite-api` /
   `personalsite-frontend`, never `api`/`frontend`; `header_up X-Forwarded-For {client_ip}`; no published ports; own
-  networks `internal` + `isolated`. Contract, order of the first deploy: `deploy/SHARED-SERVER.md`.
+  networks `internal` + `isolated`. Contract, order of the first deploy: `deploy/SHARED-SERVER.md`. The rule that sent `curl`
+  on `/` to the API is out until P10-T5 brings the résumé card (without it, v0.2.0 answers `curl` with a 404).
   `P4-T7` (hardening for the shared server: `x-hardening` in `compose.prod.yaml` = `cap_drop ALL` (db adds back 5, the
   gateway 1), `no-new-privileges`, `read_only` + tmpfs, `pids_limit 256`; db only on the network `backend`; bodies:
   gateway 10 MB, Kestrel 1 MB; verified locally — `deploy/SHARED-SERVER.md §4`, repeat the checks on the server).
@@ -203,7 +204,8 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   Docker, majors + held-back TS/ESLint ignored; CI fails on vulnerable NuGet packages (transitive too) and on
   high/critical `pnpm audit --prod`).
 - **GitHub:** `main` pushed on 2026-10-23 (fast-forward to the stacked branches); CI green there for the first time.
-  Pushed again on 2026-11-05 up to `P7-T1`.
+  Last push 2026-12-24 (`d51da0d`). **Not pushed yet:** P6-T5, P6-T6, P6-T7, P3-T15 and P3-T17, all on
+  `feat/P6-T7-public-projects`; the next task branches off from there (or from `main` once it is pushed).
 - **Server rules:** the server is Yalfan's and live with real data — nothing named `yalfan` is touched, no global Docker
   clean-up, every server command explained and approved first. **Before anything goes to the server** (deploy, images,
   `.env`, crontab, restart, clean-up) **ask Yalfan and wait for the answer**: an open Yalfan session (`ListAgents` +
@@ -215,7 +217,7 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   panel (fa + en). Claude: the public assistant, `P12-T1`, `T2`, `T8`, `T9`, `T10` (ADR-030), then `P6-T8`. Shahram may still
   retune the keyboard by ear/eye (P3-T12 hues in `globals.css`, P3-T13 switch values in `keyboard-sound.ts`).
 - **Accent color:** electric blue (`#4DB5FF` dark / `#0A63C9` light), picked by Claude at Shahram's request; easy to change (`architecture.md §8.1`).
-- **Waiting on Shahram:** before the first real image upload, decide whether uploads are re-encoded (strips EXIF/GPS;
+- **Waiting on Shahram:** the status of the cinema project on the site (archived can't be featured on Home); before the first real image upload, decide whether uploads are re-encoded (strips EXIF/GPS;
   needs an image library — a new dependency); until then he strips EXIF himself (agreed 2026-11-05); optional display face (P2-T8 left it out);
   a photo for About (Shahram sends one later); names, dates and results of
   his earlier LLM/RAG projects for the résumé; whether AI gets its own row and color on the keyboard (P3-T16); the drafted `alsoUsed` descriptions in `resume.*.json`.

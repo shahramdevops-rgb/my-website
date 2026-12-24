@@ -327,8 +327,9 @@ The `Slug` value object (P6-T1) is the one place the rule lives: words of `a-z0-
 3. `Accept-Language` header, filtered by supported locales
 4. Default: `fa` (becomes `en` with the international move, ADR-023)
 
-Exception: Caddy sends `/` from a terminal client (`curl`/`Wget`/`HTTPie` User-Agent, no `text/html` in `Accept`)
-to the API, which returns the plain-text résumé card (P10-T5; `Vary: User-Agent, Accept`).
+Exception, from P10-T5: Caddy sends `/` from a terminal client (`curl`/`Wget`/`HTTPie` User-Agent, no `text/html` in
+`Accept`) to the API, which returns the plain-text résumé card (`Vary: User-Agent, Accept`). Until the card exists,
+terminals get the same redirect as browsers (the rule was in the gateway from P4-T1 to v0.2.0 and answered 404).
 
 ### 5.5 Authentication (same origin)
 `POST /api/auth/login` (rate limit `login`, Identity lockout) sets the Identity cookie (`HttpOnly`, `Secure`,
@@ -382,7 +383,7 @@ configured locales (`fa`, `en`), anything else is a 404. Admin routes live under
 
 | URL | Page |
 |---|---|
-| `/` | redirect → `/fa` or `/en` (§5.4); `curl` → API card |
+| `/` | redirect → `/fa` or `/en` (§5.4); `curl` → API card (P10-T5) |
 | `/{locale}` | Home (Bento grid) |
 | `/{locale}/about` · `/services` · `/resume` · `/contact` (`?type=hiring\|project`) | static pages |
 | `/{locale}/decisions` | Engineering decisions (ADR cards) |
@@ -689,7 +690,7 @@ service `personalsite` is the gateway (below).
 80/443 and every certificate. It forwards all of this site's hostnames as plain HTTP to `personalsite:8080` over the
 internal network `yalfan_personal-front` (`10.201.89.0/24`, created by Yalfan). Only the gateway joins that network;
 it is a Caddy with `deploy/gateway/Caddyfile`, configured by environment (`SITE_HOST`, `SITE_NOINDEX`, `PROXY_SUBNET`).
-Its routes match `Caddyfile.dev` plus: `curl`/`Wget`/`HTTPie` on `/` → API, `/health/*` (readiness) blocked, `/health`
+Its routes match `Caddyfile.dev` plus: `/health/*` (readiness) blocked, `/health`
 public, any other hostname → 301 to `SITE_HOST`. It proxies to the aliases `personalsite-api`/`personalsite-frontend`,
 never to `api`/`frontend`, which could also exist on the shared network. Security headers stay in the apps, except
 HSTS (`max-age=2592000`) on every response and, while `SITE_NOINDEX=true`, `X-Robots-Tag: noindex, nofollow`

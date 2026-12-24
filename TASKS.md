@@ -602,6 +602,9 @@
 
 - [ ] **P10-T5 Machine-readable résumé: JSON, `curl`, `llms.txt`**
   Scope: from the structured résumé (P3-T1): `GET /api/resume.json?lang=fa|en` (JSON Resume schema); `curl mahdiazghandi.ir` (Caddy routes terminal User-Agents without `text/html` in `Accept` on `/` to the API) returns a plain-text card with ANSI colours, `Vary: User-Agent, Accept`; `/llms.txt`. Rate limit `public-api`.
+  The gateway rule goes into `deploy/gateway/Caddyfile` with this task, together with the card (removed on 2026-12-25: without
+  the card it answered `curl` with a 404): a matcher `@terminal` with `path /`, `header_regexp User-Agent
+  (?i)^(curl|wget|httpie)/` and `not header Accept *text/html*` → `import to_api`.
   Done when: integration tests for each; browsers still get the normal redirect.
   Learn: content negotiation, `Vary`.
 
