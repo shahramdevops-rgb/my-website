@@ -8,8 +8,26 @@ is public since 2026-12-24 (`v0.2.0`), hidden from search engines until step 9 o
 
 Yalfan is live there with real data. **Ground rules:** nothing named `yalfan` is touched from here, and nothing named
 `personalsite` from there; no global Docker clean-up (`docker system prune`, `docker image prune`); no second account
-in the `docker` group; every server command is explained and approved first; before a deploy, tell a Claude session
-that has Yalfan open, so the two projects never deploy at once.
+in the `docker` group; every server command is explained and approved first; Yalfan is asked before anything goes to
+the server (next section), so the two projects never deploy at once.
+
+## Before anything goes to the server: ask Yalfan
+
+Shahram's standing rule since 2026-12-24. Before a deploy, images, a changed `.env` or crontab, a restart or a clean-up,
+ask Yalfan **and wait for the answer**:
+
+1. **A Yalfan session is open** (`ListAgents`; if the names don't show which one, ask Shahram): `SendMessage` with what
+   goes out, which tag, when, and what it restarts. Start only after its answer. Say when it is done.
+2. **None is open, or none answers:** with Shahram's yes, look at the server, reading only, and ask Shahram whether
+   anything of Yalfan's is under way. Do not start while one of these is true:
+   - `/opt/yalfan/load` or a file `/opt/yalfan/yalfan-*.tar.gz` exists: a Yalfan deploy is under way or broke off
+   - a `docker load` or `docker save` is running
+   - a Yalfan container is not up, or not healthy
+   - it is between 02:55 and 03:15 Tehran time: Yalfan's nightly backup
+3. **Never read or change `/opt/yalfan/.env`.** A new host name for the site is asked of Yalfan.
+
+Uploads to the server are capped at 2 GB a day for both projects together. None of this replaces Shahram's own yes for
+the deploy.
 
 ## 1. Shape
 

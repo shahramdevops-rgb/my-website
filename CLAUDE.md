@@ -184,8 +184,11 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
 - **GitHub:** `main` pushed on 2026-10-23 (fast-forward to the stacked branches); CI green there for the first time.
   Pushed again on 2026-11-05 up to `P7-T1`.
 - **Server rules:** the server is Yalfan's and live with real data — nothing named `yalfan` is touched, no global Docker
-  clean-up, every server command explained and approved first; before a deploy tell an open Yalfan session (`ListAgents` +
-  `SendMessage`). Another Claude session may work in this checkout too: look before switching branches.
+  clean-up, every server command explained and approved first. **Before anything goes to the server** (deploy, images,
+  `.env`, crontab, restart, clean-up) **ask Yalfan and wait for the answer**: an open Yalfan session (`ListAgents` +
+  `SendMessage`); if none is open or answers, the read-only checks in `deploy/SHARED-SERVER.md` ("ask Yalfan") + ask
+  Shahram. It never replaces Shahram's own yes. Another Claude session may work in this checkout too: look before
+  switching branches.
 - **Next task:** Shahram: decide when search engines may list the site (`SITE_NOINDEX=false`), copy backups to the PC, restore
   drill on the server (`deploy/SHARED-SERVER.md §3`, steps 7–9). Claude: `P6-T5` (admin
   CRUD UI for projects in Next.js on `/api/admin/projects` + `/api/admin/media`), then P6-T6, P6-T7. Shahram may still
