@@ -3,7 +3,8 @@
 **Status (2026-12-24):** Shahram decided that this site runs on the server of his other project, **Yalfan**, not on
 the gym's (ADR-029 replaces ADR-028). This repository's side is ready and was tested locally end to end with a
 stand-in for Yalfan's proxy. Yalfan's release with the shared network runs on the server since 2026-12-24 (Docker 29.1.3:
-`internal`, `isolated`, `10.201.89.0/24`, no address of the server on it). Nothing of this site is there yet (§3).
+`internal`, `isolated`, `10.201.89.0/24`, no address of the server on it). This site runs there and
+is public since 2026-12-24 (`v0.2.0`), hidden from search engines until step 9 of §3.
 
 Yalfan is live there with real data. **Ground rules:** nothing named `yalfan` is touched from here, and nothing named
 `personalsite` from there; no global Docker clean-up (`docker system prune`, `docker image prune`); no second account
@@ -60,12 +61,12 @@ Two mistakes this shape prevents, both seen in tests:
 |---|---|---|
 | 1 | ~~Real content instead of every `[placeholder]`~~ done 2026-12-24; contact links go into `.env` (step 3) | Shahram |
 | 2 | ~~Yalfan's release with the network `yalfan_personal-front` runs on the server~~ done 2026-12-24 | Yalfan's repository |
-| 3 | `/opt/personalsite` (folder made 2026-12-24) and `.env` (`deploy/README.md §3–4`) | Shahram |
-| 4 | Tag, images, first deploy with `--before-public` (`deploy/README.md §5`) | Shahram, one command each |
+| 3 | ~~`/opt/personalsite` and `.env` (`deploy/README.md §3–4`)~~ done 2026-12-24 | Shahram |
+| 4 | ~~Tag, images, first deploy with `--before-public` (`deploy/README.md §5`)~~ done 2026-12-24 with `v0.2.0` | Shahram, one command each |
 | 5 | ~~DNS: `A` records of the four names → the server~~ done 2026-12-24, answers at Google and Cloudflare | Shahram |
-| 6 | Once DNS answers: `PERSONAL_HOSTS` in Yalfan's `.env`. Not earlier: Let's Encrypt limits failed attempts | Yalfan's repository |
+| 6 | ~~`PERSONAL_HOSTS` in Yalfan's `.env`~~ done 2026-12-24, four certificates | Yalfan's repository |
 | 7 | `deploy.sh` again without `--before-public`: the HTTPS check must pass | Shahram |
-| 8 | Delete the `Admin__*` lines, nightly backup, restore drill (`deploy/README.md §4, §7`) | Shahram |
+| 8 | ~~Delete the `Admin__*` lines, nightly backup~~ done 2026-12-24; open: restore drill, copies on the PC (`deploy/README.md §4, §7`) | Shahram |
 | 9 | `SITE_NOINDEX=false` when the site should appear in search engines | Shahram |
 
 ## 4. Isolation: if this site is ever compromised (P4-T7)

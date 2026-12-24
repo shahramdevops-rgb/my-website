@@ -108,15 +108,14 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   `P4-T3` (`.github/workflows/release.yml`: on `v*` tag or manual → calls `ci.yml` via `workflow_call` → matrix
   builds both images for linux/amd64, pushes to GHCR tagged `vX.Y.Z` + `sha-<short>`, never `latest`; verified by
   `v0.1.0` on 2026-10-23; packages are public, the server needs no registry login).
-  `P4-T4` written, **not yet verified** (`deploy/README.md`; `deploy/scripts/deploy.sh vX.Y.Z [--before-public]`: checkout
+  `P4-T4` **live since 2026-12-24: `v0.2.0` at `https://mahdiazghandi.ir`** (`deploy/README.md`; `deploy/scripts/deploy.sh vX.Y.Z [--before-public]`: checkout
   tag → images, network and gateway config checked → `--migrate` → `up --wait` → check inside the gateway → HTTPS check →
-  prune own images); the server downloads nothing (tag by `git push` over SSH, images by `docker load`); tick it after
-  the first real deploy. Compose's connection string has `GSS Encryption Mode=Disable` (chiseled image has no libgssapi).
+  prune own images); the server downloads nothing (tag by `git push` over SSH, images by `docker load`). Compose's connection string has `GSS Encryption Mode=Disable` (chiseled image has no libgssapi).
   `P4-T5` (`deploy/scripts/backup.sh`: `pg_dump -Fc` + uploads tar → `/opt/personalsite/backups/<UTC time>.*`, both
   renamed from `.partial` together, 14-day rotation after success, cron 03:45; PC pulls copies with `scp`;
   `restore.sh <time>|latest --yes`: safety backup → stop → dropdb/createdb → `pg_restore --single-transaction` →
   uploads → up; drill done locally into a fresh stack, server drill after the first deploy — `deploy/README.md §7`).
-  `P4-T6` repo side done 2026-12-24, **not yet on the server** (ADR-029): the site runs on the server of Shahram's project
+  `P4-T6` done 2026-12-24 (ADR-029): the site runs on the server of Shahram's project
   **Yalfan** (not the gym's any more), whose proxy owns 80/443 and forwards our hostnames to the service `personalsite`
   = our gateway (Caddy, `deploy/gateway/Caddyfile`, env `SITE_HOST`/`SITE_NOINDEX`/`PROXY_SUBNET`), the only container on
   the external network `yalfan_personal-front` (`10.201.89.0/24`); upstreams are the aliases `personalsite-api` /
@@ -125,7 +124,7 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   `P4-T7` (hardening for the shared server: `x-hardening` in `compose.prod.yaml` = `cap_drop ALL` (db adds back 5, the
   gateway 1), `no-new-privileges`, `read_only` + tmpfs, `pids_limit 256`; db only on the network `backend`; bodies:
   gateway 10 MB, Kestrel 1 MB; verified locally — `deploy/SHARED-SERVER.md §4`, repeat the checks on the server).
-  `P4-T8` code and content done 2026-12-24, **tick after the first deploy** (first public version: `mainNav` leaves out sections with `ready: false`
+  `P4-T8` done 2026-12-24 (first public version: `mainNav` leaves out sections with `ready: false`
   (projects → P6-T7, blog → P7-T5); `src/app/icon.svg`, excluded in `proxy.ts`' matcher; `SITE_NOINDEX=true` until launch;
   the keyboard's card lists project names only, so it ends above the keys: keep résumé `organization` short, e2e checks it).
 - **Done in P5:** `P5-T1` (`AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>`, `AppUser` in
@@ -187,8 +186,8 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
 - **Server rules:** the server is Yalfan's and live with real data — nothing named `yalfan` is touched, no global Docker
   clean-up, every server command explained and approved first; before a deploy tell an open Yalfan session (`ListAgents` +
   `SendMessage`). Another Claude session may work in this checkout too: look before switching branches.
-- **Next task:** the first deploy of `v0.2.0` in the order of `deploy/SHARED-SERVER.md §3` (network, folder, DNS and content are
-  ready; every server command approved by Shahram first). Claude: `P6-T5` (admin
+- **Next task:** Shahram: decide when search engines may list the site (`SITE_NOINDEX=false`), copy backups to the PC, restore
+  drill on the server (`deploy/SHARED-SERVER.md §3`, steps 7–9). Claude: `P6-T5` (admin
   CRUD UI for projects in Next.js on `/api/admin/projects` + `/api/admin/media`), then P6-T6, P6-T7. Shahram may still
   retune the keyboard by ear/eye (P3-T12 hues in `globals.css`, P3-T13 switch values in `keyboard-sound.ts`).
 - **Accent color:** electric blue (`#4DB5FF` dark / `#0A63C9` light), picked by Claude at Shahram's request; easy to change (`architecture.md §8.1`).

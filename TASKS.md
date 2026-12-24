@@ -276,13 +276,15 @@
   Status: verified 2026-10-23 — tag `v0.1.0` → CI + both image jobs green; `personalsite-{api,frontend}:v0.1.0` in GHCR (public).
   Learn: why build outside Iran; image tagging.
 
-- [ ] **P4-T4 Server setup & deploy script**
+- [x] **P4-T4 Server setup & deploy script**
   Scope: `deploy/README.md` (Ubuntu LTS, Docker, firewall 22/80/443, deploy user, SSH keys, registry login), `deploy/scripts/deploy.sh` (pull → migrate → up -d → health check → prune), `docker save | ssh docker load` fallback.
   Done when: Shahram deploys with one command and the site loads over HTTPS.
   Status: guide + script written; `deploy.sh` linted (shellcheck) and run end to end locally (`--offline`, `localhost`
   on Caddy's local CA: migrate, healthy, HTTPS check, prune, rollback hint, failure paths).
   Reworked twice since, last on 2026-12-24 for Yalfan's server (P4-T6): no downloads on the server, no global clean-up,
-  checks from inside the gateway; first deployable release is `v0.2.0`. Tick after the first real deploy.
+  checks from inside the gateway; first deployable release is `v0.2.0`.
+  Done 2026-12-24: `v0.2.0` runs on the server and loads over HTTPS. The script's own HTTPS check was skipped
+  (`--before-public`) and first runs with the next release; the same checks were made by hand from outside.
 
 - [x] **P4-T5 Backups**
   Scope: `backup.sh` (`pg_dump -Fc` + tar of `uploads`, 14-day rotation), cron, `restore.sh`, off-server copy step.
@@ -290,7 +292,7 @@
   Status: drill done locally on 2026-10-23 (every volume deleted, fresh deploy, restore — `deploy/README.md §7`);
   repeat it on the server after the first deploy and add the row there.
 
-- [ ] **P4-T6 Shared server: gateway behind Yalfan's proxy** (ADR-029; replaces the edge proxy on the gym's server, ADR-028)
+- [x] **P4-T6 Shared server: gateway behind Yalfan's proxy** (ADR-029; replaces the edge proxy on the gym's server, ADR-028)
   Scope: the site runs on the server of Shahram's project Yalfan, whose proxy owns 80/443. Service `personalsite`
   (Caddy, `deploy/gateway/Caddyfile`) = the only container on the shared network `yalfan_personal-front`; no published
   ports; `internal` + `isolated` networks; `deploy.sh` for that server; `SITE_NOINDEX`; docs. The other half is
@@ -298,7 +300,8 @@
   Done when: on the server, both projects answer over HTTPS, with real client IPs in this site's login rate limit.
   Status: repository side done 2026-12-24, tested locally end to end with a stand-in proxy and a second container
   named `api` (routes, 301, blocked paths, HSTS, noindex on/off, 2 MB upload, two visitors with separate login limits,
-  forged `X-Forwarded-For`, refused deploys, backup + restore). Open: `deploy/SHARED-SERVER.md §3`.
+  forged `X-Forwarded-For`, refused deploys, backup + restore). On the server the same day: four certificates, 301s, noindex; 10 wrong logins from
+  one address → 429 there and still 401 elsewhere. Open: `deploy/SHARED-SERVER.md §3`, steps 7–9.
   Learn: DNS on several docker networks, forwarded headers behind two proxies, internal vs isolated networks.
 
 - [x] **P4-T7 Container hardening for the shared server**
@@ -311,14 +314,14 @@
   to be repeated on the server after the first deploy.
   Learn: Linux capabilities, read-only containers, internal networks, what a shared kernel means.
 
-- [ ] **P4-T8 First public version** (added 2026-12-24: publish the finished part now, add the rest release by release)
+- [x] **P4-T8 First public version** (added 2026-12-24: publish the finished part now, add the rest release by release)
   Scope: nothing public that isn't finished: menu without sections that don't exist yet (`ready` in
   `src/lib/site/navigation.ts`; P6-T7 and P7-T5 flip theirs), a tab icon (`src/app/icon.svg`), hidden from search
   engines until launch (`SITE_NOINDEX`), security updates of the dependencies. Shahram: real content instead of every
   `[placeholder]` and `2000-01` date, contact links.
   Done when: no link on the public site answers 404, no `[placeholder]` is visible, the contact page has a way to reach him.
   Status: code and content done 2026-12-24 (`e2e/layout.spec.ts` checks every menu link, `e2e/keyboard.spec.ts` that the
-  card stays above the keys with three projects). Open: contact links in the server's `.env`; tick after the first deploy.
+  card stays above the keys with three projects). Public since the same day with the contact links, still `noindex`.
 
 ## Phase 5 — Admin panel & authentication
 
