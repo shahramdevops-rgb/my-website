@@ -12,7 +12,7 @@ namespace PersonalSite.Api.Infrastructure;
 /// <c>same-origin</c> and <c>none</c> (typed or bookmarked by the user) pass. <c>same-site</c> fails too: another
 /// subdomain is another origin.</item>
 /// <item>No <c>Sec-Fetch-Site</c> but an <c>Origin</c> (older browsers): it must equal this request's scheme and host.
-/// Behind the edge both are the public ones (forwarded scheme, Host passed through).</item>
+/// Behind the proxies both are the public ones (forwarded scheme, Host passed through).</item>
 /// <item>Neither header: not a browser — the Next.js server, curl, a test. Such a client holds no victim's cookies,
 /// so there is nothing to forge, and it passes. Requiring <c>Origin</c> here would only break server-side calls.</item>
 /// </list>

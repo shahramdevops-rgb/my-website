@@ -95,7 +95,7 @@ public sealed class MediaEndpointsTests(WebAppFactory factory)
 
         var upload = endpoints.Single(e => e.RoutePattern.RawText == _uploadPath);
         upload.Metadata.GetMetadata<IRequestSizeLimitMetadata>().ShouldNotBeNull().MaxRequestBodySize.ShouldBe(MediaEndpoints.MaxUploadRequestSize);
-        MediaEndpoints.MaxUploadRequestSize.ShouldBeLessThan(10 * 1024 * 1024); // the edge proxy's limit
+        MediaEndpoints.MaxUploadRequestSize.ShouldBeLessThan(10 * 1024 * 1024); // the gateway's limit
         endpoints.Where(e => e != upload).ShouldAllBe(e => e.Metadata.GetMetadata<IRequestSizeLimitMetadata>() == null);
     }
 

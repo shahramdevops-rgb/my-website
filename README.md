@@ -124,36 +124,33 @@ Documented in `.env.example`. Key ones (some arrive in later phases):
 
 ## Deployment
 
-The production stack is `compose.yaml` + `compose.prod.yaml`: images pulled from GHCR (never built on the server),
-`frontend` and `api` published on `127.0.0.1` only, CPU/memory limits, every service restarts on its own, data in the
-volumes `pgdata`, `uploads`, `dpkeys`. HTTPS comes from the server's **shared edge proxy** (`deploy/edge/`, ADR-028):
-one Caddy that owns 80/443 for every app on the machine; `deploy.sh` installs this site's routes
-(`deploy/personalsite.caddy`) in it. The production server also runs the gym system — see
+The production stack is `compose.yaml` + `compose.prod.yaml`: release images (never built on the server), no published
+ports, CPU/memory limits, every service restarts on its own, data in the volumes `pgdata`, `uploads`, `dpkeys`. It runs
+on the server of another project, Yalfan, whose proxy ends HTTPS and forwards this site's hostnames to the service
+`personalsite`, a small Caddy with this site's routes (`deploy/gateway/Caddyfile`, ADR-029) — see
 [`deploy/SHARED-SERVER.md`](deploy/SHARED-SERVER.md). On the server, `.env` needs the "Production only" values from
-`.env.example` (`SITE_HOST`, `REDIRECT_HOSTS`; `deploy.sh` writes `IMAGE_TAG`).
+`.env.example` (`SITE_HOST`, `SITE_NOINDEX`; `deploy.sh` writes `IMAGE_TAG`).
 
 ```bash
 docker compose -f compose.yaml -f compose.prod.yaml config    # validate the merged file
 ```
 
-To try the whole flow locally, the edge needs the host network, which Docker Desktop offers only with *Settings →
-Resources → Network → Enable host networking*. Otherwise run `deploy.sh` from a Linux container that shares the
-Docker socket and the host network (`docker:29-cli` + `bash git curl`, `COMPOSE_PROJECT_NAME` set to something other
-than `personalsite` so the dev stack is untouched) with `SITE_HOST=localhost`, `REDIRECT_HOSTS=www.localhost`: the
-edge serves `localhost` from Caddy's local CA, so Let's Encrypt is never contacted.
+To try the whole flow locally, use a clone in another folder with its own `.env` and `COMPOSE_PROJECT_NAME` (so the dev
+stack is untouched), an internal docker network of your own as `PROXY_NETWORK` + `PROXY_SUBNET`, `SITE_HOST=site.localhost`,
+and a Caddy with `tls internal` and `reverse_proxy personalsite:8080` on that network as a stand-in for Yalfan's proxy.
 
 1. Tag a release: `git tag v0.2.0 && git push origin v0.2.0` → the Release workflow (`.github/workflows/release.yml`)
    runs CI, then builds both images and pushes them to GHCR as `ghcr.io/<owner>/personalsite-{api,frontend}` with the
    tags `v0.2.0` and `sha-<commit>`. A manual run (Actions → Release → Run workflow) pushes `sha-<commit>` only.
-   (`v0.1.0` predates the edge proxy and can't be deployed.)
-2. From your PC: `ssh site /opt/personalsite/deploy/scripts/deploy.sh v0.2.0` (check out the tag → pull → migrate →
-   up → install the routes in the edge → HTTPS health check → prune old images). Rollback = the same command with the
-   previous tag.
+   (`v0.1.0` predates the gateway and can't be deployed.)
+2. From your PC, send the tag and the images over SSH, then run
+   `ssh yalfan /opt/personalsite/deploy/scripts/deploy.sh v0.2.0` (check out the tag → check images, network and
+   gateway config → migrate → up → check from inside and over HTTPS → prune old images). Rollback = the same command
+   with the previous tag.
 3. Backups run nightly via cron (`deploy/scripts/backup.sh`; restore with `deploy/scripts/restore.sh`), and your PC
-   pulls a copy — see `deploy/README.md §10`.
+   pulls a copy — see `deploy/README.md §7`.
 
-Server setup (user, SSH, firewall, Docker, `.env`, GHCR access, backups) and the fallback without GitHub
-(`docker save | ssh docker load`, `--offline`) are in [`deploy/README.md`](deploy/README.md).
+The exact commands, `.env` and the order of the first deploy are in [`deploy/README.md`](deploy/README.md).
 
 ## Working with Claude
 

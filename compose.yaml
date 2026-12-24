@@ -1,11 +1,11 @@
 # Shared service definitions for every environment.
 #   Dev:  docker compose up --build            (auto-merges compose.override.yaml, which adds Caddy on :8080)
-#   Prod: docker compose -f compose.yaml -f compose.prod.yaml up -d   (images from GHCR, behind the shared edge proxy)
+#   Prod: docker compose -f compose.yaml -f compose.prod.yaml up -d   (release images, behind Yalfan's proxy)
 # Values like ${POSTGRES_PASSWORD} come from the git-ignored .env file (template: .env.example).
 name: personalsite
 
 # One origin for both apps comes from a Caddy in front of them: in dev the `caddy` service of compose.override.yaml
-# (deploy/Caddyfile.dev), in production the server's shared edge proxy (deploy/edge, deploy/personalsite.caddy).
+# (deploy/Caddyfile.dev), in production the `personalsite` gateway of compose.prod.yaml (deploy/gateway/Caddyfile).
 services:
   frontend:
     build:

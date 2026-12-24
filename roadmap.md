@@ -94,7 +94,7 @@ served by the API (ADR-013), Contact links, **Engineering decisions** page.
 
 ## Phase 4 — First deployment (walking skeleton)
 **Goal:** The current site on the Iranian server over HTTPS, deployed by one command.
-**Deliverables:** `compose.prod.yaml` (frontend + api + db + caddy), production Caddyfile (routing, redirects, TLS),
+**Deliverables:** `compose.prod.yaml` (gateway + frontend + api + db), production Caddyfile (routing, redirects, TLS),
 API production settings (forwarded headers, HSTS, Data Protection volume, `--migrate`), release workflow building
 **two images** to GHCR, server setup notes + `deploy.sh`, backups + tested restore.
 **Exit criteria:** One command deploys a new version; nightly backup produced; one restore tested.

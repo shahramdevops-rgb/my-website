@@ -90,7 +90,7 @@ try
 
     // Per-IP limits on the endpoints that name a policy (RequireRateLimiting). Before authentication, so a flood of
     // requests is turned away without reading cookies or touching the database; after forwarded headers, so the
-    // partition key is the visitor's IP and not the edge proxy's.
+    // partition key is the visitor's IP and not a proxy's.
     app.UseRateLimiter();
 
     // Reads the admin cookie into HttpContext.User, then enforces RequireAuthorization() on the matched endpoint.

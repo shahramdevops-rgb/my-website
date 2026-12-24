@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Backup on the server, run nightly by cron (deploy/README.md §10): the database and the uploaded files.
+# Backup on the server, run nightly by cron (deploy/README.md §7): the database and the uploaded files.
 #   deploy/scripts/backup.sh   → $BACKUP_DIR/<UTC time>.db.dump + <UTC time>.uploads.tar.gz, older than 14 days removed
-# BACKUP_DIR defaults to /var/backups/personalsite. Restore: deploy/scripts/restore.sh <UTC time>|latest --yes.
-# Not included: .env (secrets — keep a copy in a password manager), certificates (the edge proxy gets new ones),
+# BACKUP_DIR defaults to backups/ in the clone (git-ignored). Restore: deploy/scripts/restore.sh <UTC time>|latest --yes.
+# Not included: .env (secrets — keep a copy in a password manager), certificates (Yalfan's proxy has them),
 # Data Protection keys (losing them only signs the admin out).
 set -euo pipefail
 
@@ -14,7 +14,7 @@ compose() {
 
 main() {
 	cd "$(dirname "${BASH_SOURCE[0]}")/../.."
-	local dir=${BACKUP_DIR:-/var/backups/personalsite} id
+	local dir=${BACKUP_DIR:-$PWD/backups} id
 	id=$(date -u +%Y%m%dT%H%M%SZ)
 	# Backups hold personal data (comments, messages from P8/P9): readable by the deploy user only.
 	umask 077

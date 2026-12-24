@@ -766,30 +766,32 @@ api:
   restart: unless-stopped                                                    # come back after a crash or reboot
 ```
 `${VAR:?message}` makes compose refuse to start when a required value is missing, instead of running with an empty
-one. Only Caddy publishes ports (80/443); the DB and both apps are reachable only on the compose network.
+one. No service publishes a port: the DB and both apps are reachable only on the compose networks.
 Caddy reads `{$SITE_HOST}` from its environment *before* parsing the Caddyfile, so the domain lives in `.env`, not in
 the file. For a real hostname it fetches a Let's Encrypt certificate by itself (HTTP-01 on port 80); for `localhost`
 it uses its own local CA — that is how the production stack can be tried on a laptop. A named volume mounted on a
 path that doesn't exist in the image is created owned by root, so the Dockerfile creates `/app/data/*` owned by the
 non-root app user first.
 
-### 7.14 One server, two apps: a shared edge proxy (P4-T6, ADR-028)
-Only one process can listen on port 443. With two apps on one server, neither app's own proxy may face the internet;
-a third one (the **edge**) does, and routes by hostname:
+### 7.14 Two projects, one server: a gateway behind someone else's proxy (P4-T6, ADR-029)
+Only one process can listen on port 443, and on this server that is Yalfan's Caddy. It ends HTTPS for our hostnames and
+hands every request to one container of ours, the **gateway**, which routes it:
 ```
-mahdiazghandi.ir        → 127.0.0.1:13000 / :18080   (this site, published on loopback only)
-panel.pasargadgymplus.ir → 127.0.0.1:<gym port>      (the gym system)
+browser ─HTTPS→ Yalfan's proxy ─HTTP→ personalsite:8080 (our gateway) ─→ personalsite-api / personalsite-frontend
+                 network yalfan_personal-front             network personalsite_default
 ```
-- **Host network** (`network_mode: host`): the edge container uses the server's own network stack, so `127.0.0.1` is
-  the server, not the container. Apps never share a docker network, so two services called `api` can't collide.
-- **Loopback publishing** (`127.0.0.1:18080:8080`): Docker's published ports skip ufw, but a port bound to loopback
-  is unreachable from outside anyway.
-- **Who is the client?** The edge adds `X-Forwarded-For: <real IP>`; the connection reaches the API from the docker
-  network's gateway (`172.30.0.1`), which the API trusts — so rate limits see the real visitor, not the proxy.
-- **Safe reloads:** `caddy reload` validates the whole new config first; a broken site file is refused and the old
-  config keeps serving, so one app's typo can't take the other app down.
+- **Names on two networks.** Docker's DNS answers a container from *every* network it is on. Both projects have a
+  service called `api`, so on the shared network our gateway could get theirs. Unique aliases end the guessing.
+- **Who is the client?** Each proxy appends the address it saw: `X-Forwarded-For: <visitor>, <Yalfan's proxy>`. ASP.NET
+  Core reads one entry from the right (`ForwardLimit = 1`) — the proxy — and all visitors would share one login rate
+  limit. The gateway believes the header only from Yalfan's subnet and sends the visitor alone (`{client_ip}`).
+- **`internal` is not "sealed".** An internal network has no route to the internet, but the *host* still has an address
+  on it (`x.x.x.1`), and through it a container reaches the server's own services. `gateway_mode_ipv4: isolated`
+  removes that address. Test it with a listener on the host, not by reading the docs.
+- **A mounted config file is invisible to compose.** `up -d` compares service definitions, not file contents: after a
+  new release the old Caddyfile would keep running, so `deploy.sh` re-creates the gateway every time.
 - **OOM score:** `oom_score_adj: 500` tells the kernel which processes to kill first when memory runs out — this site,
-  not the gym.
+  not Yalfan.
 
 ### 7.15 Admin sign-in: Identity lockout and cookie flags (P5-T1)
 The admin panel signs in with ASP.NET Core Identity and a cookie, not a JWT: browser and API share one origin, so
@@ -823,13 +825,13 @@ POST /api/auth/logout   Sec-Fetch-Site: same-origin  → 204
 ```
 **Rate limit vs lockout:** the `login` policy counts per IP (10 per 15 min) — it slows one attacker and caps CPU,
 since each attempt costs a PBKDF2 hash. Lockout counts per account, across IPs. The IP is only trustworthy because
-`UseForwardedHeaders` runs first and believes only the edge proxy.
+`UseForwardedHeaders` runs first and believes only our gateway.
 **Same answer, same time:** unknown email, wrong password, locked account → one `401 auth.invalid_credentials`. An
 unknown email also runs a decoy hash, so response time doesn't reveal which email is the admin's.
 
 ### 7.17 Containing a compromise: capabilities, read-only containers, internal networks (P4-T7)
 Containers share the host's kernel, so "inside a container" is only as strong as the limits on it. On a server
-shared with the gym, every limit answers: *if someone runs code in this container, what can that code do?*
+shared with Yalfan, every limit answers: *if someone runs code in this container, what can that code do?*
 - **Capabilities.** Linux splits root's powers into ~40 capabilities (`CAP_CHOWN`, `CAP_NET_RAW`, `CAP_SYS_ADMIN`…).
   Docker keeps 14 by default; `cap_drop: [ALL]` removes them. Check: `grep CapEff /proc/1/status` → `0000000000000000`.
 - **`no-new-privileges`.** Blocks the setuid trick: running `su`/`sudo`-like binaries can't raise privileges.
@@ -839,8 +841,8 @@ shared with the gym, every limit answers: *if someone runs code in this containe
   read_only: true
   tmpfs: ["/tmp:size=16m"]
   ```
-- **Internal network.** `internal: true` gives a docker network no gateway: the db can talk to the api, and nothing
-  else, in either direction. The frontend isn't on it, so it can't even resolve the name `db`.
+- **Internal network.** `internal: true` gives a docker network no route to the internet; with `isolated` (7.14) not to
+  the host either: the db can talk to the api, and nothing else. The frontend isn't on it, so it can't even resolve the name `db`.
 - **What's left:** a kernel bug escapes any container (keep the host patched), and anyone in the `docker` group is
   root on the host (protect the deploy key).
 

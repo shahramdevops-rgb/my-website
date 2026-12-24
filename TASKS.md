@@ -281,37 +281,43 @@
   Done when: Shahram deploys with one command and the site loads over HTTPS.
   Status: guide + script written; `deploy.sh` linted (shellcheck) and run end to end locally (`--offline`, `localhost`
   on Caddy's local CA: migrate, healthy, HTTPS check, prune, rollback hint, failure paths).
-  2026-10-23: reworked for the shared server (P4-T6): no own Caddy, routes installed in the edge; first deployable
-  release is `v0.2.0`. Tick after the first real deploy.
+  Reworked twice since, last on 2026-12-24 for Yalfan's server (P4-T6): no downloads on the server, no global clean-up,
+  checks from inside the gateway; first deployable release is `v0.2.0`. Tick after the first real deploy.
 
 - [x] **P4-T5 Backups**
   Scope: `backup.sh` (`pg_dump -Fc` + tar of `uploads`, 14-day rotation), cron, `restore.sh`, off-server copy step.
   Done when: a restore into a fresh DB has been performed once and documented.
-  Status: drill done locally on 2026-10-23 (every volume deleted, fresh deploy, restore — `deploy/README.md §10`);
+  Status: drill done locally on 2026-10-23 (every volume deleted, fresh deploy, restore — `deploy/README.md §7`);
   repeat it on the server after the first deploy and add the row there.
 
-- [ ] **P4-T6 Shared server: edge proxy**
-  Scope: the production VPS also runs the gym system (real data), whose Caddy holds 80/443 (ADR-028,
-  `deploy/SHARED-SERVER.md`). `deploy/edge/` (Caddy in the host network, `import sites/*.caddy`, admin on a unix
-  socket), `deploy/Caddyfile` → `deploy/personalsite.caddy` template, no Caddy in `compose.prod.yaml` (dev Caddy moves
-  to `compose.override.yaml`), `frontend`/`api` on loopback ports, CPU/memory limits + `oom_score_adj`, `deploy.sh`
-  installs the site file and reloads the edge (restores it if refused), refuses pre-edge tags; backup/restore use the
-  postgres image for tar; docs.
-  Done when: on the server, the gym and this site both answer over HTTPS through `/opt/edge`, with real client IPs.
-  Status: repository side done 2026-10-23 and tested locally end to end (edge in host mode, `deploy.sh` from a Linux
-  container: routes, 301, blocked paths, HSTS, refused reload → old file restored, `v0.1.0` refused). Open: the gym
-  repo's part, the server checklist and the cut-over (`deploy/SHARED-SERVER.md §3–4`), then tag `v0.2.0`.
-  Learn: host vs bridge networking, loopback-published ports and ufw, Caddy reload semantics, OOM score.
+- [ ] **P4-T6 Shared server: gateway behind Yalfan's proxy** (ADR-029; replaces the edge proxy on the gym's server, ADR-028)
+  Scope: the site runs on the server of Shahram's project Yalfan, whose proxy owns 80/443. Service `personalsite`
+  (Caddy, `deploy/gateway/Caddyfile`) = the only container on the shared network `yalfan_personal-front`; no published
+  ports; `internal` + `isolated` networks; `deploy.sh` for that server; `SITE_NOINDEX`; docs. The other half is
+  ADR 0078 in Yalfan's repository.
+  Done when: on the server, both projects answer over HTTPS, with real client IPs in this site's login rate limit.
+  Status: repository side done 2026-12-24, tested locally end to end with a stand-in proxy and a second container
+  named `api` (routes, 301, blocked paths, HSTS, noindex on/off, 2 MB upload, two visitors with separate login limits,
+  forged `X-Forwarded-For`, refused deploys, backup + restore). Open: `deploy/SHARED-SERVER.md §3`.
+  Learn: DNS on several docker networks, forwarded headers behind two proxies, internal vs isolated networks.
 
 - [x] **P4-T7 Container hardening for the shared server**
-  Scope: the gym's production data shares the server (ADR-028), so a compromise of this site must stay inside its
+  Scope: another project's production data shares the server (ADR-029), so a compromise of this site must stay inside its
   containers: `cap_drop ALL` (+ the db entrypoint's five), `no-new-privileges`, read-only root filesystems + tmpfs,
-  `pids_limit`, db on an internal network, request-body limits in the edge (10 MB) and Kestrel (1 MB).
+  `pids_limit`, db on an internal network, request-body limits in the gateway (10 MB) and Kestrel (1 MB).
   Done when: the prod stack runs locally with all of it, and writes, capabilities, frontend → db and db → internet
   are shown to fail; backups still work.
-  Status: done 2026-10-25 (added at Shahram's request before the first deploy); checks in `deploy/SHARED-SERVER.md §6`,
+  Status: done 2026-10-25 (added at Shahram's request before the first deploy); checks in `deploy/SHARED-SERVER.md §4`,
   to be repeated on the server after the first deploy.
   Learn: Linux capabilities, read-only containers, internal networks, what a shared kernel means.
+
+- [ ] **P4-T8 First public version** (added 2026-12-24: publish the finished part now, add the rest release by release)
+  Scope: nothing public that isn't finished: menu without sections that don't exist yet (`ready` in
+  `src/lib/site/navigation.ts`; P6-T7 and P7-T5 flip theirs), a tab icon (`src/app/icon.svg`), hidden from search
+  engines until launch (`SITE_NOINDEX`), security updates of the dependencies. Shahram: real content instead of every
+  `[placeholder]` and `2000-01` date, contact links.
+  Done when: no link on the public site answers 404, no `[placeholder]` is visible, the contact page has a way to reach him.
+  Status: code done 2026-12-24 (`e2e/layout.spec.ts` checks every menu link). Open: the content.
 
 ## Phase 5 — Admin panel & authentication
 

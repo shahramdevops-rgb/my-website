@@ -1,0 +1,105 @@
+# This site's own door on the production server (service `personalsite` in compose.prod.yaml; ADR-029,
+# deploy/SHARED-SERVER.md). The server belongs to Yalfan, whose proxy holds 80/443, ends TLS for every hostname of
+# this site and forwards all of it here as plain HTTP. This file does the rest: routes, redirects, headers. A change
+# here ships with a normal release of this site and needs nothing from Yalfan.
+# Values from the environment (compose.prod.yaml): SITE_HOST, SITE_NOINDEX, PROXY_SUBNET.
+# Keep the routes in sync with deploy/Caddyfile.dev. Security headers (CSP, nosniff, ...) are set by the apps.
+{
+	# No TLS and no certificates here, nothing to manage at run time, nothing written to disk.
+	auto_https off
+	admin off
+	persist_config off
+	servers {
+		# X-Forwarded-For/-Proto are believed only from the network shared with Yalfan's proxy. From any other
+		# address they are thrown away and replaced.
+		trusted_proxies static {$PROXY_SUBNET}
+		trusted_proxies_strict
+	}
+}
+
+(headers) {
+	# On every answer, pages from Next.js and redirects too; `defer` sets them after the upstream answered, so they
+	# replace the app's own copy instead of appearing twice. HSTS: 30 days, no includeSubDomains/preload.
+	header {
+		Strict-Transport-Security "max-age=2592000"
+		defer
+	}
+	# SITE_NOINDEX=true keeps the whole site out of search engines until launch. A header, not robots.txt: a page a
+	# crawler may not fetch can still be listed by its address, because the crawler never sees the "noindex".
+	@hidden expression `"{$SITE_NOINDEX}" == "true"`
+	header @hidden {
+		X-Robots-Tag "noindex, nofollow"
+		defer
+	}
+}
+
+# The upstreams are aliases that exist only on this stack's own network, never the bare names `api`/`frontend`:
+# this container is also on the shared network, and a container called `api` there would answer to that name too.
+# X-Forwarded-For becomes the visitor's address alone. By default Caddy appends the proxy's address to it, and the
+# API reads the last entry (ForwardLimit 1): every visitor would share one login rate limit.
+(to_api) {
+	reverse_proxy personalsite-api:8080 {
+		header_up X-Forwarded-For {client_ip}
+	}
+}
+
+(to_frontend) {
+	reverse_proxy personalsite-frontend:3000 {
+		header_up X-Forwarded-For {client_ip}
+	}
+}
+
+http://{$SITE_HOST}:8080 {
+	import headers
+
+	# Compress text responses (HTML, JSON, JS, CSS). Responses that are already compressed are left alone.
+	encode zstd gzip
+
+	# Larger bodies get 413 before they reach either app. The API's own limit is 1 MB, its image upload's 5 MB.
+	request_body {
+		max_size 10MB
+	}
+
+	# `curl https://<site>/` from a terminal → the API's plain-text résumé card (architecture.md §5.4).
+	# The card itself arrives in P10-T5; until then the API answers this with a 404 ProblemDetails.
+	# Browsers never match: they send a browser User-Agent and `text/html` in Accept.
+	@terminal {
+		path /
+		header_regexp User-Agent (?i)^(curl|wget|httpie)/
+		not header Accept *text/html*
+	}
+	handle @terminal {
+		import to_api
+	}
+
+	# Internal-only paths: the front-end's /internal/* (container healthcheck, P6 revalidation hook) and the API's
+	# readiness probe /health/ready (DB state).
+	@internal path /internal /internal/* /health/*
+	handle @internal {
+		respond 404
+	}
+
+	# Machine and API paths → ASP.NET Core. /health (liveness) stays public for uptime checks.
+	@api path /api/* /media/* /health /llms.txt /mcp /mcp/*
+	handle @api {
+		import to_api
+	}
+
+	# Everything else → Next.js (pages, /_next/static assets, the `/` language redirect).
+	handle {
+		import to_frontend
+	}
+}
+
+# Every other hostname Yalfan's proxy sends here (www., shahramazghandi.ir, ...): 301 to the same path on the
+# canonical host (architecture.md §9.1). Which names exist is decided there (PERSONAL_HOSTS) and in DNS.
+http://:8080 {
+	import headers
+	redir https://{$SITE_HOST}{uri} permanent
+}
+
+# Container healthcheck: only "this Caddy runs". An API outage must not mark a working gateway as broken.
+http://:8081 {
+	bind 127.0.0.1
+	respond "ok"
+}

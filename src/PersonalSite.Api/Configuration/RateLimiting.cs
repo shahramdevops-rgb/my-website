@@ -13,7 +13,7 @@ public static class RateLimitPolicies
 
 /// <summary>
 /// Per-client rate limits, partitioned by the client's IP address. That is the real visitor's address because
-/// <c>UseForwardedHeaders</c> runs first and believes only the edge proxy, which overwrites any
+/// <c>UseForwardedHeaders</c> runs first and believes only this site's gateway, which overwrites any
 /// <c>X-Forwarded-For</c> a client sends. Counters live in memory: a restart resets them, which is fine for a
 /// single API instance.
 /// </summary>

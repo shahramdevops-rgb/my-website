@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Restore a backup made by backup.sh (deploy/README.md §10). Replaces the whole database and all uploaded files.
+# Restore a backup made by backup.sh (deploy/README.md §7). Replaces the whole database and all uploaded files.
 #   deploy/scripts/restore.sh latest                  shows what would be restored, changes nothing
 #   deploy/scripts/restore.sh 20261023T031500Z --yes  restores that backup
 # The current state is backed up first (a backup that is itself restorable), then api and frontend are stopped,
@@ -34,7 +34,7 @@ main() {
 	local scripts dir
 	scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 	cd "$scripts/../.."
-	dir=${BACKUP_DIR:-/var/backups/personalsite}
+	dir=${BACKUP_DIR:-$PWD/backups}
 
 	if [[ $id == latest ]]; then
 		# The names are UTC times (20261023T031500Z), so the last one in sort order is the newest.
@@ -53,7 +53,7 @@ main() {
 	log "Backing up the current state first"
 	"$scripts/backup.sh" || echo "warning: the current state could not be backed up; restoring anyway" >&2
 
-	# Nothing may write to the database or the files while they are replaced. The edge keeps answering (502).
+	# Nothing may write to the database or the files while they are replaced. Yalfan's proxy answers 502 meanwhile.
 	log "Stopping frontend and api"
 	compose stop frontend api
 

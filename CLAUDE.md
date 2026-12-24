@@ -108,23 +108,25 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   `P4-T3` (`.github/workflows/release.yml`: on `v*` tag or manual → calls `ci.yml` via `workflow_call` → matrix
   builds both images for linux/amd64, pushes to GHCR tagged `vX.Y.Z` + `sha-<short>`, never `latest`; verified by
   `v0.1.0` on 2026-10-23; packages are public, the server needs no registry login).
-  `P4-T4` written, **not yet verified** (`deploy/README.md` server setup; `deploy/scripts/deploy.sh vX.Y.Z [--offline]`:
-  checkout tag → pull → `--migrate` → `up --wait` → HTTPS check via `--resolve` → prune; tested locally end to end);
-  tick it after the first real deploy. Compose's connection string has `GSS Encryption Mode=Disable` (chiseled image
-  has no libgssapi).
-  `P4-T5` (`deploy/scripts/backup.sh`: `pg_dump -Fc` + uploads tar → `/var/backups/personalsite/<UTC time>.*`, both
-  renamed from `.partial` together, 14-day rotation after success, cron 03:15; PC pulls copies with `scp`;
+  `P4-T4` written, **not yet verified** (`deploy/README.md`; `deploy/scripts/deploy.sh vX.Y.Z [--before-public]`: checkout
+  tag → images, network and gateway config checked → `--migrate` → `up --wait` → check inside the gateway → HTTPS check →
+  prune own images); the server downloads nothing (tag by `git push` over SSH, images by `docker load`); tick it after
+  the first real deploy. Compose's connection string has `GSS Encryption Mode=Disable` (chiseled image has no libgssapi).
+  `P4-T5` (`deploy/scripts/backup.sh`: `pg_dump -Fc` + uploads tar → `/opt/personalsite/backups/<UTC time>.*`, both
+  renamed from `.partial` together, 14-day rotation after success, cron 03:45; PC pulls copies with `scp`;
   `restore.sh <time>|latest --yes`: safety backup → stop → dropdb/createdb → `pg_restore --single-transaction` →
-  uploads → up; drill done locally into a fresh stack, server drill after the first deploy — `deploy/README.md §10`).
-  `P4-T6` repo side done, **not yet on the server**: the VPS is shared with the gym system (real data; its Caddy holds
-  80/443) → shared edge Caddy (`deploy/edge/`, host network, `import sites/*.caddy`, admin on a unix socket) in
-  `/opt/edge`; no Caddy in `compose.prod.yaml` (dev Caddy now in `compose.override.yaml`); `frontend`/`api` on
-  `127.0.0.1:13000/18080`; limits `cpus 1`/`384m`/`oom_score_adj 500`; `deploy.sh` renders `deploy/personalsite.caddy`
-  (was `deploy/Caddyfile`) into the edge and reloads it, refuses pre-edge tags (`v0.1.0`). Plan, conflicts and
-  server checklist: `deploy/SHARED-SERVER.md`. Tested locally end to end.
-  `P4-T7` (hardening for the shared server: `x-hardening` in `compose.prod.yaml` = `cap_drop ALL` (db adds back 5),
-  `no-new-privileges`, `read_only` + tmpfs, `pids_limit 256`; db only on the `internal` network `backend`; bodies:
-  edge 10 MB, Kestrel 1 MB; verified locally — `deploy/SHARED-SERVER.md §6`, repeat the checks on the server).
+  uploads → up; drill done locally into a fresh stack, server drill after the first deploy — `deploy/README.md §7`).
+  `P4-T6` repo side done 2026-12-24, **not yet on the server** (ADR-029): the site runs on the server of Shahram's project
+  **Yalfan** (not the gym's any more), whose proxy owns 80/443 and forwards our hostnames to the service `personalsite`
+  = our gateway (Caddy, `deploy/gateway/Caddyfile`, env `SITE_HOST`/`SITE_NOINDEX`/`PROXY_SUBNET`), the only container on
+  the external network `yalfan_personal-front` (`10.201.89.0/24`); upstreams are the aliases `personalsite-api` /
+  `personalsite-frontend`, never `api`/`frontend`; `header_up X-Forwarded-For {client_ip}`; no published ports; own
+  networks `internal` + `isolated`. Contract, order of the first deploy: `deploy/SHARED-SERVER.md`.
+  `P4-T7` (hardening for the shared server: `x-hardening` in `compose.prod.yaml` = `cap_drop ALL` (db adds back 5, the
+  gateway 1), `no-new-privileges`, `read_only` + tmpfs, `pids_limit 256`; db only on the network `backend`; bodies:
+  gateway 10 MB, Kestrel 1 MB; verified locally — `deploy/SHARED-SERVER.md §4`, repeat the checks on the server).
+  `P4-T8` code done, **content open** (first public version: `mainNav` leaves out sections with `ready: false`
+  (projects → P6-T7, blog → P7-T5); `src/app/icon.svg`, excluded in `proxy.ts`' matcher; `SITE_NOINDEX=true` until launch).
 - **Done in P5:** `P5-T1` (`AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>`, `AppUser` in
   `Infrastructure/Identity` (UUID v7); migration `AddIdentity` with snake_case tables via
   `Persistence/Configurations/IdentityConfigurations.cs`; `Api/Configuration/AdminAuthentication.cs`: password length
@@ -181,12 +183,13 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   high/critical `pnpm audit --prod`).
 - **GitHub:** `main` pushed on 2026-10-23 (fast-forward to the stacked branches); CI green there for the first time.
   Pushed again on 2026-11-05 up to `P7-T1`.
-- **Server rules:** the VPS runs the gym system in production — gym backup before any change, every server command
-  explained and approved first, never touch the gym's containers/volumes, nothing but the edge on 80/443.
-- **Next task:** Shahram: server checklist A–B in `deploy/SHARED-SERVER.md §4` (read-only checks + prep), then the gym
-  repo's part (§3) and the cut-over; then tag `v0.2.0` and deploy (`P4-T4`). Claude: `P6-T5` (admin CRUD UI for
-  projects in Next.js on `/api/admin/projects` + `/api/admin/media`). Shahram may still retune the keyboard by ear/eye (P3-T12 hues in `globals.css`, P3-T13 switch values in
-  `keyboard-sound.ts`).
+- **Server rules:** the server is Yalfan's and live with real data — nothing named `yalfan` is touched, no global Docker
+  clean-up, every server command explained and approved first; before a deploy tell an open Yalfan session (`ListAgents` +
+  `SendMessage`). Another Claude session may work in this checkout too: look before switching branches.
+- **Next task:** Shahram: the real content for `P4-T8` (placeholders, dates, contact links), then the first deploy in the
+  order of `deploy/SHARED-SERVER.md §3` (needs Yalfan's release with the shared network first). Claude: `P6-T5` (admin
+  CRUD UI for projects in Next.js on `/api/admin/projects` + `/api/admin/media`), then P6-T6, P6-T7. Shahram may still
+  retune the keyboard by ear/eye (P3-T12 hues in `globals.css`, P3-T13 switch values in `keyboard-sound.ts`).
 - **Accent color:** electric blue (`#4DB5FF` dark / `#0A63C9` light), picked by Claude at Shahram's request; easy to change (`architecture.md §8.1`).
 - **Waiting on Shahram:** before the first real image upload, decide whether uploads are re-encoded (strips EXIF/GPS;
   needs an image library — a new dependency); until then he strips EXIF himself (agreed 2026-11-05); contact links (`Site:Social:Email|GitHub|Telegram`); optional display face (P2-T8 left it out);
@@ -196,8 +199,8 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   the drafted `alsoUsed` descriptions in `resume.*.json`, and which jobs used each (`experience[].tech`).
 - **Code today:** an API-only ASP.NET Core app (`/health`, `/health/ready`, `GET /api/site`, `GET /api/resume?lang=`; unknown paths → 404
   ProblemDetails; CSP `default-src 'none'`). Every build rewrites `openapi/v1.json` — commit it with contract changes.
-  `frontend/` serves `/fa` and `/en` (header/footer shell + the Bento home from `/api/site` and `/api/resume`; nav
-  and path links to pages not built yet are 404 until their phase); fonts in `src/fonts/`. Contract change = `dotnet build` (→ `openapi/v1.json`) + `pnpm gen:api`, both committed.
+  `frontend/` serves `/fa` and `/en` (header/footer shell + the Bento home from `/api/site` and `/api/resume`; pages not
+  built yet are not linked, P4-T8); fonts in `src/fonts/`. Contract change = `dotnet build` (→ `openapi/v1.json`) + `pnpm gen:api`, both committed.
   P1's ideas that carry over: `architecture.md §8.4`.
 - **Dev DB** is published on host port **5433** (Shahram has another project's PostgreSQL on 5432). For `dotnet watch`
   on the host, the connection string lives in **user-secrets** (`ConnectionStrings:Default`); in Docker, compose builds it from `.env`.
@@ -286,7 +289,7 @@ React Three Fiber · openapi-typescript + openapi-fetch · Vitest + Testing Libr
 Infrastructure / Api) · PostgreSQL 17 + EF Core 10 (snake_case) · ASP.NET Identity (cookie, single admin) ·
 Markdig + HtmlSanitizer · FluentValidation · Microsoft.FeatureManagement · Serilog · xUnit v3 + Shouldly +
 NSubstitute + Testcontainers.
-**Ops:** Docker Compose (frontend, api, db; Caddy in dev, shared edge Caddy in prod) · Umami · GitHub Actions → GHCR (two images).
+**Ops:** Docker Compose (frontend, api, db; Caddy in dev, the `personalsite` gateway in prod) · Umami · GitHub Actions → GHCR (two images).
 Planned for P12 (approve per task): Microsoft.Extensions.AI · ONNX Runtime · pgvector · MCP C# SDK.
 
 ## 7. Architecture decisions (summary — full ADRs in `architecture.md §11`)
@@ -320,7 +323,8 @@ Planned for P12 (approve per task): Microsoft.Extensions.AI · ONNX Runtime · p
 | 025 | **CSP nonce per request; data cached, HTML dynamic** | Next.js inline scripts vary per page |
 | 026 | **Typed API contract from OpenAPI** | Contract drift breaks the build, not production |
 | 027 | **Live demos on real endpoints with sandbox data** | Show the back-end working, not a video |
-| 028 | **One shared edge proxy per server; site beside the gym system** | One owner of 80/443; apps deploy and fail independently |
+| 028 | ~~Shared edge proxy beside the gym system~~ → superseded by 029 | — |
+| 029 | **On Yalfan's server, behind its proxy, through one gateway of our own** | One owner of 80/443; our routes change without a Yalfan release |
 
 **Layering:** `frontend ─HTTP→ Api → Application → Domain`; `Infrastructure → Application`. Endpoints are thin and
 call Application services only — never `AppDbContext`. The front-end uses only the generated API client.
@@ -365,9 +369,9 @@ InMemory; Vitest + Playwright for the front-end.
 | Rate-limit policies | `public-forms`, `login`, `public-api` (JSON/MCP/search/curl/demos) |
 | Cache tags | `blog`, `post:{id}`, `projects`, `project:{id}` |
 | Locales | `fa` (default now), `en` |
-| Compose services | `frontend`, `api`, `db`, `caddy` (dev only) (+ `umami` in P11); prod edge: project `edge`, container `edge-caddy` |
+| Compose services | `frontend`, `api`, `db`, `caddy` (dev only), `personalsite` (prod only: the gateway; Yalfan's proxy knows it by this name) (+ `umami` in P11) |
 | Public name | `Mahdi Azghandi` (fa: `مهدی ازقندی`); alternate `Shahram Azghandi` (JSON-LD only + one About line) |
-| Volumes | `pgdata`, `uploads`, `dpkeys`, `caddy_data` (dev Caddy; the edge has its own) |
+| Volumes | `pgdata`, `uploads`, `dpkeys`, `caddy_data` (dev Caddy) |
 | Domains | now `mahdiazghandi.ir` (canonical), `shahramazghandi.ir` (301 → canonical); later a `.com` (ADR-023) |
 
 ## 11. How to execute a task
@@ -395,11 +399,11 @@ if the contract changed · docs updated · task ticked.
 
 - Shahram develops on **Windows** (repo at `C:\Users\shahram\source\repos\my-website`). Give PowerShell commands first,
   bash when relevant (server is Linux).
-- Production (for now): an **Iranian VPS** (Linux, Docker). Docker Hub/NuGet/npm/GitHub can be slow or blocked from
-  there → both images are built in GitHub Actions and pulled from GHCR (fallback: `docker save/load`). Never assume
-  the server can `dotnet restore` or `pnpm install`.
+- Production (for now): an **Iranian VPS** (Linux, Docker) that belongs to Yalfan (ADR-029). The international internet can
+  be slow, blocked or down there → both images are built in GitHub Actions and sent over SSH (`docker save | docker
+  load`). Never assume the server can download anything.
 - **Domains (purchased, `.ir`):** **`mahdiazghandi.ir` is canonical.** `shahramazghandi.ir` and all `www.` variants
-  301-redirect to it. Domain names live only in config (`Site__BaseUrl`, `SITE_URL`, Caddyfile, env) — never in code.
+  301-redirect to it. Domain names live only in config (`Site__BaseUrl`, `SITE_URL`, `.env`) — never in code.
   Details: `architecture.md §9.1`.
 - **Later (ADR-023):** when foreign clients are the target, move to a foreign server with a `.com` domain,
   English-first. All state in volumes + env config, nothing host-specific in code. Speed of the Iranian network is
