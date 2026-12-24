@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type KeySound, keyPitch, type SoundLayer, strokeLayers } from "./keyboard-sound";
 
 /** A centre key of the front row of the main grid. */
@@ -91,6 +91,9 @@ describe("strokeLayers", () => {
 });
 
 describe("playKeySound", () => {
+  // Off by default: these visitors switched the sound on.
+  beforeEach(() => document.documentElement.setAttribute("data-sound", "on"));
+
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.resetModules();
@@ -161,10 +164,10 @@ describe("playKeySound", () => {
     expect(started.count).toBe(0);
   });
 
-  it("stays silent when muted", async () => {
+  it("stays silent unless the visitor switched the sound on", async () => {
     const started = fakeAudio();
     activate(true);
-    document.documentElement.setAttribute("data-sound", "off");
+    document.documentElement.removeAttribute("data-sound");
     const { playKeySound } = await import("./keyboard-sound");
 
     playKeySound("up", csharp);

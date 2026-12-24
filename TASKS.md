@@ -273,6 +273,11 @@
   `alsoUsed` has room for 2 more technologies (10 of 12).
   Done when: contrast test covers the new color; poster and scene fit five rows at 360/1440; both themes; e2e.
 
+- [x] **P3-T17 Keyboard sound off by default** (added 2026-12-25 at Shahram's request)
+  Scope: the site makes no sound unless the visitor presses the sound switch in the header; the choice is remembered.
+  Done when: e2e: clicks, hovers and keys are silent on a first visit; switched on, the sound survives a reload.
+  Status: done 2026-12-25 (`data-sound="on"`, CSS variant `sound-on:`). An old saved "off" stays silent.
+
 ## Phase 4 — First deployment (walking skeleton)
 
 - [x] **P4-T1 Production compose & Caddy**

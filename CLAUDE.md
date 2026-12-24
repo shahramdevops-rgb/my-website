@@ -93,8 +93,9 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   reduced motion → only the pressed key lights, `e2e/keyboard.spec.ts`).
   `P3-T9` (keyboard sound, added 2026-10-25: `src/lib/sound/keyboard-sound.ts` synthesizes a clicky Blue-switch
   sound (click/tick/clack) with Web Audio per key down/up (pitch per key + jitter), silent before the first user activation; `SoundToggle` next to the
-  language switcher, `localStorage.sound = "off"` mirrored as `data-sound="off"` by the pre-paint script, CSS variant
-  `sound-off:`; `e2e/sound.spec.ts` counts started audio sources).
+  language switcher, `localStorage.sound = "on"` mirrored as `data-sound="on"` by the pre-paint script, CSS variant
+  `sound-on:`; `e2e/sound.spec.ts` counts started audio sources). **Off by default since `P3-T17`** (2026-12-25, Shahram:
+  the sound must not annoy visitors).
   `P3-T8` (`/{locale}/decisions`: six cards in `content/decisions.{fa,en}.mdx` with `DecisionList`/`Decision` +
   `Challenge`/`Choice`/`Why` from `src/components/decisions/` (each an `article`, parts a `<dl>`, labels from
   `decisions.parts`); three from this site's ADRs, three about the gym, Yalfan and the cinema; linked from the

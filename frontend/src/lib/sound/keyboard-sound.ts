@@ -258,7 +258,7 @@ type Engine = { context: AudioContext; output: GainNode; noise: AudioBuffer };
 let engine: Engine | undefined;
 
 /**
- * Plays one stroke of `key`. Silent when the visitor muted it, when the browser has no Web Audio, and before the
+ * Plays one stroke of `key`. Silent until the visitor switches it on, when the browser has no Web Audio, and before the
  * visitor's first click, tap or key press on the page: browsers allow sound only after such an interaction
  * (hovering doesn't count), and creating the audio engine earlier would only log a warning.
  */
