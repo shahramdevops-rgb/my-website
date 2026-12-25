@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using PersonalSite.Domain.Blog;
 using PersonalSite.Domain.Media;
 using PersonalSite.Domain.Projects;
 using PersonalSite.Domain.Search;
@@ -12,6 +13,10 @@ namespace PersonalSite.Application.Common.Abstractions;
 public interface IAppDbContext
 {
     DbSet<Project> Projects { get; }
+
+    DbSet<Post> Posts { get; }
+
+    DbSet<Tag> Tags { get; }
 
     DbSet<MediaFile> MediaFiles { get; }
 

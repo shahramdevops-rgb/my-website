@@ -571,12 +571,17 @@
   `MarkdigRendererTests` (16 Markdown, 12 raw HTML straight into the sanitizer), checked on the parsed DOM.
   Server-side code highlighting stays with the post page (roadmap P7).
 
-- [ ] **P7-T2 Domain & persistence: Post, Tag**
+- [x] **P7-T2 Domain & persistence: Post, Tag**
   Scope: entities, `PostStatus` transitions, `GrowthStage` (default `Seedling`, `post.SetGrowthStage(stage)`), many-to-many tags, indexes, migration.
   Done when: domain tests pass.
+  Status: done 2026-12-25. `Domain/Blog`: `Post`, `Tag`, `PostStatus`, `GrowthStage`; migration `AddPostsAndTags` (`posts`, `tags`,
+  `post_tags`); `IAppDbContext.Posts`/`Tags`. Transitions: architecture.md §4.1 "Post status". A draft may miss its excerpt and text, a
+  post that is or was public may not (`Post.IsComplete`: P7-T3 asks it and answers with an `Error`, because `Publish` throws).
+  28 unit tests, 9 on PostgreSQL. Tried once with 2,000 posts: the public list's first page reads 11 rows of the partial index.
 
 - [ ] **P7-T3 PostAdminService**
   Scope: create/update/publish/unpublish/delete, tag upsert, SEO fields, re-render HTML on save, revalidation (P6-T6), admin endpoints.
+  From P7-T2: load `Tags` (`Include`) before `SetTags`; also `Archive`, and the dashboard's count of posts.
   Done when: service tests pass.
 
 - [ ] **P7-T4 Admin post editor with live preview**

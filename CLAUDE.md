@@ -228,6 +228,10 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   extras) → HtmlSanitizer 10 allow-list (`SanitizeDom` with its own CSS-aware parser; only `text-align` styles;
   http/https/mailto) → own DOM pass (`dir`, `rel`, external images removed, checkboxes disabled, known classes only);
   `MarkdigRendererTests` = XSS payloads through both layers, checked on the parsed output).
+  `P7-T2` (`Domain/Blog`: `Post` (status only through `Publish(now)`/`Unpublish()`/`Archive()`, table in `architecture.md §4.1`;
+  `published_at` = first publication, kept for good; only a draft may miss excerpt or text, `IsComplete`), `GrowthStage`, `Tag`
+  (same slug in both languages, no translation group); migration `AddPostsAndTags`: `posts`, `tags`, `post_tags` (no class; load
+  `Tags` before `SetTags`), partial index for the public list; `Blog/PostPersistenceTests`).
 - **Done in P12:** `P12-T1` (local embedding model: `multilingual-e5-small` int8, not in git: `dotnet msbuild
   models/embedding-model.proj` fetches it with fixed revision + SHA-256 (after a clone, in CI, in the Dockerfile → `/app/models`);
   `Infrastructure/Ai/OnnxEmbeddingGenerator` = singleton `IEmbeddingGenerator`, loaded by the first call (≈ 200 MB, nothing
@@ -258,9 +262,10 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   Docker, majors + held-back TS/ESLint ignored; CI fails on vulnerable NuGet packages (transitive too) and on
   high/critical `pnpm audit --prod`).
 - **GitHub:** `main` pushed on 2026-10-23 (fast-forward to the stacked branches); CI green there for the first time.
-  Last push 2026-12-24 (`d51da0d`). **Not pushed yet:** everything since (P6-T5…T12, P3-T15, P3-T17, P4-T9, P12-T1,
+  Last push 2026-12-24 (`d51da0d`). **Not pushed yet:** everything since (P6-T5…T12, P7-T2, P3-T15, P3-T17, P4-T9, P12-T1,
   P12-T2, P12-T8, P12-T9). Everything up to P12-T8 is together at `4636fe3` (`feat/P6-T12-gym-demo`, `feat/P6-T7-public-projects`);
-  P12-T9 is on `feat/P12-T9-assistant-ui`, P6-T9 one step further on `feat/P6-T9-gym-case-study` (main folder). The next task branches off from the newest (or from `main`
+  P12-T9 is on `feat/P12-T9-assistant-ui`, then `feat/P6-T9-gym-case-study`, then P7-T2 on
+  `feat/P7-T2-post-domain` (main folder). The next task branches off from the newest (or from `main`
   once it is pushed).
 - **No deploy for now** (Shahram, 2026-12-25): nothing goes to the server until a good part of the site is finished.
 - **Server rules:** the server is Yalfan's and live with real data — nothing named `yalfan` is touched, no global Docker
@@ -272,7 +277,7 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
 - **Next task:** Shahram: decide when search engines may list the site (`SITE_NOINDEX=false`), copy backups to the PC, restore
   drill on the server (`deploy/SHARED-SERVER.md §3`, steps 7–9); read and correct `case-studies/pasargad-plus/`; after the next deploy, enter the gym (from that folder), Yalfan and
   the cinema (demo "Cinema") in the admin panel (fa + en). Claude: the public assistant, `P12-T10` (first part: choosing the
-  model on Shahram's PC, needs his AvalAI key, which he doesn't have yet), `T11` (ADR-030); without the key: the blog, `P7-T2`. Two branches that both add a migration: the one merged second removes and regenerates its own. Shahram may still
+  model on Shahram's PC, needs his AvalAI key, which he doesn't have yet), `T11` (ADR-030); without the key: the blog, `P7-T3`. Two branches that both add a migration: the one merged second removes and regenerates its own. Shahram may still
   retune the keyboard by ear/eye (P3-T12 hues in `globals.css`, P3-T13 switch values in `keyboard-sound.ts`).
 - **Accent color:** electric blue (`#4DB5FF` dark / `#0A63C9` light), picked by Claude at Shahram's request; easy to change (`architecture.md §8.1`).
 - **Waiting on Shahram:** the word on the badge of a `live` project: «آنلاین»/"Live" contradicts "Not responding" (P6-T8) beside it,

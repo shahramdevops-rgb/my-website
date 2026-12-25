@@ -148,7 +148,7 @@ frontend ──HTTP (typed client)──► Api ──► Application ──► 
 PersonalSite.Domain/
 ├─ Common/            Entity.cs (Id, CreatedAt, UpdatedAt), IAuditable, Slug.cs (value object), Language.cs (enum Fa/En),
 │                     Guard.cs (internal input checks: bad input in an entity method is a bug → exception)
-├─ Blog/              Post.cs, PostStatus.cs, Tag.cs, Comment.cs, CommentStatus.cs
+├─ Blog/              Post.cs, PostStatus.cs, GrowthStage.cs, Tag.cs (P7-T2); Comment.cs, CommentStatus.cs (P8)
 ├─ Projects/          Project.cs, ProjectStatus.cs, DemoKey.cs (closed list: Cinema, Gym)
 ├─ Demos/             DemoSandbox.cs (last reset), CinemaSeat.cs, GymMember.cs, GymLocker.cs, GymCheckIn.cs (ADR-027)
 ├─ Contact/           ContactMessage.cs
@@ -254,6 +254,10 @@ are `Guid` (UUID v7 via `Guid.CreateVersion7()` — time-ordered, index-friendly
 │ created_at, moderated_at
 └──────────────────┘  INDEX(post_id, status, created_at)
 
+posts: UNIQUE(translation_group, language); INDEX(language, published_at) WHERE status = 'Published' = the public list; cover FK
+       ON DELETE RESTRICT; CHECK status = 'Draft' OR published_at IS NOT NULL, reading_minutes >= 0   (P7-T2)
+post_tags: PK(post_id, tag_id), INDEX(tag_id); deleting a post removes its pairs, a tag in use can't be deleted
+
 projects
 ─────────
 id, language, translation_group
@@ -315,6 +319,19 @@ created_at, confirmed_at, unsubscribed_at
 - Translations of the same item share a `translation_group` (UUID) → used for `hreflang` alternates and the
   language switcher.
 - Slugs are unique **per language**. Adding a language = inserting rows, not migrating schema.
+
+- A tag has no `translation_group`: the same topic has the same slug in both languages, and that links its two pages.
+
+**Post status (P7-T2).** Only `Published` is public. The methods of `Post` are the only way from one status to another:
+
+| From | `Publish(now)` | `Unpublish()` | `Archive()` |
+|---|---|---|---|
+| `Draft` | `Published`, if it has an excerpt and a text | no change | refused: a draft nobody needs is deleted |
+| `Published` | no change | `Draft` | `Archived` |
+| `Archived` | `Published` | `Draft` | no change |
+
+`published_at` is the first time a post was public and never changes after that, so a post that is taken back, corrected and
+published again keeps its place in the list. `growth_stage` is independent of the status and may go in any direction.
 
 ### 4.2 Slugs
 Slugs are latin `[a-z0-9-]` only, entered/edited by the admin (with a suggestion field). Reason: Persian

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using PersonalSite.Application.Common.Abstractions;
 using PersonalSite.Domain.Assistant;
+using PersonalSite.Domain.Blog;
 using PersonalSite.Domain.Demos;
 using PersonalSite.Domain.Media;
 using PersonalSite.Domain.Projects;
@@ -22,9 +23,13 @@ public sealed partial class AppDbContext(DbContextOptions<AppDbContext> options)
     /// <summary>Key under <c>ConnectionStrings</c> (env var: <c>ConnectionStrings__Default</c>).</summary>
     public const string ConnectionStringName = "Default";
 
-    // The property names are also the table names (snake_case convention): projects, media_files. One exception:
-    // ContentChunks is content_embeddings (ContentChunkConfiguration).
+    // The property names are also the table names (snake_case convention): projects, posts, media_files. One
+    // exception: ContentChunks is content_embeddings (ContentChunkConfiguration).
     public DbSet<Project> Projects => Set<Project>();
+
+    public DbSet<Post> Posts => Set<Post>();
+
+    public DbSet<Tag> Tags => Set<Tag>();
 
     public DbSet<MediaFile> MediaFiles => Set<MediaFile>();
 

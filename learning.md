@@ -218,6 +218,28 @@ var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 Our `AuditInterceptor` is a singleton (it holds no per-request state) and stamps `CreatedAt`/`UpdatedAt` on every
 save, so services never have to remember to.
 
+### 3.9 Many-to-many without a class, and an index of the public rows only (P7-T2)
+A post has many tags, a tag many posts. Tables can't say that directly, so a **join table** holds the pairs: `post_tags(post_id, tag_id)`.
+EF Core can keep it out of the code: `Post.Tags` is a list of tags, and EF writes the pairs. Give the join table a class only when the
+pair has something of its own to say (who added it, an order).
+
+**EF compares with what it has loaded.** On `SaveChanges` it looks at the list now and at the list as it was read, and writes the
+difference. So replacing everything is cheap, but only if the old list was read:
+```csharp
+var post = await db.Posts.Include(p => p.Tags).SingleAsync(...);  // without Include, EF doesn't know the old tags: none is removed
+post.SetTags(newTags);                                            // [a, b] → [a, c] = one DELETE, one INSERT; a is not touched
+```
+**The order in the key matters.** The primary key `(post_id, tag_id)` is an index sorted by post: good for "the tags of this post", useless
+for "the posts of this tag". That way round needs its own index on `tag_id`.
+
+**A partial index** holds only the rows that match its `WHERE`:
+```sql
+CREATE INDEX ON posts (language, published_at) WHERE status = 'Published';
+```
+The list's query has the same condition, so PostgreSQL walks this index from its end and stops after a page: 11 rows read of 2,000. It
+works because EF writes `status = 'Published'` into the SQL as a constant. With a parameter (`status = @status`) a cached plan
+couldn't know that the value matches, and might not use the index.
+
 ---
 
 ## Part 4 — Front-end
