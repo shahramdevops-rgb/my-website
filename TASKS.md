@@ -457,7 +457,7 @@
   `Revalidate:{FrontendUrl,Secret,Timeout}` (3 s), called by every write of `ProjectAdminService` after the save.
   Front-end: `POST /internal/revalidate` (Bearer secret, only known tags, `revalidateTag(tag, { expire: 0 })`),
   `src/lib/api/cache-tags.ts`, `createCachedServerApi(...tags)` (answers expire after an hour anyway). One new value in
-  `.env` for both apps: `REVALIDATE_SECRET` (**add it on the server before the next deploy**, `deploy/README.md §4`).
+  `.env` for both apps: `REVALIDATE_SECRET` (on the server since `v0.3.0`).
 
 - [x] **P6-T7 Public project pages**
   Scope: `/{locale}/projects` (Bento cards: cover, title, summary, tech tags, "Live" badge + status, demo badge), `/{locale}/projects/{slug}` (case study, demo slot), featured projects on Home.
@@ -465,7 +465,7 @@
   asks, so the case study is tagged `projects` too.
   Done when: your live project is visible with a working link; e2e: an edit in the admin panel shows on the public page
   on the next request (from P6-T6).
-  Status: done 2026-12-25 (code; the two projects themselves are entered in the admin panel after the next deploy).
+  Status: done 2026-12-25 (code; the two projects themselves are entered in the admin panel, possible since `v0.3.0`).
   Shahram, 2026-12-25: show both the gym and Yalfan; "Visit site" goes to the public site, never to a panel. So the gym's
   live URL is its public site, and Yalfan's stays empty until its store is online: no address, no button.
   API: `GET /api/projects?lang=&page=&pageSize=` and `GET /api/projects/{lang}/{slug}` (`ProjectService`,
@@ -502,7 +502,7 @@
   Differences: the permission is recorded in that README, not in the admin record: `Project` has no field for private notes, and one
   sentence isn't worth a migration. Pictures, no video. The health URL is an address of the gym's public site that reads the
   database, because the site itself is static and would answer with the system down.
-  **Open, Shahram:** read and correct the texts; enter them after the next deploy; decide whether the source code is linked.
+  **Open, Shahram:** read and correct the texts; enter them in the live panel (possible since `v0.3.0`); decide whether the source code is linked.
 
 - [x] **P6-T10 Demo sandbox infrastructure** (ADR-027)
   Scope: `demo` schema + migration, `DemoSeeder`, reset job (nightly + `POST /api/demos/{key}/reset` with cooldown), `/api/demos` group with rate limit `public-api`, session-free design (a visitor gets a random demo session id in a cookie), "Live demo — sandbox data" label component.
@@ -552,8 +552,7 @@
   be a flat line); a hidden tab closes its connection and gets a fresh picture when it is shown again; Home's demo card leads
   to every demo that a project has; `lib/demos/{ask,grid-focus}.ts` and `CodeExcerpts` are shared with the cinema now.
   **On the site it shows only after a project gets the demo "Gym" in the admin panel** (fa and en each).
-  **At the first deploy with it:** open the demo on the real address and look at the line above the lockers. "Live" = Yalfan's
-  proxy passes the events on; "No live connection" = it collects or cuts them (nothing breaks, the page polls).
+  Checked with `v0.3.0` on the real address (2026-12-26): Yalfan's proxy passes the events on, the first arrives after 0.7 s.
   Learn: real-time updates over HTTP.
 
 ## Phase 7 — Blog
@@ -745,7 +744,8 @@
   The API container is limited to 384 MB: measure the model's memory first; a higher limit is agreed with Yalfan.
   Done when: two Persian sentences with the same meaning score closer than an unrelated pair; one embedding < 100 ms on the VPS CPU.
   Learn: embeddings, cosine similarity.
-  Status: done 2026-12-25, one check open: the time on the VPS's CPU. At the next deploy (new image loaded, before `up`):
+  Status: done 2026-12-25; measured on the VPS on 2026-12-26: a question 16 ms, a passage of 539 characters 138 ms, loading 3.6 s (first
+  use only), 260 MB for the process. To measure again:
   `docker compose -f compose.yaml -f compose.prod.yaml run --rm --no-deps api --embedding-check` (`deploy/README.md §6`).
   Model: `multilingual-e5-small`, int8, 384 numbers, MIT (`models/README.md`). Published Persian scores (MTEB results
   repository): better than `paraphrase-multilingual-MiniLM-L12-v2` in 22 of 24 tests.
@@ -769,7 +769,7 @@
   (`pnpm gen:content`); Home and Contact are in it too. Compared on the real text (34 questions per language, right passage among the
   first 1/3/5): e5 en 26/31/32, fa 17/26/29; MiniLM en 24/27/29, fa 16/23/24 → **e5 stays**. Pieces of ≤ 500 characters beat whole
   sections (first place en 26 instead of 19). `RetrievalQualityTests` keeps watch with these questions.
-  **The next deploy needs two more steps** (new image = new, empty volume): `deploy/README.md §7`, "Once".
+  The database moved to the new image's volume on the server with `v0.3.0` on 2026-12-26 (`deploy/README.md §7`, "Once").
   Posts: P7 adds one `IContentSource` and one `ContentOwnerType`. The full-text half of the hybrid search is not built: P12-T8.
 
 - [ ] **P12-T3 Semantic search page**

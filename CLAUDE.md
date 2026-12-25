@@ -113,7 +113,7 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   `P4-T3` (`.github/workflows/release.yml`: on `v*` tag or manual → calls `ci.yml` via `workflow_call` → matrix
   builds both images for linux/amd64, pushes to GHCR tagged `vX.Y.Z` + `sha-<short>`, never `latest`; verified by
   `v0.1.0` on 2026-10-23; packages are public, the server needs no registry login).
-  `P4-T4` **live since 2026-12-24: `v0.2.0` at `https://mahdiazghandi.ir`** (`deploy/README.md`; `deploy/scripts/deploy.sh vX.Y.Z [--before-public]`: checkout
+  `P4-T4` **live at `https://mahdiazghandi.ir` since 2026-12-24, `v0.3.0` since 2026-12-26** (`deploy/README.md`; `deploy/scripts/deploy.sh vX.Y.Z [--before-public]`: checkout
   tag → images, network and gateway config checked → `--migrate` → `up --wait` → check inside the gateway → HTTPS check →
   prune own images); the server downloads nothing (tag by `git push` over SSH, images by `docker load`). Compose's connection string has `GSS Encryption Mode=Disable` (chiseled image has no libgssapi).
   `P4-T5` (`deploy/scripts/backup.sh`: `pg_dump -Fc` + uploads tar → `/opt/personalsite/backups/<UTC time>.*`, both
@@ -135,7 +135,7 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   the keyboard's card lists project names only, so it ends above the keys: keep résumé `organization` short, e2e checks it).
   `P4-T9` (the server's turn, one deploy at a time with Yalfan: `take_turn`/`on_exit` in `deploy.sh`, `flock` on
   `~/server-turn/lock`, exit 75 = refused; images go up as `personalsite-<tag>.tar.gz` and `deploy.sh` loads them; contract in
-  `deploy/SHARED-SERVER.md`, change it only together with Yalfan; counts once a release with it runs on the server).
+  `deploy/SHARED-SERVER.md`, change it only together with Yalfan; this side has it on the server since `v0.3.0`).
 - **Done in P5:** `P5-T1` (`AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>`, `AppUser` in
   `Infrastructure/Identity` (UUID v7); migration `AddIdentity` with snake_case tables via
   `Persistence/Configurations/IdentityConfigurations.cs`; `Api/Configuration/AdminAuthentication.cs`: password length
@@ -190,7 +190,7 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   `P6-T6` (cache revalidation: `CacheTags` + `IFrontendRevalidator` → `HttpFrontendRevalidator` after every project write →
   `POST /internal/revalidate` in Next (Bearer secret, known tags only, `expire: 0`); cached reads via
   `createCachedServerApi(...tags)`, 1 h expiry as the safety net; tests use `FakeFrontend`, a real server in `WebAppFactory`.
-  **The next deploy needs `REVALIDATE_SECRET` in the server's `.env`**, `deploy/README.md §4`).
+  `REVALIDATE_SECRET` is in the server's `.env` since `v0.3.0`).
   `P6-T7` (public project pages: `GET /api/projects?lang=` + `/api/projects/{lang}/{slug}` (`ProjectService`; every saved
   project is public, no draft status); `/{locale}/projects` + `/{slug}` + Home's "Featured projects" from
   `components/projects/`; no cover → `SystemMap` from the tech stack; `components/content/RichText` = the only place for
@@ -203,7 +203,7 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   trouble = `unknown` = nothing shown; `ProjectHealth__Enabled=false` in `compose.prod.yaml` until P12-T10 opens a way out;
   off in `WebAppFactory` and in the OpenAPI build run).
   `P6-T9` **written, not published** (2026-12-25: the gym's case study in `case-studies/pasargad-plus/`: `fa.md`, `en.md`, two pictures,
-  `README.md` = the form's fields, steps, permission, the source of every statement; it goes into the live panel after the next deploy;
+  `README.md` = the form's fields, steps, permission, the source of every statement; the live panel can take it since `v0.3.0`;
   new in the project form: "Image in the case study" = `ImageUpload` + `insertMarkdownImage` (`src/lib/admin/markdown-image.ts`),
   to reuse in P7-T4).
   `P6-T10` (schema `demo`, migration `AddDemoSandbox`; `Application/Demos`: `DemoSandboxService` resets a shared sandbox in one
@@ -242,15 +242,15 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   while `Ai.*` is off), one text at a time; call it only through `EmbedQuestionAsync`/`EmbedPassagesAsync`
   (`Application/Common/Embeddings`, they set the prefix the model needs); `E5Tokenizer` checked against the original's ids;
   `ORT_DISABLE_TELEMETRY=1` in Dockerfile/launchSettings/CI, because ONNX Runtime reports usage to Microsoft by default;
-  `--embedding-check` measures speed and memory on any machine, **still to be run on the server**).
+  `--embedding-check` measures speed and memory on any machine; on the server a question takes 16 ms).
   `P12-T2` (content index, `architecture.md §5.6`: `ContentChunk` → table `content_embeddings`, pgvector `vector(384)` + HNSW cosine;
   `Application/Search`: `IContentSource` per kind (pages, projects; the blog adds one), `ContentChunker` (≤ 500 characters),
   `ContentIndexJobs` queue → `ContentIndexWorker` (one at a time, checks everything at start, fingerprint = nothing computed twice, only
   while `Ai.SemanticSearch` or `Ai.Chat` is on), `IContentVectorSearch` for P12-T8; pages' text = `Content/site-text.{fa,en}.json`,
   written by the front-end: **`pnpm gen:content` after changing MDX, page messages or the résumé** (its test fails otherwise);
   `GET /api/admin/content-index` + `POST …/rebuild`, `ContentIndexCard` on the dashboard; `RetrievalQualityTests` = 35 real questions per
-  language on the real model; DB image `pgvector/pgvector:1.0.0-pg17-trixie` with a **new volume `pgdata-trixie`**: the next deploy
-  starts empty and needs `backup.sh` before and `restore.sh` after, `deploy/README.md §7`; dev: README).
+  language on the real model; DB image `pgvector/pgvector:1.0.0-pg17-trixie` with a **new volume `pgdata-trixie`**: moved on
+  the server on 2026-12-26 (`deploy/README.md §7`); dev: README).
   `P12-T8` (public assistant API, `architecture.md §5.7`: `POST /api/assistant/messages` streams Server-Sent Events `passages` → `text`… →
   `done`|`failed`; `Application/Assistant/AssistantService`: flag → question ≤ 300 → embed → 8 passages → reserve tokens in
   `assistant_usage` → `IChatClient` → settle; the model writes `NO_ANSWER` when the passages don't say; no hybrid search
@@ -265,21 +265,18 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
 - **Done in P13 (pulled forward):** `P13-T3` (`.github/dependabot.yml` weekly grouped updates for NuGet/npm/Actions/
   Docker, majors + held-back TS/ESLint ignored; CI fails on vulnerable NuGet packages (transitive too) and on
   high/critical `pnpm audit --prod`).
-- **GitHub:** `main` pushed on 2026-10-23 (fast-forward to the stacked branches); CI green there for the first time.
-  Last push 2026-12-24 (`d51da0d`). **Not pushed yet:** everything since (P6-T5…T12, P7-T2, P7-T3, P3-T15, P3-T17, P4-T9, P12-T1,
-  P12-T2, P12-T8, P12-T9). Everything up to P12-T8 is together at `4636fe3` (`feat/P6-T12-gym-demo`, `feat/P6-T7-public-projects`);
-  P12-T9 is on `feat/P12-T9-assistant-ui`, then `feat/P6-T9-gym-case-study`, then P7-T2 on
-  `feat/P7-T2-post-domain`, then P7-T3 on `feat/P7-T3-post-admin-service` (main folder). The next task branches off from the newest (or from `main`
-  once it is pushed).
-- **No deploy for now** (Shahram, 2026-12-25): nothing goes to the server until a good part of the site is finished.
+- **GitHub:** everything up to P7-T3 is on `main` since 2026-12-26 (fast-forward, CI green), released as `v0.3.0` (`405f898`). The next task
+  branches off from `main`.
+- **Deploys only when Shahram asks for one.** `v0.3.0` went out on 2026-12-26 at his request; don't propose one per task. SSH to the server
+  works only after he unlocks the key (`~/.ssh/yalfan-agent.sock`, 4 hours).
 - **Server rules:** the server is Yalfan's and live with real data — nothing named `yalfan` is touched, no global Docker
   clean-up, every server command explained and approved first. **Before anything goes to the server** (deploy, images,
   `.env`, crontab, restart, clean-up) **ask Yalfan and wait for the answer**: an open Yalfan session (`ListAgents` +
   `SendMessage`); if none is open or answers, the read-only checks in `deploy/SHARED-SERVER.md` ("ask Yalfan") + ask
   Shahram. It never replaces Shahram's own yes. Another Claude session may work in this checkout too: look before
   switching branches, and if one is working on this repo, use your own `git worktree` (e2e ports 3100/3101 are shared).
-- **Next task:** Shahram: decide when search engines may list the site (`SITE_NOINDEX=false`), copy backups to the PC, restore
-  drill on the server (`deploy/SHARED-SERVER.md §3`, steps 7–9); read and correct `case-studies/pasargad-plus/`; after the next deploy, enter the gym (from that folder), Yalfan and
+- **Next task:** Shahram: decide when search engines may list the site (`SITE_NOINDEX=false`), copy backups to the PC
+  (`deploy/SHARED-SERVER.md §3`, steps 8–9); read and correct `case-studies/pasargad-plus/`; enter the gym (from that folder), Yalfan and
   the cinema (demo "Cinema") in the admin panel (fa + en). Claude: the public assistant, `P12-T10` (first part: choosing the
   model on Shahram's PC, needs his AvalAI key, which he doesn't have yet), `T11` (ADR-030); without the key: the blog, `P7-T4`. Two branches that both add a migration: the one merged second removes and regenerates its own. Shahram may still
   retune the keyboard by ear/eye (P3-T12 hues in `globals.css`, P3-T13 switch values in `keyboard-sound.ts`).

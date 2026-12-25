@@ -4,7 +4,7 @@
 the gym's (ADR-029 replaces ADR-028). This repository's side is ready and was tested locally end to end with a
 stand-in for Yalfan's proxy. Yalfan's release with the shared network runs on the server since 2026-12-24 (Docker 29.1.3:
 `internal`, `isolated`, `10.201.89.0/24`, no address of the server on it). This site runs there and
-is public since 2026-12-24 (`v0.2.0`), hidden from search engines until step 9 of §3.
+is public since 2026-12-24 (`v0.3.0` since 2026-12-26), hidden from search engines until step 9 of §3.
 
 Yalfan is live there with real data. **Ground rules:** nothing named `yalfan` is touched from here, and nothing named
 `personalsite` from there; no global Docker clean-up (`docker system prune`, `docker image prune`); no second account
@@ -43,8 +43,8 @@ Built on 2026-12-25 in both repositories (Yalfan's ADR 0086, `deploy/server-turn
 - **`~/server-turn/log`** gets a line at the start and at the end of every deploy of both projects.
 - **"cut off"** in the log: that deploy never reached its end (killed, reboot, ssh connection lost). Look at what it left
   before going on.
-- **It counts only once a release with it runs on the server.** `v0.2.0` has none, so the first deploy after it, and any
-  deploy after a rollback to it, runs without a turn.
+- **It counts only once a release with it runs on the server.** This side has it since `v0.3.0` (2026-12-26); a deploy after a
+  rollback to `v0.2.0` runs without a turn. `~/server-turn` appears with the first deploy that takes one.
 
 Who has it, from the PC, before a long upload:
 
@@ -107,8 +107,8 @@ Two mistakes this shape prevents, both seen in tests:
 | 4 | ~~Tag, images, first deploy with `--before-public` (`deploy/README.md §5`)~~ done 2026-12-24 with `v0.2.0` | Shahram, one command each |
 | 5 | ~~DNS: `A` records of the four names → the server~~ done 2026-12-24, answers at Google and Cloudflare | Shahram |
 | 6 | ~~`PERSONAL_HOSTS` in Yalfan's `.env`~~ done 2026-12-24, four certificates | Yalfan's repository |
-| 7 | `deploy.sh` again without `--before-public`: the HTTPS check must pass | Shahram |
-| 8 | ~~Delete the `Admin__*` lines, nightly backup~~ done 2026-12-24; open: restore drill, copies on the PC (`deploy/README.md §4, §7`) | Shahram |
+| 7 | ~~`deploy.sh` without `--before-public`: the HTTPS check must pass~~ done 2026-12-26 with `v0.3.0` | Claude, at Shahram's request |
+| 8 | ~~Delete the `Admin__*` lines, nightly backup~~ done 2026-12-24, ~~restore on the server~~ 2026-12-26; open: copies on the PC (`deploy/README.md §4, §7`) | Shahram |
 | 9 | `SITE_NOINDEX=false` when the site should appear in search engines | Shahram |
 
 ## 4. Isolation: if this site is ever compromised (P4-T7)

@@ -85,7 +85,7 @@ docker compose -f compose.yaml -f compose.prod.yaml up -d api
    `deploy.sh` loads the file and deletes it. If the upload broke off, `deploy.sh` says so; send the file again.
 
    **`v0.2.0`'s `deploy.sh` knows neither the file nor the turn**, and the script that starts is the one on the server.
-   So for the one deploy that replaces `v0.2.0` (and after a rollback to it), load the images by hand and agree on the
+   So after a rollback to `v0.2.0`, load the images by hand and agree on the
    time with Yalfan's session:
 
    ```bash
@@ -187,13 +187,13 @@ volume, applies the migrations the backup doesn't have yet, and starts the stack
 | 2026-10-23 | local (Docker Desktop, prod compose with `localhost`) | seeded a table (incl. Persian text) + an uploaded file → `backup.sh` → every volume deleted → fresh deploy → `restore.sh --yes` | rows, EF migration history and the file back; `/health` and `/fa` 200 |
 | 2026-12-24 | local, the stack behind the gateway | uploaded an image → `backup.sh` → deleted its record → `restore.sh --yes` | record back; the image served over HTTPS |
 | 2026-12-25 | local, isolated project | `v0.2.0` with a Persian project + a file → `backup.sh` → deploy of the release with pgvector (by `v0.2.0`'s own `deploy.sh`) → `restore.sh --yes` → rollback to `v0.2.0` | project, admin and file back, newer migration applied, index filled by itself; the rollback found the old volume with its data |
-| | server, after the first deploy | the same with real data | |
+| 2026-12-26 | server, `v0.2.0` → `v0.3.0` | the move to the pgvector image (below) with the real database: `backup.sh` → deploy into the new, empty volume → `restore.sh --yes` | the admin account back (no projects or files existed yet), newer migrations applied; rehearsed on the PC right before with a project and a file |
 
 ### Once: the database moves to the pgvector image (P12-T2)
 
 The first release with P12-T2 brings another PostgreSQL image (Debian instead of Alpine) and with it a new, **empty** volume,
-`personalsite_pgdata-trixie`: the two sort text differently, and one can't use the other's indexes. So this one deploy has
-two more steps. It applies to whichever release comes after `v0.2.0`, not only to the one that switches the assistant on.
+`personalsite_pgdata-trixie`: the two sort text differently, and one can't use the other's indexes. So this one deploy had
+two more steps. **Done on 2026-12-26 with `v0.3.0`**; kept for a rollback and as the pattern for the next such move.
 
 1. Send the new image too: add `pgvector/pgvector:1.0.0-pg17-trixie` to `IMAGES` (§5, step 2; about 170 MB compressed).
 2. Right before the deploy: `deploy/scripts/backup.sh`, and note the time it prints. Change nothing in the admin panel from
