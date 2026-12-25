@@ -92,10 +92,11 @@ export function CinemaDemo() {
 function NoticeAlert({ notice }: { notice: Notice }) {
   const locale = useLocale();
   const t = useTranslations("demos.cinema");
+  const failures = useTranslations("demos.failures");
 
   switch (notice.kind) {
     case "failure":
-      return <Alert variant="danger">{t(`failures.${notice.failure}`)}</Alert>;
+      return <Alert variant="danger">{failures(notice.failure)}</Alert>;
     case "full":
       return <Alert>{t("notices.full")}</Alert>;
     case "reset":

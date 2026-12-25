@@ -194,7 +194,7 @@ test("a translation starts from the facts of the original", async ({ page }) => 
   await openAsAdmin(page, "/admin/projects");
   await expect(
     english(page).getByRole("link", { name: "Persian version", exact: true }),
-  ).toHaveCount(1);
+  ).toHaveCount(2);
   await english(page).getByRole("link", { name: "Write the Persian version" }).first().click();
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -215,7 +215,7 @@ test("a translation starts from the facts of the original", async ({ page }) => 
   await page.goto("/admin/projects");
   await expect(
     english(page).getByRole("link", { name: "Persian version", exact: true }),
-  ).toHaveCount(2);
+  ).toHaveCount(3);
 });
 
 test("a project that doesn't exist shows the panel's own not-found page", async ({ page }) => {

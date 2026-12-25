@@ -38,4 +38,10 @@ public interface IDemoDbContext
     /// ends. A place that doesn't exist is missing from the answer.
     /// </summary>
     Task<IReadOnlyList<CinemaSeat>> LockCinemaSeatsAsync(IReadOnlyList<SeatPlace> places, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Adds the visit unless the member is inside already or the locker is taken, also by a transaction that is not
+    /// finished yet: that one is waited for. <see langword="false"/> means that nothing was added.
+    /// </summary>
+    Task<bool> TryAddCheckInAsync(GymCheckIn checkIn, CancellationToken cancellationToken);
 }

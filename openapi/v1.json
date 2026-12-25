@@ -681,6 +681,244 @@
         }
       }
     },
+    "/api/demos/gym": {
+      "get": {
+        "tags": [
+          "Demos"
+        ],
+        "summary": "The gym now: members, lockers, and the latest arrivals and departures.",
+        "operationId": "GetGym",
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/demos/gym/stream": {
+      "get": {
+        "tags": [
+          "Demos"
+        ],
+        "summary": "The gym now and after every change, as server-sent events; 204 when too many are watching: ask GET instead.",
+        "operationId": "WatchGym",
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymDto"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/demos/gym/checkins": {
+      "post": {
+        "tags": [
+          "Demos"
+        ],
+        "summary": "Lets a member in and gives them a locker; 409 when the locker is taken or the member is inside.",
+        "operationId": "CheckInGymMember",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GymCheckInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/demos/gym/checkins/{visitId}/checkout": {
+      "post": {
+        "tags": [
+          "Demos"
+        ],
+        "summary": "Ends a visit and frees its locker. Ending it twice is fine.",
+        "operationId": "CheckOutGymMember",
+        "parameters": [
+          {
+            "name": "visitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -1962,6 +2200,163 @@
           }
         },
         "description": "Puts a project on the home page or takes it off, without sending the whole project."
+      },
+      "GymCheckInRequest": {
+        "required": [
+          "memberNumber",
+          "lockerNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "memberNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lockerNumber": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "GymDto": {
+        "required": [
+          "takenAt",
+          "members",
+          "lockers",
+          "movements"
+        ],
+        "type": "object",
+        "properties": {
+          "takenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GymMemberDto"
+            }
+          },
+          "lockers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GymLockerDto"
+            }
+          },
+          "movements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GymMovementDto"
+            }
+          }
+        },
+        "description": "The whole gym demo at one moment, the same for every visitor: everybody works at the same front desk.\n`Movements` are the latest arrivals and departures, oldest first. Of two pictures the one with the later\n`TakenAt` is the one to show."
+      },
+      "GymLockerDto": {
+        "required": [
+          "number",
+          "visit"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "visit": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GymVisitDto"
+              }
+            ]
+          }
+        },
+        "description": "`Visit` says who has the key; `null` when the locker is free."
+      },
+      "GymMemberDto": {
+        "required": [
+          "number",
+          "nameFa",
+          "nameEn"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nameFa": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          }
+        },
+        "description": "An invented member; the demo is one sandbox for both languages, so the name comes in both."
+      },
+      "GymMovementDto": {
+        "required": [
+          "visitId",
+          "kind",
+          "memberNumber",
+          "lockerNumber",
+          "at",
+          "inside"
+        ],
+        "type": "object",
+        "properties": {
+          "visitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/GymMovementKind"
+          },
+          "memberNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lockerNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "inside": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "`Inside` is how many members were in the gym right after it."
+      },
+      "GymMovementKind": {
+        "enum": [
+          "in",
+          "out"
+        ]
+      },
+      "GymVisitDto": {
+        "required": [
+          "id",
+          "memberNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "memberNumber": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "`Id` names this one visit: the member's next one, or the locker's next guest, has another."
       },
       "HttpValidationProblemDetails": {
         "type": "object",

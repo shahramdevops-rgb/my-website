@@ -4,7 +4,6 @@ import { Badge } from "@/components/ui/Badge";
 import { BentoCard } from "@/components/ui/BentoCard";
 import { buttonClassName } from "@/components/ui/button-styles";
 import { ButtonLink } from "@/components/ui/ButtonLink";
-import { isLiveDemo } from "@/lib/demos/live-demos";
 import { Link } from "@/lib/i18n/navigation";
 import type { Project } from "@/lib/projects/get-projects";
 import { cn } from "@/lib/ui/cn";
@@ -73,7 +72,7 @@ export function ProjectCard({
         </Heading>
         <div className="flex flex-wrap gap-2">
           <Badge status={status} />
-          {isLiveDemo(demoKey) && <DemoLabel />}
+          {demoKey && <DemoLabel />}
         </div>
       </div>
 

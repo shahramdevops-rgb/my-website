@@ -11,7 +11,8 @@ namespace PersonalSite.Application.Demos;
 /// </summary>
 internal static class DemoSeeder
 {
-    public const int GymLockerCount = 30;
+    /// <summary>Fewer than there are members, so the gym can really be full.</summary>
+    public const int GymLockerCount = 15;
 
     // The hall from above, the screen at the top: '#' is sold, '.' is free. Pairs and groups in the middle rows, like a
     // real evening, with enough room left to pick seats side by side.
@@ -52,16 +53,22 @@ internal static class DemoSeeder
         ("نیما ی.", "Nima Y."),
     ];
 
-    // Who is inside at the start: member, locker, minutes since they came.
-    private static readonly (int Member, int Locker, int MinutesAgo)[] _checkIns =
+    // The visits so far: member, locker, minutes since they came and since they left (null: still inside).
+    private static readonly (int Member, int Locker, int CameAgo, int? LeftAgo)[] _visits =
     [
-        (2, 4, 95),
-        (5, 11, 80),
-        (7, 12, 78),
-        (9, 23, 52),
-        (12, 7, 41),
-        (16, 18, 24),
-        (19, 29, 6),
+        (3, 1, 150, 83),
+        (11, 8, 146, 58),
+        (14, 3, 139, 70),
+        (20, 9, 127, 35),
+        (6, 14, 118, 31),
+        (2, 4, 95, null),
+        (5, 11, 80, null),
+        (7, 12, 78, null),
+        (17, 2, 66, 12),
+        (9, 6, 52, null),
+        (12, 7, 41, null),
+        (16, 13, 24, null),
+        (19, 10, 6, null),
     ];
 
     /// <summary>Empties one demo's tables and fills them again. The caller owns the transaction around it.</summary>
@@ -81,8 +88,8 @@ internal static class DemoSeeder
                 await db.GymLockers.ExecuteDeleteAsync(ct);
                 db.GymMembers.AddRange(_members.Select((name, index) => new GymMember(index + 1, name.Fa, name.En)));
                 db.GymLockers.AddRange(Enumerable.Range(1, GymLockerCount).Select(number => new GymLocker(number)));
-                db.GymCheckIns.AddRange(_checkIns.Select(checkIn =>
-                    new GymCheckIn(checkIn.Member, checkIn.Locker, now.AddMinutes(-checkIn.MinutesAgo))));
+                db.GymCheckIns.AddRange(_visits.Select(visit => new GymCheckIn(
+                    visit.Member, visit.Locker, now.AddMinutes(-visit.CameAgo), visit.LeftAgo is { } left ? now.AddMinutes(-left) : null)));
                 break;
 
             default:

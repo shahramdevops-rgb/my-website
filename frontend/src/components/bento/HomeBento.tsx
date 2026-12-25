@@ -2,12 +2,11 @@ import { useTranslations } from "next-intl";
 import { FeaturedProjects } from "@/components/projects/FeaturedProjects";
 import { BentoGrid } from "@/components/ui/BentoGrid";
 import { ButtonLink } from "@/components/ui/ButtonLink";
-import { isLiveDemo } from "@/lib/demos/live-demos";
 import { buildKeycaps } from "@/lib/keyboard/keycaps";
 import type { Project } from "@/lib/projects/get-projects";
 import type { Resume } from "@/lib/resume/get-resume";
 import { AiCard } from "./AiCard";
-import { DemoCard } from "./DemoCard";
+import { DemoCard, demosOf } from "./DemoCard";
 import { HeroCard } from "./HeroCard";
 import { PathCard } from "./PathCard";
 import { StackCard } from "./StackCard";
@@ -23,7 +22,7 @@ import { UpcomingCard } from "./UpcomingCard";
  *   [ demo            ][ posts             ]
  *
  * Until a project is featured in the admin panel, one "In progress" card stands in for them, in a row with demo and
- * posts. The demo card leads to the first project with a live demo (P6-T11), and is "In progress" without one.
+ * posts. The demo card leads to every live demo (P6-T11, P6-T12), and is "In progress" until a project has one.
  *
  * At md (2 columns) every 2-wide card fills the row and demo + posts share one; on phones it is one column in this
  * same order, which is also the reading and Tab order.
@@ -39,11 +38,11 @@ export function HomeBento({
 }) {
   const t = useTranslations("home");
   const featured = projects.filter((project) => project.isFeatured);
-  const withDemo = projects.find((project) => isLiveDemo(project.demoKey));
+  const demos = demosOf(projects);
   const lastRow = (columns: 1 | 2) => (
     <>
-      {withDemo ? (
-        <DemoCard project={withDemo} columns={columns} />
+      {demos.length > 0 ? (
+        <DemoCard demos={demos} columns={columns} />
       ) : (
         <UpcomingCard
           id="home-demo"

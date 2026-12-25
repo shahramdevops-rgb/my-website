@@ -1,14 +1,6 @@
-// The code that decides the race, as the demo shows it (P6-T11). Copies of the real thing: code-excerpt.test.ts fails
-// when a line here is no longer in the file named with it. (P11's X-Ray mode will extract such parts at build time.)
+import { type CodeExcerpt, excerpt } from "../code-excerpt";
 
-const repository = "https://github.com/shahramdevops-rgb/my-website/blob/main";
-
-export type CodeExcerpt = { language: "C#" | "SQL"; file: string; url: string; code: string };
-
-function excerpt(language: CodeExcerpt["language"], file: string, code: string): CodeExcerpt {
-  return { language, file, url: `${repository}/${file}`, code };
-}
-
+/** The code that decides the race (P6-T11). */
 export const codeExcerpts: readonly CodeExcerpt[] = [
   excerpt(
     "C#",

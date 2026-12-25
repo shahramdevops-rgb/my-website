@@ -1085,6 +1085,48 @@ two requests meet. We did that with each of the three locks.
 **Try it:** in two `psql` windows run `BEGIN;` and the `SELECT … FOR UPDATE` above. The second one hangs. `COMMIT` in the first,
 and it answers at once.
 
+### 7.30 News from the server without asking: polling, SSE, WebSocket (P6-T12)
+HTTP is question and answer: the server can't call a browser. Three ways to hear about a change anyway:
+
+| | How | Good for | Price |
+|---|---|---|---|
+| **Polling** | ask again every few seconds | the simplest; works everywhere | late news, many empty answers |
+| **SSE** | ask once, the answer never ends | news in one direction: dashboards, status, a chat answer | one open connection per page |
+| **WebSocket** | leave HTTP, both sides talk | games, editing together | its own protocol: auth, proxies, reconnecting are your job |
+
+We chose **SSE**: the news goes one way, and a check-in is an ordinary `POST`. In .NET it is an `IAsyncEnumerable`, in the browser
+an object that even reconnects by itself:
+```csharp
+return TypedResults.ServerSentEvents(gym.WatchAsync(stopping, ct));   // every yield return is one event
+```
+```ts
+new EventSource("/api/demos/gym/stream").onmessage = (event) => show(JSON.parse(event.data));
+```
+**Send "something changed", not the change.** Our feed only wakes the watchers up; each reads the gym from the database itself.
+With the changes themselves you must think about lost ones, doubled ones and their order. With a signal, the worst case is one
+read too many.
+
+**The gap between reading and waiting.** Read, then start to wait: a change in between is missed, and the page stays wrong until the
+next one. So take the ticket for the next change first, then read, then wait on the ticket:
+```csharp
+var change = feed.NextChange;        // first
+yield return await GetAsync(ct);     // then read
+await change.WaitAsync(Heartbeat, clock, ended.Token);
+```
+**What an endless answer breaks,** because everything around it expects answers to end:
+- *Silence looks like death.* Proxies close quiet connections → send something every 25 s (the heartbeat).
+- *Compression collects.* gzip waits for a full block, so events get stuck on the way → `Cache-Control: no-transform`.
+- *Shutdown waits for running requests* → end the stream at `ApplicationStopping`, or every deploy hangs.
+- *A closed tab must be noticed*, or it holds its place for ever → pass on the request's `CancellationToken`.
+- *A limit is needed.* Every watcher costs a read per change → 50 at most, the others poll.
+
+**When there is no row to lock.** The cinema locks the seat's row (7.29). A free locker has none: "free" means that no visit exists. A
+**partial unique index** guards what must not exist twice, and `ON CONFLICT DO NOTHING` turns "somebody was faster" into "0 rows":
+```sql
+CREATE UNIQUE INDEX ON demo.gym_checkins (locker_number) WHERE checked_out_at IS NULL;  -- finished visits don't count
+```
+**Try it:** `curl -N http://localhost:5080/api/demos/gym/stream`, then use the demo in a browser and watch the lines arrive.
+
 ---
 
 ## Part 8 — AI

@@ -11,7 +11,6 @@ import { ProjectFacts } from "@/components/projects/ProjectFacts";
 import { SystemMap } from "@/components/projects/SystemMap";
 import { BackLink } from "@/components/ui/BackLink";
 import { Badge } from "@/components/ui/Badge";
-import { isLiveDemo } from "@/lib/demos/live-demos";
 import { type Locale, locales } from "@/lib/i18n/config";
 import { otherLocale } from "@/lib/i18n/locale-cookie";
 import { getPathname } from "@/lib/i18n/navigation";
@@ -90,7 +89,7 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/proje
         <ProjectFacts project={project} />
         <div className="flex min-w-0 flex-col gap-10">
           <SystemMap tech={project.techStack} title={project.title} />
-          {isLiveDemo(project.demoKey) && <DemoSection demo={project.demoKey} />}
+          {project.demoKey && <DemoSection demo={project.demoKey} />}
           {project.bodyHtml && <RichText html={project.bodyHtml} />}
         </div>
       </div>

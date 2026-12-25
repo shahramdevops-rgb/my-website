@@ -10,7 +10,7 @@ namespace PersonalSite.Application.Demos;
 /// Puts the live demos back to their starting state (P6-T10): when a visitor asks for it, and once a night. Both are
 /// the same question with another limit: "was the last reset before …?"
 /// </summary>
-public sealed class DemoSandboxService(IDemoDbContext db, IOptions<DemoOptions> options, TimeProvider clock)
+public sealed class DemoSandboxService(IDemoDbContext db, GymFeed gymFeed, IOptions<DemoOptions> options, TimeProvider clock)
 {
     /// <summary>A visitor's reset; refused while the last one, whoever asked for it, is younger than the cooldown.</summary>
     public async Task<Result<DemoResetDto>> ResetAsync(DemoKey key, CancellationToken ct)
@@ -71,6 +71,12 @@ public sealed class DemoSandboxService(IDemoDbContext db, IOptions<DemoOptions> 
         // A failure in here rolls the claim back as well: a half-filled demo never counts as reset.
         await DemoSeeder.RefillAsync(db, key, now, ct);
         await transaction.CommitAsync(ct);
+
+        if (key == DemoKey.Gym)
+        {
+            gymFeed.Publish();
+        }
+
         return true;
     }
 }

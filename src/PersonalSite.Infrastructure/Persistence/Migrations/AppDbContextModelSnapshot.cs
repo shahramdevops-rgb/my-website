@@ -257,6 +257,10 @@ namespace PersonalSite.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("checked_in_at");
 
+                    b.Property<DateTimeOffset?>("CheckedOutAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("checked_out_at");
+
                     b.Property<int>("LockerNumber")
                         .HasColumnType("integer")
                         .HasColumnName("locker_number");
@@ -268,13 +272,21 @@ namespace PersonalSite.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_gym_checkins");
 
+                    b.HasIndex("CheckedInAt")
+                        .HasDatabaseName("ix_gym_checkins_checked_in_at");
+
+                    b.HasIndex("CheckedOutAt")
+                        .HasDatabaseName("ix_gym_checkins_checked_out_at");
+
                     b.HasIndex("LockerNumber")
                         .IsUnique()
-                        .HasDatabaseName("ix_gym_checkins_locker_number");
+                        .HasDatabaseName("ix_gym_checkins_locker_number")
+                        .HasFilter("checked_out_at IS NULL");
 
                     b.HasIndex("MemberNumber")
                         .IsUnique()
-                        .HasDatabaseName("ix_gym_checkins_member_number");
+                        .HasDatabaseName("ix_gym_checkins_member_number")
+                        .HasFilter("checked_out_at IS NULL");
 
                     b.ToTable("gym_checkins", "demo");
                 });
@@ -743,15 +755,15 @@ namespace PersonalSite.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("PersonalSite.Domain.Demos.GymCheckIn", b =>
                 {
                     b.HasOne("PersonalSite.Domain.Demos.GymLocker", null)
-                        .WithOne()
-                        .HasForeignKey("PersonalSite.Domain.Demos.GymCheckIn", "LockerNumber")
+                        .WithMany()
+                        .HasForeignKey("LockerNumber")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_gym_checkins_gym_lockers_locker_number");
 
                     b.HasOne("PersonalSite.Domain.Demos.GymMember", null)
-                        .WithOne()
-                        .HasForeignKey("PersonalSite.Domain.Demos.GymCheckIn", "MemberNumber")
+                        .WithMany()
+                        .HasForeignKey("MemberNumber")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_gym_checkins_gym_members_member_number");

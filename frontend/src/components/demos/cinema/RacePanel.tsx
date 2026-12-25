@@ -2,6 +2,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { formatNumber } from "@/lib/format/number";
 import { cn } from "@/lib/ui/cn";
+import { CodeExcerpts } from "../CodeExcerpts";
 import { codeExcerpts } from "./code-excerpt";
 import type { RaceAnswer, RaceResult } from "./useCinemaHall";
 
@@ -48,34 +49,7 @@ export function RacePanel({ result, running, disabled, onStart }: RacePanelProps
         )}
       </div>
 
-      <details className="mt-5">
-        <summary className="w-fit cursor-pointer text-sm font-medium text-accent">
-          {t("code")}
-        </summary>
-        <div className="mt-3 flex flex-col gap-5">
-          {codeExcerpts.map(({ language, file, url, code }) => (
-            <figure key={file} className="min-w-0">
-              {/* Focusable, so the keyboard can scroll a long line into view. */}
-              <pre
-                tabIndex={0}
-                aria-label={t("excerpt", { language })}
-                className="overflow-x-auto rounded-xl border border-border bg-surface p-4 text-xs"
-              >
-                <code>{code}</code>
-              </pre>
-              <figcaption className="mt-1 text-xs text-muted">
-                <a
-                  href={url}
-                  rel="noopener"
-                  className="text-accent underline-offset-4 hover:underline"
-                >
-                  {t("source")} <code className="break-all">{file.split("/").at(-1)}</code>
-                </a>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      </details>
+      <CodeExcerpts excerpts={codeExcerpts} />
     </section>
   );
 }

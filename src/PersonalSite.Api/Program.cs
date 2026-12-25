@@ -103,7 +103,7 @@ try
     // Empty 4xx/5xx responses (e.g. an unknown route's 404) get a ProblemDetails body too.
     app.UseStatusCodePages();
     app.UseMiddleware<SecurityHeadersMiddleware>();
-    app.UseSerilogRequestLogging();
+    app.UseSerilogRequestLogging(options => options.GetLevel = RequestLogLevel.For);
 
     // Unsafe requests started by another site are refused before any endpoint, cookie or database work (P5-T3).
     app.UseMiddleware<CrossOriginProtectionMiddleware>();

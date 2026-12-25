@@ -84,6 +84,7 @@ public static class DependencyInjection
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ProjectHealthState>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<DemoKey>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<CinemaSeatState>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<GymMovementKind>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
         });
 
         services.AddRouting(options => options.LowercaseUrls = true);

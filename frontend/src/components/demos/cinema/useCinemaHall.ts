@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { browserApi } from "@/lib/api/browser";
+import { askDemo, type DemoFailure } from "@/lib/demos/ask";
 import {
-  askCinema,
-  type CinemaFailure,
   type CinemaHall,
   type CinemaSeat,
   isSameSeat,
@@ -16,7 +15,7 @@ import {
 const refreshMs = 5_000;
 
 export type Notice =
-  | { kind: "failure"; failure: CinemaFailure }
+  | { kind: "failure"; failure: DemoFailure }
   | { kind: "bought"; count: number; total: number }
   | { kind: "reset" }
   | { kind: "full" };
@@ -31,7 +30,7 @@ type Pending = { place: SeatPlace; state: SeatState };
 
 /** `stranger`: without this browser's cookie, so the API sees a visitor it has never met. */
 async function buy(seats: readonly SeatPlace[], stranger = false) {
-  return askCinema(() =>
+  return askDemo(() =>
     browserApi.POST("/api/demos/cinema/purchases", {
       body: { seats: seats.map(({ row, number }) => ({ row, number })) },
       ...(stranger ? { credentials: "omit" } : {}),
@@ -68,7 +67,7 @@ export function useCinemaHall() {
   }, []);
 
   const read = useCallback(async () => {
-    const answer = await askCinema(() => browserApi.GET("/api/demos/cinema"));
+    const answer = await askDemo(() => browserApi.GET("/api/demos/cinema"));
     if (answer.ok) setAnswered(answer.data);
     setUnreachable(!answer.ok);
   }, []);
@@ -98,7 +97,7 @@ export function useCinemaHall() {
     setRefused(null);
 
     void enqueue(async () => {
-      const answer = await askCinema(() =>
+      const answer = await askDemo(() =>
         hold
           ? browserApi.PUT("/api/demos/cinema/seats/{row}/{number}/hold", path)
           : browserApi.DELETE("/api/demos/cinema/seats/{row}/{number}/hold", path),
@@ -163,7 +162,7 @@ export function useCinemaHall() {
 
   function reset() {
     run("resetting", async () => {
-      const answer = await askCinema(() =>
+      const answer = await askDemo(() =>
         browserApi.POST("/api/demos/{key}/reset", { params: { path: { key: "cinema" } } }),
       );
       if (answer.ok) setRace(null);

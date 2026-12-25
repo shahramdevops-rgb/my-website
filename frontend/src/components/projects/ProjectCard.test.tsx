@@ -61,9 +61,9 @@ describe("ProjectCard", () => {
 
   it.each([
     ["cinema", 1],
-    ["gym", 0],
+    ["gym", 1],
     [null, 0],
-  ] as const)("announces a live demo only when it exists (%s)", (demoKey, labels) => {
+  ] as const)("announces a live demo only when it has one (%s)", (demoKey, labels) => {
     const card = renderCard({ demoKey });
 
     expect(within(card).queryAllByText("Live demo — sandbox data")).toHaveLength(labels);

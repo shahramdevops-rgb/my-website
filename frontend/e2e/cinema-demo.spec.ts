@@ -9,11 +9,14 @@ test.beforeEach(async ({ page, request }) => {
 });
 
 const seat = (page: Page, row: number, number: number) =>
-  page.locator(`[data-seat="${row}-${number}"]`);
+  page.locator(`[data-cell="${row}-${number}"]`);
 
 test("Home and the projects list lead to the demo", async ({ page }) => {
   await page.goto("/en");
-  await page.getByRole("region", { name: "Live demo" }).getByRole("link").click();
+  await page
+    .getByRole("region", { name: "Live demo" })
+    .getByRole("link", { name: "Pick a seat" })
+    .click();
 
   await expect(page).toHaveURL("/en/projects/e2e-project-2#demo");
   await expect(

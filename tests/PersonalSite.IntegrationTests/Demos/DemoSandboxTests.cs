@@ -26,7 +26,7 @@ public sealed class DemoSandboxTests(WebAppFactory factory)
 {
     private const int _seatCount = 96;
     private const int _memberCount = 20;
-    private const int _lockerCount = 30;
+    private const int _lockerCount = 15;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -213,7 +213,8 @@ public sealed class DemoSandboxTests(WebAppFactory factory)
     {
         await SetLastResetAsync(DemoKey.Gym, null);
         await ResetAsync("gym");
-        var taken = await QueryAsync(db => db.GymCheckIns.Select(checkIn => checkIn.LockerNumber).FirstAsync(Ct));
+        var taken = await QueryAsync(db => db.GymCheckIns
+            .Where(checkIn => checkIn.CheckedOutAt == null).Select(checkIn => checkIn.LockerNumber).FirstAsync(Ct));
 
         await Should.ThrowAsync<DbUpdateException>(() => QueryAsync(async db =>
         {
@@ -279,7 +280,8 @@ public sealed class DemoSandboxTests(WebAppFactory factory)
         return await query(scope.ServiceProvider.GetRequiredService<AppDbContext>());
     }
 
-    private static DemoSandboxService Service(AppDbContext db, TimeProvider clock) => new(db, Options.Create(new DemoOptions()), clock);
+    private static DemoSandboxService Service(AppDbContext db, TimeProvider clock) =>
+        new(db, new GymFeed(), Options.Create(new DemoOptions()), clock);
 
     private static DateTimeOffset Time(string value) =>
         DateTimeOffset.Parse(value, System.Globalization.CultureInfo.InvariantCulture);

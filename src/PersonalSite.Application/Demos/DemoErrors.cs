@@ -22,4 +22,12 @@ public static class DemoErrors
 
     public static readonly Error InvalidSeats = new(
         "demo.invalid_seats", $"Name 1 to {CinemaService.MaxSeats} different seats.", ErrorKind.Validation);
+
+    /// <summary>Somebody else gave the locker away first.</summary>
+    public static readonly Error LockerTaken = new("demo.locker_taken", "The locker is already taken.", ErrorKind.Conflict);
+
+    public static readonly Error MemberInside = new("demo.member_inside", "The member is already in the gym.", ErrorKind.Conflict);
+
+    public static readonly Error UnknownMemberOrLocker = new(
+        "demo.unknown_member_or_locker", "The gym has no such member or locker.", ErrorKind.NotFound);
 }

@@ -38,6 +38,8 @@ public static class DependencyInjection
         services.AddScoped<ProjectHealthService>();
         services.AddScoped<DemoSandboxService>();
         services.AddScoped<CinemaService>();
+        services.AddSingleton<GymFeed>();
+        services.AddScoped<GymService>();
 
         // The Api fills ResumeContent from its content files; this validator runs on it at startup (ValidateOnStart).
         services.AddSingleton<IValidateOptions<ResumeContent>, ResumeContentValidator>();

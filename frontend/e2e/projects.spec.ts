@@ -1,8 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 import { forwardApiToMock, mockApi, openAsAdmin } from "./admin-session";
 
-// The public project pages (P6-T7), with the projects of e2e/mock-api.ts: three in English, one in Persian that is the
-// translation of the second.
+// The public project pages (P6-T7), with the projects of e2e/mock-api.ts: three in English, two in Persian that are
+// translations of the second and the third.
 test.beforeEach(async ({ page, request }) => {
   await request.post(`${mockApi}/e2e/reset-projects`);
   await forwardApiToMock(page);

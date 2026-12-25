@@ -66,14 +66,24 @@ internal sealed class GymLockerConfiguration : IEntityTypeConfiguration<GymLocke
 
 internal sealed class GymCheckInConfiguration : IEntityTypeConfiguration<GymCheckIn>
 {
+    private const string _isInside = "checked_out_at IS NULL";
+
     public void Configure(EntityTypeBuilder<GymCheckIn> builder)
     {
         builder.ToTable("gym_checkins", DemoSchema.Name);
         builder.Property(checkIn => checkIn.Id).ValueGeneratedNever();
 
-        // One-to-one, so EF makes both foreign keys unique indexes: a member is inside once, a locker is given once. Two
-        // visitors who assign the last locker at the same moment can't both succeed, whatever the code above does.
-        builder.HasOne<GymMember>().WithOne().HasForeignKey<GymCheckIn>(checkIn => checkIn.MemberNumber).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<GymLocker>().WithOne().HasForeignKey<GymCheckIn>(checkIn => checkIn.LockerNumber).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<GymMember>().WithMany().HasForeignKey(checkIn => checkIn.MemberNumber).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<GymLocker>().WithMany().HasForeignKey(checkIn => checkIn.LockerNumber).OnDelete(DeleteBehavior.Restrict);
+
+        // A member is inside once, a locker is given once: two visitors who assign the last locker at the same moment can't
+        // both succeed, whatever the code above does. Partial indexes: a visit that is over is not in them, so the same
+        // member and locker may meet again.
+        builder.HasIndex(checkIn => checkIn.MemberNumber).IsUnique().HasFilter(_isInside);
+        builder.HasIndex(checkIn => checkIn.LockerNumber).IsUnique().HasFilter(_isInside);
+
+        // "The latest arrivals" and "the latest departures", for every picture of the gym (GymService).
+        builder.HasIndex(checkIn => checkIn.CheckedInAt);
+        builder.HasIndex(checkIn => checkIn.CheckedOutAt);
     }
 }

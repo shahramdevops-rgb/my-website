@@ -1,16 +1,17 @@
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import type { ComponentType } from "react";
-import { demoSectionId, type LiveDemoKey } from "@/lib/demos/live-demos";
+import { demoSectionId, type DemoKey } from "@/lib/demos/live-demos";
 import { DemoLabel } from "./DemoLabel";
 
 // Each demo is a chunk of its own: a project without one never downloads it.
-const demos: Record<LiveDemoKey, ComponentType> = {
+const demos: Record<DemoKey, ComponentType> = {
   cinema: dynamic(() => import("./cinema/CinemaDemo").then((module) => module.CinemaDemo)),
+  gym: dynamic(() => import("./gym/GymDemo").then((module) => module.GymDemo)),
 };
 
 /** The live demo in a project's case study, always under its "sandbox data" label (ADR-027). */
-export function DemoSection({ demo }: { demo: LiveDemoKey }) {
+export function DemoSection({ demo }: { demo: DemoKey }) {
   const t = useTranslations("demos");
   const Demo = demos[demo];
 

@@ -175,8 +175,9 @@
   },
   "demos": {
     "label": "Live demo — sandbox data",
-    "try": "Try the demo",
     "cinema": {
+      "teaser": "Pick a cinema seat while someone else tries to buy the same one.",
+      "try": "Pick a seat",
       "title": "Pick a seat, then race for one",
       "intro": "A real hall in a real database: every click is a request to this site's API, and everybody on this page sits in the same hall. The prices and the sold seats are invented.",
       "screen": "Screen",
@@ -210,13 +211,6 @@
         "reset": "The hall is back in its starting state.",
         "full": "No free seat is left. Reset the hall to race again."
       },
-      "failures": {
-        "seatTaken": "Somebody was faster: that seat is already taken.",
-        "tooManySeats": "You can hold six seats at most.",
-        "resetCooldown": "The hall was reset a moment ago. Try again in a minute.",
-        "rateLimited": "That was a lot of requests. Wait a minute, then go on.",
-        "unavailable": "The server didn't answer. Try again."
-      },
       "race": {
         "title": "Two buyers, one seat",
         "body": "This sends two real purchases of the same free seat at the same moment: yours, and one from a visitor the server has never seen. A coin decides whose goes first.",
@@ -231,11 +225,64 @@
           "failed": "No answer"
         },
         "answered": "answered after {ms} ms",
-        "why": "The first to reach the seat's row in PostgreSQL locks it. The other can read the row only after that purchase is finished, and by then it says “sold”. So exactly one buyer wins, however close the two are.",
-        "code": "The code that decides",
-        "excerpt": "Code excerpt, {language}",
-        "source": "On GitHub:"
+        "why": "The first to reach the seat's row in PostgreSQL locks it. The other can read the row only after that purchase is finished, and by then it says “sold”. So exactly one buyer wins, however close the two are."
       }
+    },
+    "gym": {
+      "teaser": "Give a gym's members their lockers, and see every change on another open page at the same moment.",
+      "try": "Run the front desk",
+      "title": "Run a gym's front desk",
+      "intro": "Check an invented member in, give them a locker, and end the visit later. Everybody on this page works at the same desk: what you do shows on their page at once, and what they do shows on yours.",
+      "connection": {
+        "connecting": "Connecting…",
+        "live": "Live: changes arrive by themselves",
+        "reconnecting": "Connection lost. Connecting again…",
+        "polling": "No live connection: read again every few seconds",
+        "offline": "The server isn't answering. Trying again…"
+      },
+      "secondTab": "Open this page in a second tab",
+      "loading": "Opening the gym…",
+      "unreachable": "The demo can't be reached right now. It keeps trying by itself.",
+      "member": "Member at the desk",
+      "hint": "Pick a free locker for them. To end somebody's visit, pick their locker.",
+      "lockers": "The lockers. Arrow keys move. Enter gives a free locker to the member at the desk, or ends the visit of the member who has it.",
+      "locker": "Locker {number}: {state}",
+      "free": "Free",
+      "summary": "Free lockers: {free} · Members inside: {inside}",
+      "full": "Every locker is taken. End a visit to make room.",
+      "reset": "Reset the gym",
+      "resetDone": "The gym is back in its starting state.",
+      "chart": {
+        "title": "Members inside",
+        "caption": "After each of the last {count} arrivals and departures, the newest on the right",
+        "label": "Members inside: now {now} of {capacity}, at least {min} and at most {max} lately",
+        "capacity": "Capacity {count}"
+      },
+      "movements": {
+        "title": "Arrivals and departures",
+        "in": "{name} came in",
+        "out": "{name} left",
+        "details": "Locker {locker} · {inside} inside"
+      },
+      "live": {
+        "title": "Why nobody has to press refresh",
+        "push": "Your browser keeps one connection to this site's API open. After every arrival, departure or reset, the API writes the gym as it is now into that connection: Server-Sent Events, which are plain HTTP. When the connection isn't available, the page reads the gym again every few seconds instead, and says so at the top.",
+        "guard": "Two people at the desk can still give the same locker away in the same moment. Both requests reach PostgreSQL, and a unique index lets exactly one of them in."
+      }
+    },
+    "code": {
+      "title": "The code that does it",
+      "excerpt": "Code excerpt, {language}",
+      "source": "On GitHub:"
+    },
+    "failures": {
+      "seatTaken": "Somebody was faster: that seat is already taken.",
+      "tooManySeats": "You can hold six seats at most.",
+      "lockerTaken": "Somebody was faster: that locker is already taken.",
+      "memberInside": "Somebody was faster: that member is already inside.",
+      "resetCooldown": "The demo was reset a moment ago. Try again in a minute.",
+      "rateLimited": "That was a lot of requests. Wait a minute, then go on.",
+      "unavailable": "The server didn't answer. Try again."
     }
   },
   "resume": {

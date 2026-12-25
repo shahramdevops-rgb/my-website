@@ -1,14 +1,7 @@
 import { useLocale, useTranslations } from "next-intl";
-import { type KeyboardEvent, useRef, useState } from "react";
-import {
-  type CinemaSeat,
-  isSameSeat,
-  moveFocus,
-  type SeatPlace,
-  seatKey,
-  seatRows,
-  type SeatState,
-} from "@/lib/demos/cinema";
+import type { ComponentProps } from "react";
+import { type CinemaSeat, type SeatPlace, seatRows, type SeatState } from "@/lib/demos/cinema";
+import { useGridFocus } from "@/lib/demos/grid-focus";
 import { formatNumber } from "@/lib/format/number";
 import { cn } from "@/lib/ui/cn";
 
@@ -35,21 +28,8 @@ type SeatMapProps = {
 export function SeatMap({ seats, disabled, isRefused, onToggle }: SeatMapProps) {
   const locale = useLocale();
   const t = useTranslations("demos.cinema");
-  const grid = useRef<HTMLDivElement>(null);
-  const [current, setCurrent] = useState<SeatPlace>({ row: 1, number: 1 });
   const rows = seatRows(seats ?? []);
-
-  function handleKeyDown(event: KeyboardEvent) {
-    const next = moveFocus(current, event.key, {
-      rows: rows.length,
-      seats: rows[0]?.length ?? 0,
-    });
-    if (!next) return;
-    // The arrow keys would scroll the page as well.
-    event.preventDefault();
-    setCurrent(next);
-    grid.current?.querySelector<HTMLElement>(`[data-seat="${seatKey(next)}"]`)?.focus();
-  }
+  const focus = useGridFocus({ rows: rows.length, columns: rows[0]?.length ?? 0 });
 
   return (
     <div dir="ltr">
@@ -61,7 +41,7 @@ export function SeatMap({ seats, disabled, isRefused, onToggle }: SeatMapProps) 
         {t("screen")}
       </p>
       {seats ? (
-        <div ref={grid} role="grid" aria-label={t("map")} onKeyDown={handleKeyDown}>
+        <div role="grid" aria-label={t("map")} onKeyDown={focus.onKeyDown}>
           {rows.map((row) => (
             <div key={row[0]?.row} role="row" className={rowClassName}>
               <span role="rowheader" className="text-xs text-muted">
@@ -76,8 +56,7 @@ export function SeatMap({ seats, disabled, isRefused, onToggle }: SeatMapProps) 
                   seat={seat}
                   disabled={disabled}
                   refused={isRefused(seat)}
-                  tabbable={isSameSeat(seat, current)}
-                  onFocus={() => setCurrent({ row: seat.row, number: seat.number })}
+                  cellProps={focus.cellProps({ row: seat.row, column: seat.number })}
                   onToggle={onToggle}
                 />
               ))}
@@ -106,12 +85,11 @@ type SeatButtonProps = {
   seat: CinemaSeat;
   disabled: boolean;
   refused: boolean;
-  tabbable: boolean;
-  onFocus: () => void;
+  cellProps: ComponentProps<"button">;
   onToggle: (seat: CinemaSeat) => void;
 };
 
-function SeatButton({ seat, disabled, refused, tabbable, onFocus, onToggle }: SeatButtonProps) {
+function SeatButton({ seat, disabled, refused, cellProps, onToggle }: SeatButtonProps) {
   const locale = useLocale();
   const t = useTranslations("demos.cinema");
   const mine = seat.state === "yours";
@@ -122,9 +100,8 @@ function SeatButton({ seat, disabled, refused, tabbable, onFocus, onToggle }: Se
       {/* aria-disabled, not disabled: a disabled button can't be focused, and the arrow keys would get stuck on it. */}
       <button
         type="button"
-        data-seat={seatKey(seat)}
+        {...cellProps}
         data-state={seat.state}
-        tabIndex={tabbable ? 0 : -1}
         aria-pressed={mine}
         aria-disabled={!canToggle}
         aria-label={t("seatLabel", {
@@ -133,7 +110,6 @@ function SeatButton({ seat, disabled, refused, tabbable, onFocus, onToggle }: Se
           state: t(`states.${seat.state}`),
           price: t("price", { amount: formatNumber(seat.price, locale) }),
         })}
-        onFocus={onFocus}
         onClick={() => canToggle && onToggle(seat)}
         className={cn(
           "group block aspect-square w-full rounded-md p-0.5 sm:p-1",

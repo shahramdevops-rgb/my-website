@@ -189,19 +189,21 @@ describe("HomePage", () => {
     expect(screen.getByRole("region", { name: "Live demo" })).toBeInTheDocument();
   });
 
-  it("leads the demo card to the project whose demo is built, and marks its data as a sandbox", async () => {
-    // The gym's demo comes with P6-T12: until then its project must not take the card.
+  it("leads the demo card to every demo, each once, and marks its data as a sandbox", async () => {
     projects = [
-      { ...project(1, false), demoKey: "gym" },
-      { ...project(2, false), demoKey: "cinema" },
+      project(1, false),
+      { ...project(2, false), demoKey: "gym" },
+      { ...project(3, false), demoKey: "cinema" },
+      { ...project(4, false), demoKey: "gym" },
     ];
     await renderHome("fa");
 
     const demo = screen.getByRole("region", { name: "دموی زنده" });
-    expect(within(demo).getByRole("link", { name: "امتحانش کنید" })).toHaveAttribute(
-      "href",
-      "/fa/projects/project-2#demo",
-    );
+    const links = within(demo).getAllByRole("link");
+    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["پشت پیشخوان بنشینید", "/fa/projects/project-2#demo"],
+      ["صندلی انتخاب کنید", "/fa/projects/project-3#demo"],
+    ]);
     expect(within(demo).getByText("دموی زنده — داده‌های آزمایشی")).toBeInTheDocument();
     expect(within(demo).queryByText("در حال ساخت")).toBeNull();
   });

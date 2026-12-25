@@ -525,11 +525,24 @@
   **On the site it shows only after a project gets the demo "Cinema" in the admin panel** (fa and en each).
   Learn: race conditions, row locks vs optimistic concurrency.
 
-- [ ] **P6-T12 Gym live demo**
+- [x] **P6-T12 Gym live demo**
   Scope: mini dashboard: check in an invented member, assign a free locker from a visual locker grid, capacity chart updates live (Server-Sent Events or short polling — decide in task); all data invented.
   From P6-T10: the same `FOR SHARE` lock before a write; one check-in per member and per locker is already a unique index
   (a history for the chart would make those indexes partial).
   Done when: two browser tabs see each other's check-ins; works in both languages and themes.
+  Status: done 2026-12-25. **Decision: Server-Sent Events** (`GET /api/demos/gym/stream`), and short polling as the fallback when
+  the stream isn't available (50 watchers at most, then 204; a dead or refused connection). The page says which of the two
+  it is. A change only wakes the watchers up (`GymFeed`); each then reads the gym itself, so no event can be lost or overtake
+  another. Measured on the real API: a click in one browser shows in the other within about 0.1 s.
+  **Guard: two partial unique indexes** (`checked_out_at IS NULL`) + `INSERT … ON CONFLICT DO NOTHING`: a free locker has no row
+  to lock. A visit is ended by its id, not by its locker's number, which may have a new guest by then.
+  Differences: no visitor cookie (everybody works at the same desk); 15 lockers for 20 members, so the gym can be full; the
+  chart shows the members inside after each of the last 24 arrivals and departures, not over time (after a quiet hour that would
+  be a flat line); a hidden tab closes its connection and gets a fresh picture when it is shown again; Home's demo card leads
+  to every demo that a project has; `lib/demos/{ask,grid-focus}.ts` and `CodeExcerpts` are shared with the cinema now.
+  **On the site it shows only after a project gets the demo "Gym" in the admin panel** (fa and en each).
+  **At the first deploy with it:** open the demo on the real address and look at the line above the lockers. "Live" = Yalfan's
+  proxy passes the events on; "No live connection" = it collects or cuts them (nothing breaks, the page polls).
   Learn: real-time updates over HTTP.
 
 ## Phase 7 — Blog

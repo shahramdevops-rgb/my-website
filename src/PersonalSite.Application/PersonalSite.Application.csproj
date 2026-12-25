@@ -17,4 +17,9 @@
     <ProjectReference Include="..\PersonalSite.Domain\PersonalSite.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Lets unit tests call pure helpers such as GymService.LatestMovements without a database. -->
+    <InternalsVisibleTo Include="PersonalSite.UnitTests" />
+  </ItemGroup>
+
 </Project>

@@ -25,6 +25,10 @@ public static class Routes
     public const string Cinema = "/cinema";
     public const string CinemaSeatHold = "/seats/{row:int}/{number:int}/hold";
     public const string CinemaPurchases = "/purchases";
+    public const string Gym = "/gym";
+    public const string GymStream = "/stream";
+    public const string GymCheckIns = "/checkins";
+    public const string GymCheckOut = "/checkins/{visitId:guid}/checkout";
 
     /// <summary>Admin sign-in (P5-T3): <see cref="Login"/>, <see cref="Logout"/> and <see cref="Me"/> are below it.</summary>
     public const string Auth = "/auth";

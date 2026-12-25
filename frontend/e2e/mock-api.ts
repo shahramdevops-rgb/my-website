@@ -1,6 +1,7 @@
 // A tiny stand-in for the .NET API, so e2e tests run without the API and a database. Its answers are typed with
 // the generated schema: if the contract changes, `pnpm typecheck` flags this file too. Started by
 // playwright.config.ts with `node e2e/mock-api.ts` (Node 24 runs TypeScript by stripping the types).
+import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { components } from "../src/lib/api/schema";
 
@@ -158,9 +159,9 @@ function mockProject(n: number, fields: Partial<ProjectDetails>): ProjectDetails
 function initialProjects(): ProjectDetails[] {
   return [
     mockProject(1, { liveUrl: "https://one.example.com", startedOn: "2024-03-01" }),
-    // Has the live demo, in both languages; must match e2e/cinema-demo.spec.ts.
+    // Two have a live demo, in both languages; must match e2e/cinema-demo.spec.ts and e2e/gym-demo.spec.ts.
     mockProject(2, { demoKey: "cinema" }),
-    mockProject(3, { status: "archived" }),
+    mockProject(3, { status: "archived", demoKey: "gym" }),
     mockProject(4, {
       language: "fa",
       translationGroup: "00000000-0000-7000-8000-0000000000a2",
@@ -168,11 +169,19 @@ function initialProjects(): ProjectDetails[] {
       title: "نمونه‌کار آزمایشی ۲",
       demoKey: "cinema",
     }),
+    mockProject(5, {
+      language: "fa",
+      translationGroup: "00000000-0000-7000-8000-0000000000a3",
+      slug: "e2e-project-3",
+      title: "نمونه‌کار آزمایشی ۳",
+      status: "archived",
+      demoKey: "gym",
+    }),
   ];
 }
 
 let projects = initialProjects();
-let nextProject = 5;
+let nextProject = 6;
 const coverUrl = "/media/e2e/cover.png";
 const cover: MediaFile = {
   id: "00000000-0000-7000-8000-0000000000c0",
@@ -389,6 +398,100 @@ async function handleCinema(
   return true;
 }
 
+// The gym demo (P6-T12); must match e2e/gym-demo.spec.ts, the only file that changes it.
+type Gym = components["schemas"]["GymDto"];
+type GymVisit = { id: string; memberNumber: number; lockerNumber: number };
+
+const gymMembers = Array.from({ length: 20 }, (_, index) => ({
+  number: index + 1,
+  nameFa: `عضو ${index + 1}`,
+  nameEn: `Member ${index + 1}`,
+}));
+/** Taken behind the visitor's back: their page still shows it free. */
+const takenElsewhere = 15;
+let gymVisits: GymVisit[] = [];
+let gymMovements: Gym["movements"] = [];
+
+function gymMoves(kind: "in" | "out", visit: GymVisit): void {
+  gymVisits = gymVisits.filter((other) => other.id !== visit.id);
+  if (kind === "in") gymVisits.push(visit);
+  const { id: visitId, memberNumber, lockerNumber } = visit;
+  const at = new Date().toISOString();
+  gymMovements.push({ visitId, kind, memberNumber, lockerNumber, at, inside: gymVisits.length });
+}
+
+function resetGym(): void {
+  gymVisits = [];
+  gymMovements = [];
+  for (const [memberNumber, lockerNumber] of [
+    [2, 4],
+    [5, 11],
+    [7, 12],
+  ] as const)
+    gymMoves("in", { id: randomUUID(), memberNumber, lockerNumber });
+}
+resetGym();
+
+function gym(): Gym {
+  const visitOf = (locker: number) => gymVisits.find((visit) => visit.lockerNumber === locker);
+  return {
+    takenAt: new Date().toISOString(),
+    members: gymMembers,
+    lockers: Array.from({ length: 15 }, (_, index) => {
+      const visit = visitOf(index + 1);
+      return {
+        number: index + 1,
+        visit: visit ? { id: visit.id, memberNumber: visit.memberNumber } : null,
+      };
+    }),
+    movements: gymMovements.slice(-24),
+  };
+}
+
+/** /api/demos/gym/* and the gym's reset; false when the path is not one of them. */
+async function handleGym(
+  request: IncomingMessage,
+  response: ServerResponse,
+  path: string,
+): Promise<boolean> {
+  if (request.method === "GET" && path === "/api/demos/gym") {
+    json(response, 200, gym());
+    return true;
+  }
+  if (request.method === "GET" && path === "/api/demos/gym/stream") {
+    // Not a real stream: a forwarded answer (forwardApiToMock) reaches the browser only when it is complete. One picture,
+    // then the browser comes back for the next after `retry` ms. Real streams are the API's integration tests.
+    response.writeHead(200, { "content-type": "text/event-stream" });
+    response.end(`retry: 300\ndata: ${JSON.stringify(gym())}\n\n`);
+    return true;
+  }
+  if (request.method === "POST" && path === "/api/demos/gym/reset") {
+    resetGym();
+    json(response, 200, { resetAt: new Date().toISOString() });
+    return true;
+  }
+  if (request.method === "POST" && path === "/api/demos/gym/checkins") {
+    const visit = (await readJson(request)) as unknown as Omit<GymVisit, "id">;
+    const taken = () => gymVisits.some(({ lockerNumber }) => lockerNumber === visit.lockerNumber);
+    if (visit.lockerNumber === takenElsewhere && !taken())
+      gymMoves("in", { id: randomUUID(), memberNumber: 20, lockerNumber: takenElsewhere });
+
+    if (taken()) problem(response, 409, "demo.locker_taken");
+    else {
+      gymMoves("in", { ...visit, id: randomUUID() });
+      json(response, 200, gym());
+    }
+    return true;
+  }
+
+  const [, id] = /^\/api\/demos\/gym\/checkins\/([\w-]+)\/checkout$/.exec(path) ?? [];
+  if (request.method !== "POST" || !id) return false;
+  const visit = gymVisits.find((other) => other.id === id);
+  if (visit) gymMoves("out", visit);
+  json(response, 200, gym());
+  return true;
+}
+
 /** Tells the front-end that projects changed, as the API does after every save, before it answers (P6-T6). */
 async function revalidateProjects(): Promise<void> {
   const { APP_URL, REVALIDATE_SECRET } = process.env;
@@ -598,6 +701,7 @@ createServer(async (request, response) => {
   }
   if (await handleAdmin(request, response, url.pathname)) return;
   if (await handleCinema(request, response, url.pathname)) return;
+  if (await handleGym(request, response, url.pathname)) return;
   if (request.method === "GET" && handlePublicProjects(response, url)) return;
   const lang = url.searchParams.get("lang");
 
