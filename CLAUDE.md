@@ -202,6 +202,10 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   `src/lib/projects/live-checks.ts` (never throws) and shown by `LiveStatus` with the time of the check; our own DNS/route
   trouble = `unknown` = nothing shown; `ProjectHealth__Enabled=false` in `compose.prod.yaml` until P12-T10 opens a way out;
   off in `WebAppFactory` and in the OpenAPI build run).
+  `P6-T9` **written, not published** (2026-12-25: the gym's case study in `case-studies/pasargad-plus/`: `fa.md`, `en.md`, two pictures,
+  `README.md` = the form's fields, steps, permission, the source of every statement; it goes into the live panel after the next deploy;
+  new in the project form: "Image in the case study" = `ImageUpload` + `insertMarkdownImage` (`src/lib/admin/markdown-image.ts`),
+  to reuse in P7-T4).
   `P6-T10` (schema `demo`, migration `AddDemoSandbox`; `Application/Demos`: `DemoSandboxService` resets a shared sandbox in one
   transaction, claimed by a conditional `UPDATE` on `demo.sandboxes`, `DemoSeeder` = the starting state; `DemoResetJob` looks
   every 5 min whether the nightly reset is due and fills a new database; `POST /api/demos/{key}/reset`, cooldown 1 min → 409;
@@ -254,9 +258,9 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   Docker, majors + held-back TS/ESLint ignored; CI fails on vulnerable NuGet packages (transitive too) and on
   high/critical `pnpm audit --prod`).
 - **GitHub:** `main` pushed on 2026-10-23 (fast-forward to the stacked branches); CI green there for the first time.
-  Last push 2026-12-24 (`d51da0d`). **Not pushed yet:** everything since (P6-T5…T8, P6-T10…T12, P3-T15, P3-T17, P4-T9, P12-T1,
+  Last push 2026-12-24 (`d51da0d`). **Not pushed yet:** everything since (P6-T5…T12, P3-T15, P3-T17, P4-T9, P12-T1,
   P12-T2, P12-T8, P12-T9). Everything up to P12-T8 is together at `4636fe3` (`feat/P6-T12-gym-demo`, `feat/P6-T7-public-projects`);
-  P12-T9 is on `feat/P12-T9-assistant-ui`, one line further (main folder). The next task branches off from the newest (or from `main`
+  P12-T9 is on `feat/P12-T9-assistant-ui`, P6-T9 one step further on `feat/P6-T9-gym-case-study` (main folder). The next task branches off from the newest (or from `main`
   once it is pushed).
 - **No deploy for now** (Shahram, 2026-12-25): nothing goes to the server until a good part of the site is finished.
 - **Server rules:** the server is Yalfan's and live with real data — nothing named `yalfan` is touched, no global Docker
@@ -266,14 +270,14 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   Shahram. It never replaces Shahram's own yes. Another Claude session may work in this checkout too: look before
   switching branches, and if one is working on this repo, use your own `git worktree` (e2e ports 3100/3101 are shared).
 - **Next task:** Shahram: decide when search engines may list the site (`SITE_NOINDEX=false`), copy backups to the PC, restore
-  drill on the server (`deploy/SHARED-SERVER.md §3`, steps 7–9); after the next deploy, enter the gym (demo "Gym"), Yalfan and
+  drill on the server (`deploy/SHARED-SERVER.md §3`, steps 7–9); read and correct `case-studies/pasargad-plus/`; after the next deploy, enter the gym (from that folder), Yalfan and
   the cinema (demo "Cinema") in the admin panel (fa + en). Claude: the public assistant, `P12-T10` (first part: choosing the
-  model on Shahram's PC, needs his AvalAI key), `T11` (ADR-030), then `P6-T9`. Two branches that both add a migration: the one merged second removes and regenerates its own. Shahram may still
+  model on Shahram's PC, needs his AvalAI key, which he doesn't have yet), `T11` (ADR-030); without the key: the blog, `P7-T2`. Two branches that both add a migration: the one merged second removes and regenerates its own. Shahram may still
   retune the keyboard by ear/eye (P3-T12 hues in `globals.css`, P3-T13 switch values in `keyboard-sound.ts`).
 - **Accent color:** electric blue (`#4DB5FF` dark / `#0A63C9` light), picked by Claude at Shahram's request; easy to change (`architecture.md §8.1`).
 - **Waiting on Shahram:** the word on the badge of a `live` project: «آنلاین»/"Live" contradicts "Not responding" (P6-T8) beside it,
   proposed «در حال استفاده»/"In use"; the status of the cinema project on the site (archived can't be featured on Home); before the first real image upload, decide whether uploads are re-encoded (strips EXIF/GPS;
-  needs an image library — a new dependency); until then he strips EXIF himself (agreed 2026-11-05); optional display face (P2-T8 left it out);
+  needs an image library — a new dependency); until then he strips EXIF himself (agreed 2026-11-05); whether the gym's case study links to its source code; optional display face (P2-T8 left it out);
   a photo for About (Shahram sends one later); a check of his two earlier AI
   projects in `resume.*.json` (client name withheld at the client's wish; which one was August and which October 2026, and
   their stack = his usual one, are Claude's reading of his words); whether AI gets its own row and color on the keyboard (P3-T16); the drafted `alsoUsed` descriptions in `resume.*.json`.

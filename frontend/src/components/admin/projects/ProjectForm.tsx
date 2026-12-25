@@ -12,6 +12,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { flushSync } from "react-dom";
 import { useToast } from "@/components/admin/Toaster";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -20,6 +21,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { FormField } from "@/components/ui/FormField";
 import { type ApiFailure, sendToApi } from "@/lib/admin/api-failure";
 import { setFlash } from "@/lib/admin/flash";
+import { insertMarkdownImage } from "@/lib/admin/markdown-image";
 import {
   demoKeys,
   type ProjectFields,
@@ -30,9 +32,12 @@ import {
   toProjectFields,
 } from "@/lib/admin/projects";
 import { slugMaxLength, suggestSlug } from "@/lib/admin/slug";
+import type { MediaFile } from "@/lib/admin/upload-image";
 import { browserApi } from "@/lib/api/browser";
 import { type Locale, textDirection } from "@/lib/i18n/config";
 import { CoverField } from "./CoverField";
+import { FieldGroup } from "./FieldGroup";
+import { ImageUpload } from "./ImageUpload";
 import { TechStackField } from "./TechStackField";
 
 /** What saving means: change `id`, or create one — new, or as a translation of an existing project. */
@@ -60,6 +65,7 @@ export function ProjectForm({ target, language, initial, techOptions }: ProjectF
   const router = useRouter();
   const toast = useToast();
   const formRef = useRef<HTMLFormElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
 
   const [values, setValues] = useState(initial);
   // The slug follows the title until it is typed by hand; an existing address never changes by itself.
@@ -79,6 +85,21 @@ export function ProjectForm({ target, language, initial, techOptions }: ProjectF
 
   function setTitle(title: string) {
     set(slugFollowsTitle ? { title, slug: suggestSlug(title) } : { title });
+  }
+
+  /** Puts an uploaded image into the case study, where the cursor was, and goes on from there. */
+  function insertImage(image: MediaFile, altText: string) {
+    const body = bodyRef.current;
+    if (!body) return;
+    // The field's own text, not `values`: this runs after the upload, and the text may have changed in the meantime.
+    const inserted = insertMarkdownImage(body.value, body.selectionEnd, {
+      altText,
+      url: image.url,
+    });
+    // At once, so that the text is in the field before the cursor is set.
+    flushSync(() => set({ bodyMarkdown: inserted.text }));
+    body.focus();
+    body.setSelectionRange(inserted.position, inserted.position);
   }
 
   /** The text of a field's error. The keys are the API's field names, which are the command's properties. */
@@ -187,6 +208,7 @@ export function ProjectForm({ target, language, initial, techOptions }: ProjectF
         />
         <FormField
           multiline
+          ref={bodyRef}
           label={t("form.body")}
           name="bodyMarkdown"
           rows={20}
@@ -198,6 +220,17 @@ export function ProjectForm({ target, language, initial, techOptions }: ProjectF
           className={language === "fa" ? "leading-7" : "font-mono text-sm leading-7"}
           {...text}
         />
+        <FieldGroup legend={t("form.bodyImage")} hint={t("form.imageRules")}>
+          <div className="flex flex-col gap-5">
+            <ImageUpload
+              name="bodyImage"
+              fileLabel={t("form.bodyImageFile")}
+              altHint={t("form.bodyImageAltHint")}
+              submitLabel={t("form.bodyImageInsert")}
+              onUploaded={insertImage}
+            />
+          </div>
+        </FieldGroup>
       </FormSection>
 
       <FormSection title={t("form.display")}>

@@ -42,7 +42,7 @@ test("create, edit and delete a project", async ({ page }) => {
     mimeType: "image/png",
     buffer: png,
   });
-  await page.getByRole("button", { name: "Upload" }).click();
+  await page.getByRole("button", { name: "Upload", exact: true }).click();
   await expect(page.getByRole("img", { name: "Current cover" })).toBeVisible();
   await page.getByRole("button", { name: "Create project" }).click();
 
@@ -176,6 +176,29 @@ test("a session that ended loses nothing of the form", async ({ page, context })
   await expect(page.getByLabel("Title")).toHaveValue("Typed before the session ended");
 });
 
+test("an image goes into the case study where the cursor was", async ({ page }) => {
+  await openAsAdmin(page, "/admin/projects/new?lang=en");
+  const text = page.getByLabel("Case study", { exact: true });
+  await text.fill("Before\n\nAfter");
+  await text.evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(7, 7));
+  await page.getByLabel("Image for the text").setInputFiles({
+    name: "desk.png",
+    mimeType: "image/png",
+    buffer: png,
+  });
+  await page
+    .getByRole("group", { name: "Image in the case study" })
+    .getByLabel("What the image shows")
+    .fill("The lockers");
+  await page.getByRole("button", { name: "Upload and insert at the cursor" }).click();
+
+  // On a line of its own, and the next word typed goes behind it.
+  await expect(text).toHaveValue("Before\n\n![The lockers](/media/e2e/cover.png)\n\nAfter");
+  await expect(text).toBeFocused();
+  await page.keyboard.type(" typed");
+  await expect(text).toHaveValue(/cover\.png\) typed\n\nAfter$/);
+});
+
 test("a file that is no image is refused", async ({ page }) => {
   await openAsAdmin(page, "/admin/projects/new?lang=en");
   await page.getByLabel("Image file").setInputFiles({
@@ -183,7 +206,7 @@ test("a file that is no image is refused", async ({ page }) => {
     mimeType: "image/png",
     buffer: Buffer.from("<svg onload=alert(1)>"),
   });
-  await page.getByRole("button", { name: "Upload" }).click();
+  await page.getByRole("button", { name: "Upload", exact: true }).click();
 
   await expect(page.getByLabel("Image file")).toHaveAccessibleDescription(
     "This file is not a JPEG, PNG or WebP image.",

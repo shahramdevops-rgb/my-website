@@ -570,6 +570,22 @@ const events = buffer.split("\n\n"); buffer = events.pop();   // the last one ma
   `role="status"`. A streaming answer in one would be read as torn words. So the visible text is silent, and a hidden
   `role="status"` gets the whole answer once, at the end.
 
+### 4.25 Changing a text field from code: state first, then the cursor (P6-T9)
+In a **controlled** field, React's state owns the text. `setValues(...)` only *asks* for a new render, so on the next line the
+`<textarea>` still holds the old text. A cursor set there lands in the old text, and jumps to the end when React writes the new one.
+```tsx
+flushSync(() => set({ bodyMarkdown: inserted.text })); // render now, not later
+body.setSelectionRange(inserted.position, inserted.position); // the new text is in the field
+```
+`flushSync` is close to calling `SaveChanges()` early because the next line needs the generated value: right for that one case, slow
+as a habit.
+
+**Read late.** The upload takes a second, and the author may keep typing. So the text and the cursor are read when the upload is done,
+from the field itself. What the function "remembered" from its start would throw away the words typed since.
+
+**Keep the rule out of the component.** Where the image goes (a paragraph of its own, `[` and `]` escaped) is a pure function,
+`insertMarkdownImage(text, position, image)`: tested without a browser, like a domain rule without a database.
+
 ## Part 5 — Security
 
 ### 5.1 XSS and Markdown sanitization

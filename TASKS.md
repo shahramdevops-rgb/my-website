@@ -492,6 +492,17 @@
 - [ ] **P6-T9 Gym system — flagship case study (content)**
   Scope: client permission is given — record it (date, scope) in the admin record; case study with the template in both languages; screenshots/video with fake data; public site link + health URL; the client's admin panel is never linked.
   Done when: case study published in both languages.
+  Status: written 2026-12-25, **not published yet**: nothing is deployed for now, and the live site's admin panel is where it goes.
+  Everything is in `case-studies/pasargad-plus/`: `fa.md`, `en.md`, two pictures, and a `README.md` with the form's fields, the
+  steps, the client's permission and the source of every statement. Each was checked in the gym's own repository, against the
+  release that runs there. Entered once through the real admin panel on a throwaway database and looked at in both languages, themes
+  and widths.
+  Added for it: "Image in the case study" in the project form (upload and insert at the cursor). The form could only upload a
+  cover. P7-T4 reuses `ImageUpload` and `insertMarkdownImage`.
+  Differences: the permission is recorded in that README, not in the admin record: `Project` has no field for private notes, and one
+  sentence isn't worth a migration. Pictures, no video. The health URL is an address of the gym's public site that reads the
+  database, because the site itself is static and would answer with the system down.
+  **Open, Shahram:** read and correct the texts; enter them after the next deploy; decide whether the source code is linked.
 
 - [x] **P6-T10 Demo sandbox infrastructure** (ADR-027)
   Scope: `demo` schema + migration, `DemoSeeder`, reset job (nightly + `POST /api/demos/{key}/reset` with cooldown), `/api/demos` group with rate limit `public-api`, session-free design (a visitor gets a random demo session id in a cookie), "Live demo — sandbox data" label component.
@@ -570,6 +581,8 @@
 
 - [ ] **P7-T4 Admin post editor with live preview**
   Scope: React list (filter by status, search) and editor (title, slug, excerpt, tags, growth stage, cover, SEO fields, Markdown editor in monospace), debounced `POST /api/admin/markdown/preview`, side-by-side on desktop / tabs on mobile, image upload inserting `![alt](/media/...)` at the cursor, save draft / publish.
+  From P6-T9: the upload at the cursor exists (`components/admin/projects/ImageUpload.tsx`, `lib/admin/markdown-image.ts`); move the component
+  out of `projects/` when the editor uses it too.
   Done when: preview matches the published output exactly.
 
 - [ ] **P7-T5 Public blog list & tag pages**
@@ -801,6 +814,9 @@
   provider accepts `max_completion_tokens` and reports usage in the stream; set the daily budget from the measured tokens and its price. **Ask Yalfan first**, then Shahram's yes for each server command.
   The same way out, to the hosts of the projects' health URLs, brings the live status (P6-T8): then
   `ProjectHealth__Enabled` in `compose.prod.yaml` becomes `"true"`.
+  Looked at on 2026-12-25, then put off (Shahram has no key yet): AvalAI's `https://api.avalai.ir/public/models` lists models, prices and
+  limits without a key. Idea for the way out, not decided: one more container of the Caddy image that is on the server already, on a
+  network of its own with the API, which passes requests on to the hosts of one list in `.env` and refuses the rest.
   Done when: from the API container the provider answers and any other host fails; the daily budget is tested on the
   server; switching `Ai.Chat` off removes the assistant and the rest of the site is unchanged.
 
