@@ -145,29 +145,31 @@ PersonalSite.Domain/
 │                     Guard.cs (internal input checks: bad input in an entity method is a bug → exception)
 ├─ Blog/              Post.cs, PostStatus.cs, Tag.cs, Comment.cs, CommentStatus.cs
 ├─ Projects/          Project.cs, ProjectStatus.cs, DemoKey.cs (closed list: Cinema, Gym)
-├─ Demos/             CinemaSeat.cs, GymMember.cs, Locker.cs … (sandbox entities for live demos, ADR-027)
+├─ Demos/             DemoSandbox.cs (last reset), CinemaSeat.cs, GymMember.cs, GymLocker.cs, GymCheckIn.cs (ADR-027)
 ├─ Contact/           ContactMessage.cs
 ├─ Newsletter/        Subscriber.cs, SubscriberStatus.cs
 └─ Media/             MediaFile.cs, ResumeDocument.cs
 
 PersonalSite.Application/
-├─ Common/            Abstractions/ (IAppDbContext, IFileStorage, IEmailSender, IMarkdownRenderer, ISpamGuard,
+├─ Common/            Abstractions/ (IAppDbContext, IDemoDbContext, IFileStorage, IEmailSender, IMarkdownRenderer, ISpamGuard,
 │                     IFrontendRevalidator), Results/ (Result, Error), Paging/ (PagedList<T>, PageRequest)
 ├─ DependencyInjection.cs      (AddApplication)
 ├─ Site/              SiteOptions, SiteInfoService + DTOs (name, social links, public feature flags → GET /api/site)
 ├─ Resume/            ResumeProfile records, ResumeContent (options: fa + en), ResumeContentValidator, ResumeService
-├─ Blog/  Projects/  Contact/  Newsletter/  Demos/  Search/ (P12)  Assistant/ (P12)
+├─ Demos/             DemoSandboxService (reset), DemoSeeder (the starting state), DemoOptions
+├─ Blog/  Projects/  Contact/  Newsletter/  Search/ (P12)  Assistant/ (P12)
 └─ Features/          FeatureFlags.cs (string constants)
 
 PersonalSite.Infrastructure/
 ├─ Persistence/       AppDbContext, DatabaseOptions, DatabaseMigrator, Configurations/, Migrations/,
-│                     Interceptors/AuditInterceptor.cs, Seed/ (AdminSeeder, DevDataSeeder, DemoSeeder)
+│                     Interceptors/AuditInterceptor.cs, Seed/ (AdminSeeder, DevDataSeeder)
 ├─ Identity/AppUser.cs
 ├─ Files/LocalFileStorage.cs     (/app/data/uploads volume)
 ├─ Email/                        SmtpEmailSender, LoggingEmailSender
 ├─ Markdown/MarkdigRenderer.cs   (Markdig + HtmlSanitizer)
 ├─ Frontend/HttpFrontendRevalidator.cs  (POST to the front-end's internal revalidate hook)
 ├─ Monitoring/                   ProjectHealthMonitor + ProjectHealthStore (P6-T8), RequestMetrics + DbQueryCounter (P11)
+├─ Demos/DemoResetJob.cs         (nightly reset, P6-T10)
 ├─ Ai/                           (P12)
 └─ DependencyInjection.cs        (AddInfrastructure)
 
@@ -180,6 +182,7 @@ PersonalSite.Api/
 ├─ Endpoints/                    one static class per feature: SiteEndpoints, ProjectEndpoints, BlogEndpoints,
 │                                AdminPostEndpoints, AuthEndpoints, DemoEndpoints, ResumeEndpoints, CurlCardEndpoint,
 │                                LlmsTxtEndpoint, HealthEndpoints, McpEndpoints (P12) — mapped under MapGroup("/api")
+├─ Demos/                        DemoSession (visitor id in a cookie), DemoKeyParameter (strict cinema|gym binding)
 ├─ Infrastructure/               SecurityHeadersMiddleware (API responses), HealthProbe, Routes (path constants),
 │                                LanguageParameter (strict fa|en binding for `lang`),
 │                                OpenApiGeneration (build-time doc run), OpenApiLineEndings (
@@ -250,8 +253,11 @@ CHECK: started_on <= finished_on, sort_order >= 0, NOT (is_featured AND status =
 
 demo schema (ADR-027) — sandbox data for live demos, never mixed with real content
 ───────────
-demo.cinema_seats (show_id, row, number, status, held_by, version)   demo.gym_members, demo.gym_lockers, demo.gym_checkins
-reset by a background job (nightly + when a visitor presses "reset"); rate limited (`public-api`)
+demo.sandboxes    key PK (Cinema | Gym), last_reset_at (null = never filled); one row per demo, from the migration
+demo.cinema_seats PK(row, number), status: Free | Sold       (hold + concurrency columns come with P6-T11)
+demo.gym_members  number PK, name_fa, name_en (invented)     demo.gym_lockers  number PK
+demo.gym_checkins id, member_number FK UNIQUE, locker_number FK UNIQUE, checked_in_at   (a row = inside right now)
+No foreign key crosses into the public schema. Reset: §7 "Live demos".
 
 content_embeddings (P12)
 ────────────────────────
@@ -353,7 +359,8 @@ empty or over-long fields (> 256) → 400; anything else wrong — unknown email
 or 401. Every `/api/auth/*` response has `Cache-Control: no-store` (`SecurityHeadersMiddleware`, by path, so 401s
 from the authorization middleware get it too). Return URLs after login are the front-end's job, local paths only.
 **Rate limit `login`** (`Api/Configuration/RateLimiting.cs`): fixed window, 10 per client IP per 15 min, no queue;
-rejected → 429 `request.rate_limited` + `Retry-After`. The IP is the one `UseForwardedHeaders` accepted from the gateway.
+rejected → 429 `request.rate_limited` + `Retry-After`. **`public-api`**: the same with 120 per minute, set once on the
+`/api/demos` group (P6-T10). The IP is the one `UseForwardedHeaders` accepted from the gateway.
 **Cross-origin check** (`Api/Infrastructure/CrossOriginProtectionMiddleware.cs`, the algorithm of Go's
 `http.CrossOriginProtection`), for POST/PUT/PATCH/DELETE on every path: `Sec-Fetch-Site` present → only
 `same-origin`/`none` pass; otherwise `Origin` present → must equal the request's scheme + host; neither header → not
@@ -406,7 +413,8 @@ configured locales (`fa`, `en`), anything else is a 404. Admin routes live under
 | `/api/projects/health?lang=` | live status of the watched projects (P6-T8): `slug`, `state` (`up`/`down`/`unknown`), `checkedAt`; never the health URL |
 | `/api/projects?lang=`, `/api/projects/{lang}/{slug}` | public projects (P6-T7): paged list in the admin's order (`page`, `pageSize` ≤ 100) · case study with `bodyHtml`, `tableOfContents` and the slugs of its `translations`; unknown `lang` → 400, unknown slug → 404 `project.not_found` |
 | `/api/posts?lang=&page=`, `/api/posts/{lang}/{slug}`, `/api/tags/{lang}/{slug}` | blog |
-| `/api/demos/cinema/*`, `/api/demos/gym/*` | live demo sandboxes (ADR-027) |
+| `/api/demos/{cinema\|gym}/reset` | `POST`: the demo back to its starting state, for everybody (P6-T10); 409 `demo.reset_cooldown` within a minute of the last one |
+| `/api/demos/cinema/*`, `/api/demos/gym/*` | live demo sandboxes (ADR-027; P6-T11, P6-T12) |
 | `/api/resume.json?lang=`, `/llms.txt`, `curl /` | machine-readable résumé (P10) |
 | `/api/status` | public status JSON (P11) |
 | `/api/auth/*`, `/api/admin/*` | login/logout/me; admin (policy `Admin`) |
@@ -430,6 +438,7 @@ answers `/internal/*` with 404. 204 = dropped, 401 = wrong secret, 400 = a tag t
 | API contract | `openapi/v1.json` is generated by every API build (`Microsoft.Extensions.ApiDescription.Server`, not in the Docker image build) and committed; `pnpm gen:api` regenerates the TS types; CI fails when either is stale (ADR-026). During generation the app runs without config, so `ValidateOnStart` and the dev migration are skipped and the production keys directory is ignored (`OpenApiGeneration.IsRunning`). A 500 ProblemDetails response is declared once on the `/api` group. |
 | Outbound HTTP | Only to Shahram's own projects (health checks) and the AI provider (ADR-015, ADR-030); clients from `IHttpClientFactory`, always with a timeout. |
 | Live status (P6-T8) | `ProjectHealthMonitor` asks every watched project's health URL (one set, not archived) at start and every 5 min, 5 s each, no redirects; the last round is in memory (`ProjectHealthStore`, replaced as a whole). 2xx = `up`; any other answer, a refused connection or a timeout = `down`; no DNS or no route = `unknown`, because then the fault is ours. Pages read `GET /api/projects/health` uncached and show state **and** time of the check; `unknown` or no answer = nothing shown. Section `ProjectHealth` (`Enabled`, `Interval`, `Timeout`); `Enabled` is false in `compose.prod.yaml` until P12-T10. |
+| Live demos (P6-T10) | One sandbox per demo, shared by all visitors. A reset (`DemoSandboxService`) claims its row in `demo.sandboxes` with a conditional `UPDATE` (check + claim in one statement, so of two at once one wins), empties and refills the tables and commits, all in one transaction. `DemoResetJob` looks at start and every 5 min whether a reset is due (the last one before 00:30 UTC = 04:00 Tehran) and so also fills a new database; visitors may reset too, once a minute (409). A demo's own writes lock that row `FOR SHARE` first. Visitors are told apart by `DemoSession`: a random id in the cookie `demo-session` (`HttpOnly`, `Secure`, `SameSite=Strict`, path `/api/demos`, one day), set only by endpoints that need it. Content services query through `IAppDbContext`, which has no demo tables. Section `Demos` (`NightlyResetEnabled`, `NightlyResetUtc`, `CheckInterval`, `ResetCooldown`); off in tests and in the OpenAPI build run. |
 | Public telemetry | Only numbers this site measures (ADR-018). Never public: CPU/RAM, container names, package versions, internal hostnames. |
 | Errors | API: ProblemDetails for every error, `Result<T>` for expected failures. Front-end: `not-found.tsx` / `error.tsx` per locale; API 404 → page 404. |
 | Logging | API: Serilog, request logging, correlation via `TraceIdentifier`. No PII (emails, IPs) in logs. |
@@ -677,7 +686,7 @@ prefixes, dark default, reduced motion). The code stays in git history (commits 
 | Start | Host: `docker compose up -d db` + `dotnet watch` (API, :5080) + `pnpm dev` (frontend, :3000; rewrites `/api/*` to :5080) — **or** everything in compose behind Caddy on :8080 | `docker compose -f compose.yaml -f compose.prod.yaml up -d` |
 | DB migrations | applied at API startup (Development only) | explicit step `docker compose run --rm api --migrate` (`MigrationCommand`: builds the host, migrates, exits without serving), run by `deploy.sh` |
 | TLS | none | Yalfan's proxy + Let's Encrypt (§9.1, ADR-029) |
-| Seed | `AdminSeeder` (user-secrets / `.env`) at startup, `DevDataSeeder` (fake posts/projects), `DemoSeeder` | `AdminSeeder` from `Admin__*` in the `--migrate` step, `DemoSeeder` |
+| Seed | `AdminSeeder` (user-secrets / `.env`) at startup, `DevDataSeeder` (fake posts/projects) | `AdminSeeder` from `Admin__*` in the `--migrate` step. Both: `DemoResetJob` fills the demos at the first start (P6-T10) |
 | Images | built locally | two images (`api`, `frontend`) built in GitHub Actions, pushed to GHCR, sent to the server over SSH as a file, loaded by `deploy.sh` |
 
 **Production compose (P4-T1):** `compose.prod.yaml` drops the dev `build:` (`!reset`), pins both images to one

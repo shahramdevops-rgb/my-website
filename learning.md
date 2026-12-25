@@ -1009,3 +1009,28 @@ It is like C#'s `using` around a `Mutex`, but between programs and even after `k
 
 **Try it (Linux):** `flock /tmp/x sleep 20` in one terminal, `flock --nonblock /tmp/x echo free || echo taken` in another.
 Then stop the first one with `kill -9`: while its `sleep` lives, still "taken".
+
+### 7.27 Check and claim in one statement (P6-T10)
+Two visitors press "reset the demo" at the same moment. The obvious code asks first and acts after:
+```csharp
+if (sandbox.LastResetAt <= now - cooldown)   // both read the old time, both say yes
+    sandbox.LastResetAt = now;               // both reset
+```
+Between the question and the answer's use, the world may change (a *check-then-act* race). So let the database do both at once:
+```sql
+UPDATE demo.sandboxes SET last_reset_at = @now
+WHERE key = 'Cinema' AND last_reset_at <= @limit;   -- 1 row changed = you won, 0 = somebody was faster
+```
+PostgreSQL locks a row while it changes it. The second `UPDATE` waits for the first transaction, then **evaluates its `WHERE`
+again** on the new value, finds nothing, and reports 0 rows. In EF Core that is `ExecuteUpdateAsync`, and its return value is
+the answer.
+
+**The claim and the work share one transaction.** If refilling the hall fails, the claim is rolled back too, so the reset is
+still due and somebody can try again. A claim committed first would leave a broken hall that says "just reset".
+
+**Ask "is it due?", not "is it 04:00?"** A job that sleeps until 04:00 misses the night the server was restarting. Ours looks
+every few minutes whether the last reset is older than the latest 04:00. A restart, a failed attempt, a night offline and an
+empty new database are then all the same case.
+
+**Try it:** `for i in $(seq 12); do curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:5080/api/demos/cinema/reset & done`
+gives `200` at most once.

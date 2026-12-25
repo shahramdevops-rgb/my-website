@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
+import { DemoLabel } from "@/components/demos/DemoLabel";
 import { Alert } from "@/components/ui/Alert";
 import { Badge, badgeStatuses } from "@/components/ui/Badge";
 import { BentoCard } from "@/components/ui/BentoCard";
@@ -153,6 +154,7 @@ export default async function StyleGuidePage({ params }: PageProps<"/[locale]/_s
           {badgeStatuses.map((status) => (
             <Badge key={status} status={status} />
           ))}
+          <DemoLabel />
         </div>
       </Section>
 

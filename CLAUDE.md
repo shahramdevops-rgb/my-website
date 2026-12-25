@@ -202,6 +202,11 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   `src/lib/projects/live-checks.ts` (never throws) and shown by `LiveStatus` with the time of the check; our own DNS/route
   trouble = `unknown` = nothing shown; `ProjectHealth__Enabled=false` in `compose.prod.yaml` until P12-T10 opens a way out;
   off in `WebAppFactory` and in the OpenAPI build run).
+  `P6-T10` (schema `demo`, migration `AddDemoSandbox`; `Application/Demos`: `DemoSandboxService` resets a shared sandbox in one
+  transaction, claimed by a conditional `UPDATE` on `demo.sandboxes`, `DemoSeeder` = the starting state; `DemoResetJob` looks
+  every 5 min whether the nightly reset is due and fills a new database; `POST /api/demos/{key}/reset`, cooldown 1 min → 409;
+  rate limit `public-api` 120/IP/min on the group; `DemoSession` = random id in a cookie, bound as a parameter (used from
+  P6-T11); demo tables only in `IDemoDbContext`, never in `IAppDbContext`; `components/demos/DemoLabel`).
 - **Done in P7:** `P7-T1` (`IMarkdownRenderer` → `RenderedMarkdown(Html, TableOfContents, ReadingMinutes)`;
   `Infrastructure/Markdown/MarkdigRenderer` singleton: Markdig 1.6 with `DisableHtml` + an explicit extension list
   (GitHub heading ids that keep Persian letters, pipe tables, emphasis extras, task lists, autolinks, footnotes, list
@@ -214,7 +219,7 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
 - **GitHub:** `main` pushed on 2026-10-23 (fast-forward to the stacked branches); CI green there for the first time.
   Last push 2026-12-24 (`d51da0d`). **Not pushed yet:** P6-T5, P6-T6, P6-T7, P3-T15 and P3-T17, all on
   `feat/P6-T7-public-projects`, P6-T8 on `feat/P6-T8-live-status` and P4-T9 on `feat/server-turn` (each branched off from the one
-  before); the next task branches off from the last one (or from `main` once it is pushed).
+  before), P6-T10 on `feat/P6-T10-demo-sandbox` (worktree `my-website-p6-t10`, from P4-T9; not merged yet); the next task branches off from the last one (or from `main` once it is pushed).
 - **No deploy for now** (Shahram, 2026-12-25): nothing goes to the server until a good part of the site is finished.
 - **Server rules:** the server is Yalfan's and live with real data — nothing named `yalfan` is touched, no global Docker
   clean-up, every server command explained and approved first. **Before anything goes to the server** (deploy, images,
@@ -225,7 +230,8 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
 - **Next task:** Shahram: decide when search engines may list the site (`SITE_NOINDEX=false`), copy backups to the PC, restore
   drill on the server (`deploy/SHARED-SERVER.md §3`, steps 7–9); after the next deploy, enter the gym and Yalfan in the admin
   panel (fa + en). Claude: the public assistant, `P12-T1`, `T2`, `T8`, `T9`, `T10`, `T11` (ADR-030), then `P6-T9`
-  (`P12-T1` is committed on `feat/P12-T1-local-embeddings`, worktree `my-website-p12`; `P6-T10` can go in parallel). Shahram may still
+  (`P12-T1` is committed on `feat/P12-T1-local-embeddings`, worktree `my-website-p12`; `P6-T11` can go in parallel). `P12-T2` and
+  `P6-T10` both add a migration: the branch merged second removes and regenerates its own. Shahram may still
   retune the keyboard by ear/eye (P3-T12 hues in `globals.css`, P3-T13 switch values in `keyboard-sound.ts`).
 - **Accent color:** electric blue (`#4DB5FF` dark / `#0A63C9` light), picked by Claude at Shahram's request; easy to change (`architecture.md §8.1`).
 - **Waiting on Shahram:** the word on the badge of a `live` project: «آنلاین»/"Live" contradicts "Not responding" (P6-T8) beside it,
@@ -234,7 +240,7 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   a photo for About (Shahram sends one later); a check of his two earlier AI
   projects in `resume.*.json` (client name withheld at the client's wish; which one was August and which October 2026, and
   their stack = his usual one, are Claude's reading of his words); whether AI gets its own row and color on the keyboard (P3-T16); the drafted `alsoUsed` descriptions in `resume.*.json`.
-- **Code today:** an API-only ASP.NET Core app (`/health`, `/health/ready`, `GET /api/site`, `GET /api/resume?lang=`, `GET /api/projects` (+ `/health`); unknown paths → 404
+- **Code today:** an API-only ASP.NET Core app (`/health`, `/health/ready`, `GET /api/site`, `GET /api/resume?lang=`, `GET /api/projects` (+ `/health`), `POST /api/demos/{key}/reset`; unknown paths → 404
   ProblemDetails; CSP `default-src 'none'`). Every build rewrites `openapi/v1.json` — commit it with contract changes.
   `frontend/` serves `/fa` and `/en` (header/footer shell + the Bento home from `/api/site` and `/api/resume`; pages not
   built yet are not linked, P4-T8); fonts in `src/fonts/`. Contract change = `dotnet build` (→ `openapi/v1.json`) + `pnpm gen:api`, both committed.

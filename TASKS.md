@@ -493,17 +493,31 @@
   Scope: client permission is given — record it (date, scope) in the admin record; case study with the template in both languages; screenshots/video with fake data; public site link + health URL; the client's admin panel is never linked.
   Done when: case study published in both languages.
 
-- [ ] **P6-T10 Demo sandbox infrastructure** (ADR-027)
+- [x] **P6-T10 Demo sandbox infrastructure** (ADR-027)
   Scope: `demo` schema + migration, `DemoSeeder`, reset job (nightly + `POST /api/demos/{key}/reset` with cooldown), `/api/demos` group with rate limit `public-api`, session-free design (a visitor gets a random demo session id in a cookie), "Live demo — sandbox data" label component.
   Done when: integration tests for reset and rate limiting; demo data never appears in public content queries.
+  Status: done 2026-12-25. One sandbox per demo, shared by all visitors. `DemoSandboxService` (Application) resets it in one
+  transaction, claimed by a conditional `UPDATE` on `demo.sandboxes`; cooldown 1 min → 409 `demo.reset_cooldown`.
+  `public-api` = 120 requests per IP per minute. Content services can't see the demo tables: `IDemoDbContext` has them,
+  `IAppDbContext` doesn't.
+  Differences: the job looks every 5 min whether a reset is *due* (last one before 00:30 UTC = 04:00 Tehran) instead of
+  sleeping until then, which also fills an empty database, so `--migrate` seeds no demo data; the cookie is set only by an
+  endpoint that declares a `DemoSession` parameter (none before P6-T11). Columns that only a demo's own behaviour needs
+  (`held_by`, `version`, check-out) are left to P6-T11 and P6-T12. `DemoLabel` is in the style guide only until then.
+  Learn: check and claim in one statement; background work that asks "is it due?".
 
 - [ ] **P6-T11 Cinema live demo**
   Scope: the demo badge on `ProjectCard` and the demo slot in the case study (left out of P6-T7); seat map UI (screen, rows, seat states, price total updating instantly), hold → purchase flow on real endpoints with a concurrency guard (row lock or optimistic `version` column — decide and explain in the task), **"simulate simultaneous purchase"** fires two parallel purchases for the same seat: one succeeds, the other gets a clean "seat already taken", and the UI explains why with a link to the code excerpt; Motion for seat feedback; keyboard operable; text summary for reduced motion.
+  From P6-T10: who holds a seat = the `DemoSession` parameter (its id never goes to another visitor). Every write first locks the
+  demo's row in `demo.sandboxes` `FOR SHARE`, so a reset waits for it and it never works in a half-emptied hall. The migration
+  adds the hold (`held_by`, until when) and, if chosen, `version`.
   Done when: a test fires N parallel purchases for one seat and always gets exactly one success; demo works in both languages.
   Learn: race conditions, row locks vs optimistic concurrency.
 
 - [ ] **P6-T12 Gym live demo**
   Scope: mini dashboard: check in an invented member, assign a free locker from a visual locker grid, capacity chart updates live (Server-Sent Events or short polling — decide in task); all data invented.
+  From P6-T10: the same `FOR SHARE` lock before a write; one check-in per member and per locker is already a unique index
+  (a history for the chart would make those indexes partial).
   Done when: two browser tabs see each other's check-ins; works in both languages and themes.
   Learn: real-time updates over HTTP.
 

@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using PersonalSite.Application.Common.Abstractions;
+using PersonalSite.Application.Demos;
+using PersonalSite.Infrastructure.Demos;
 using PersonalSite.Infrastructure.Files;
 using PersonalSite.Infrastructure.Frontend;
 using PersonalSite.Infrastructure.Markdown;
@@ -28,6 +30,7 @@ public static class DependencyInjection
         services.AddFileStorage();
         services.AddFrontendRevalidation();
         services.AddProjectHealthMonitor();
+        services.AddDemoReset();
 
         // Stateless after construction (pipeline and sanitizer are configured once): one instance for the app.
         services.AddSingleton<IMarkdownRenderer, MarkdigRenderer>();
@@ -83,6 +86,17 @@ public static class DependencyInjection
         services.AddHostedService<ProjectHealthMonitor>();
     }
 
+    private static void AddDemoReset(this IServiceCollection services)
+    {
+        services.AddOptions<DemoOptions>()
+            .BindConfiguration(DemoOptions.SectionName)
+            .Validate(options => options.CheckInterval >= TimeSpan.FromSeconds(10), "Demos:CheckInterval must be at least 10 seconds.")
+            .Validate(options => options.ResetCooldown >= TimeSpan.Zero, "Demos:ResetCooldown must not be negative.")
+            .ValidateOnStart();
+
+        services.AddHostedService<DemoResetJob>();
+    }
+
     private static void AddPersistence(this IServiceCollection services)
     {
         // The connection string is read from IConfiguration when options are first resolved, not here,
@@ -103,8 +117,9 @@ public static class DependencyInjection
             .UseSnakeCaseNamingConvention()
             .AddInterceptors(serviceProvider.GetRequiredService<AuditInterceptor>()));
 
-        // Same scoped instance whether a service asks for the interface or the concrete type.
+        // Same scoped instance whether a service asks for one of the interfaces or the concrete type.
         services.AddScoped<IAppDbContext>(serviceProvider => serviceProvider.GetRequiredService<AppDbContext>());
+        services.AddScoped<IDemoDbContext>(serviceProvider => serviceProvider.GetRequiredService<AppDbContext>());
 
         // The single admin account (P5-T2). Both-or-neither is checked at web start; --migrate checks it when seeding.
         services.AddOptions<AdminSeedOptions>()

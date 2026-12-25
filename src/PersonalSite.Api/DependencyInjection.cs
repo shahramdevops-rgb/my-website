@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using PersonalSite.Api.Auth;
 using PersonalSite.Api.Configuration;
+using PersonalSite.Api.Demos;
 using PersonalSite.Api.Infrastructure;
 using PersonalSite.Application.Projects;
 using PersonalSite.Application.Site;
@@ -101,6 +102,10 @@ public static class DependencyInjection
                 if (context.ParameterDescription?.Type == typeof(LanguageParameter))
                 {
                     schema.Enum = [.. LanguageParameter.Codes.Select(code => (JsonNode)JsonValue.Create(code))];
+                }
+                else if (context.ParameterDescription?.Type == typeof(DemoKeyParameter))
+                {
+                    schema.Enum = [.. DemoKeyParameter.Codes.Select(code => (JsonNode)JsonValue.Create(code))];
                 }
 
                 return Task.CompletedTask;

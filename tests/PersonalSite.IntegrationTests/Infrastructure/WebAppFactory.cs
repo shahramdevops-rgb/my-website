@@ -80,6 +80,8 @@ public sealed class WebAppFactory : WebApplicationFactory<Program>, IAsyncLifeti
                 // Tests save projects with health URLs; nothing here may call the internet. ProjectHealthMonitorTests run
                 // rounds themselves, against a fake network.
                 ["ProjectHealth:Enabled"] = "false",
+                // The demo tests decide themselves when a sandbox is reset.
+                ["Demos:NightlyResetEnabled"] = "false",
             }));
     }
 }

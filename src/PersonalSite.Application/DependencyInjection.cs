@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.FeatureManagement;
 using PersonalSite.Application.Admin;
+using PersonalSite.Application.Demos;
 using PersonalSite.Application.Media;
 using PersonalSite.Application.Projects;
 using PersonalSite.Application.Resume;
@@ -34,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<ProjectAdminService>();
         services.AddScoped<ProjectService>();
         services.AddScoped<ProjectHealthService>();
+        services.AddScoped<DemoSandboxService>();
 
         // The Api fills ResumeContent from its content files; this validator runs on it at startup (ValidateOnStart).
         services.AddSingleton<IValidateOptions<ResumeContent>, ResumeContentValidator>();

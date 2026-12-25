@@ -294,6 +294,91 @@
         }
       }
     },
+    "/api/demos/{key}/reset": {
+      "post": {
+        "tags": [
+          "Demos"
+        ],
+        "summary": "Puts a demo back in its starting state, for everybody; 409 while the last reset is too recent.",
+        "operationId": "ResetDemo",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "cinema",
+                "gym"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoResetDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -1299,6 +1384,24 @@
           "gym",
           null
         ]
+      },
+      "DemoResetDto": {
+        "required": [
+          "resetAt",
+          "nextResetAllowedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "resetAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "nextResetAllowedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A demo is back in its starting state, and from when a visitor may reset it again."
       },
       "FeatureProjectCommand": {
         "required": [
@@ -2451,6 +2554,9 @@
     },
     {
       "name": "Projects"
+    },
+    {
+      "name": "Demos"
     },
     {
       "name": "Auth"

@@ -17,7 +17,7 @@ namespace PersonalSite.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -182,6 +182,123 @@ namespace PersonalSite.Infrastructure.Persistence.Migrations
                         .HasName("pk_asp_net_user_tokens");
 
                     b.ToTable("asp_net_user_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("PersonalSite.Domain.Demos.CinemaSeat", b =>
+                {
+                    b.Property<int>("Row")
+                        .HasColumnType("integer")
+                        .HasColumnName("row");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Row", "Number")
+                        .HasName("pk_cinema_seats");
+
+                    b.ToTable("cinema_seats", "demo");
+                });
+
+            modelBuilder.Entity("PersonalSite.Domain.Demos.DemoSandbox", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("key");
+
+                    b.Property<DateTimeOffset?>("LastResetAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_reset_at");
+
+                    b.HasKey("Key")
+                        .HasName("pk_sandboxes");
+
+                    b.ToTable("sandboxes", "demo");
+
+                    b.HasData(
+                        new
+                        {
+                            Key = "Cinema"
+                        },
+                        new
+                        {
+                            Key = "Gym"
+                        });
+                });
+
+            modelBuilder.Entity("PersonalSite.Domain.Demos.GymCheckIn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CheckedInAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("checked_in_at");
+
+                    b.Property<int>("LockerNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("locker_number");
+
+                    b.Property<int>("MemberNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("member_number");
+
+                    b.HasKey("Id")
+                        .HasName("pk_gym_checkins");
+
+                    b.HasIndex("LockerNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_gym_checkins_locker_number");
+
+                    b.HasIndex("MemberNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_gym_checkins_member_number");
+
+                    b.ToTable("gym_checkins", "demo");
+                });
+
+            modelBuilder.Entity("PersonalSite.Domain.Demos.GymLocker", b =>
+                {
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.HasKey("Number")
+                        .HasName("pk_gym_lockers");
+
+                    b.ToTable("gym_lockers", "demo");
+                });
+
+            modelBuilder.Entity("PersonalSite.Domain.Demos.GymMember", b =>
+                {
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name_en");
+
+                    b.Property<string>("NameFa")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name_fa");
+
+                    b.HasKey("Number")
+                        .HasName("pk_gym_members");
+
+                    b.ToTable("gym_members", "demo");
                 });
 
             modelBuilder.Entity("PersonalSite.Domain.Media.MediaFile", b =>
@@ -514,6 +631,23 @@ namespace PersonalSite.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_asp_net_user_tokens_asp_net_users_user_id");
+                });
+
+            modelBuilder.Entity("PersonalSite.Domain.Demos.GymCheckIn", b =>
+                {
+                    b.HasOne("PersonalSite.Domain.Demos.GymLocker", null)
+                        .WithOne()
+                        .HasForeignKey("PersonalSite.Domain.Demos.GymCheckIn", "LockerNumber")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_gym_checkins_gym_lockers_locker_number");
+
+                    b.HasOne("PersonalSite.Domain.Demos.GymMember", null)
+                        .WithOne()
+                        .HasForeignKey("PersonalSite.Domain.Demos.GymCheckIn", "MemberNumber")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_gym_checkins_gym_members_member_number");
                 });
 
             modelBuilder.Entity("PersonalSite.Domain.Projects.Project", b =>

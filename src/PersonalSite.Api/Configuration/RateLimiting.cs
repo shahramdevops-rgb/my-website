@@ -5,10 +5,11 @@ using PersonalSite.Api.Infrastructure;
 
 namespace PersonalSite.Api.Configuration;
 
-/// <summary>Names of the rate-limit policies (CLAUDE.md §10). <c>public-forms</c> and <c>public-api</c> follow with P8/P9/P10.</summary>
+/// <summary>Names of the rate-limit policies (CLAUDE.md §10). <c>public-forms</c> follows with P8/P9.</summary>
 public static class RateLimitPolicies
 {
     public const string Login = "login";
+    public const string PublicApi = "public-api";
 }
 
 /// <summary>
@@ -28,6 +29,14 @@ public static class RateLimiting
     public const int LoginPermitLimit = 10;
     public static readonly TimeSpan LoginWindow = TimeSpan.FromMinutes(15);
 
+    /// <summary>
+    /// <c>public-api</c>: 120 requests per IP per minute, counted over all endpoints with this policy. Two a second is
+    /// more than a person clicking through a demo needs, also with a page that asks for news every few seconds and a few
+    /// people behind one mobile operator's address; a script that hammers the database stops there.
+    /// </summary>
+    public const int PublicApiPermitLimit = 120;
+    public static readonly TimeSpan PublicApiWindow = TimeSpan.FromMinutes(1);
+
     public static IServiceCollection AddRateLimits(this IServiceCollection services)
     {
         services.AddRateLimiter(options =>
@@ -44,19 +53,18 @@ public static class RateLimiting
                     StatusCodes.Status429TooManyRequests, "Too many requests.", ErrorCodes.RateLimited);
             };
 
-            // Fixed window, no queue: a rejected request is answered at once instead of holding a connection open.
-            options.AddPolicy(RateLimitPolicies.Login, context => RateLimitPartition.GetFixedWindowLimiter(
-                ClientAddress(context),
-                _ => new FixedWindowRateLimiterOptions
-                {
-                    PermitLimit = LoginPermitLimit,
-                    Window = LoginWindow,
-                    QueueLimit = 0,
-                }));
+            options.AddPolicy(RateLimitPolicies.Login, context => PerClient(context, LoginPermitLimit, LoginWindow));
+            options.AddPolicy(RateLimitPolicies.PublicApi, context => PerClient(context, PublicApiPermitLimit, PublicApiWindow));
         });
 
         return services;
     }
+
+    // Fixed window, no queue: a rejected request is answered at once instead of holding a connection open.
+    private static RateLimitPartition<string> PerClient(HttpContext context, int permitLimit, TimeSpan window) =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            ClientAddress(context),
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = window, QueueLimit = 0 });
 
     // IPv4 clients can arrive as IPv4-mapped IPv6 (::ffff:203.0.113.7); one key per real address.
     private static string ClientAddress(HttpContext context) =>

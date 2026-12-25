@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using PersonalSite.Application.Common.Abstractions;
+using PersonalSite.Domain.Demos;
 using PersonalSite.Domain.Media;
 using PersonalSite.Domain.Projects;
 using PersonalSite.Infrastructure.Identity;
@@ -14,7 +15,7 @@ namespace PersonalSite.Infrastructure.Persistence;
 /// Identity tables (users, roles, claims, logins, tokens) live in the same database and migrations as the content.
 /// </summary>
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
-    : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options), IAppDbContext
+    : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options), IAppDbContext, IDemoDbContext
 {
     /// <summary>Key under <c>ConnectionStrings</c> (env var: <c>ConnectionStrings__Default</c>).</summary>
     public const string ConnectionStringName = "Default";
@@ -23,6 +24,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Project> Projects => Set<Project>();
 
     public DbSet<MediaFile> MediaFiles => Set<MediaFile>();
+
+    // The live demos (schema demo; table names in DemoConfigurations). Content services never see these: IAppDbContext
+    // doesn't have them.
+    public DbSet<DemoSandbox> DemoSandboxes => Set<DemoSandbox>();
+
+    public DbSet<CinemaSeat> CinemaSeats => Set<CinemaSeat>();
+
+    public DbSet<GymMember> GymMembers => Set<GymMember>();
+
+    public DbSet<GymLocker> GymLockers => Set<GymLocker>();
+
+    public DbSet<GymCheckIn> GymCheckIns => Set<GymCheckIn>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

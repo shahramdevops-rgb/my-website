@@ -18,6 +18,7 @@ public static class ApiEndpoints
         api.MapSiteEndpoints();
         api.MapResumeEndpoints();
         api.MapProjectEndpoints();
+        api.MapDemoEndpoints();
         api.MapAuthEndpoints();
 
         // Every admin endpoint is mapped inside this group, so the policy is never forgotten on one of them; the

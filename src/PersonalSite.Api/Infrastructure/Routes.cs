@@ -19,6 +19,10 @@ public static class Routes
     /// <summary>The projects' live status, below <see cref="Projects"/> (P6-T8); not the API's own health.</summary>
     public const string ProjectHealth = "/health";
 
+    /// <summary>The live demos (P6-T10): sandbox data only, open to everybody.</summary>
+    public const string Demos = "/demos";
+    public const string DemoReset = "/{key}/reset";
+
     /// <summary>Admin sign-in (P5-T3): <see cref="Login"/>, <see cref="Logout"/> and <see cref="Me"/> are below it.</summary>
     public const string Auth = "/auth";
     public const string Login = "/login";

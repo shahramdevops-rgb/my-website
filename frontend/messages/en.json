@@ -173,6 +173,9 @@
       "checked": "checked {when}"
     }
   },
+  "demos": {
+    "label": "Live demo — sandbox data"
+  },
   "resume": {
     "meta": {
       "title": "Resume — {name}"
