@@ -579,15 +579,28 @@
   post that is or was public may not (`Post.IsComplete`: P7-T3 asks it and answers with an `Error`, because `Publish` throws).
   28 unit tests, 9 on PostgreSQL. Tried once with 2,000 posts: the public list's first page reads 11 rows of the partial index.
 
-- [ ] **P7-T3 PostAdminService**
+- [x] **P7-T3 PostAdminService**
   Scope: create/update/publish/unpublish/delete, tag upsert, SEO fields, re-render HTML on save, revalidation (P6-T6), admin endpoints.
   From P7-T2: load `Tags` (`Include`) before `SetTags`; also `Archive`, and the dashboard's count of posts.
   Done when: service tests pass.
+  Status: done 2026-12-26. `Application/Blog/PostAdminService` (List/Get/Create/Update/ChangeStatus/Delete) behind
+  `/api/admin/posts` (`architecture.md §6`). **Saving and publishing are separate:** the form's fields have no status;
+  `PUT …/{id}/status {status}` publishes, takes back and archives, and may be sent twice. An unfinished draft → 409
+  `post.incomplete` naming the fields; a post that is or was public can't be saved without its excerpt or text.
+  **Tags come as `{slug, name}`:** an unknown slug creates the tag, a known one is reused, and another name for it renames it on
+  all its posts (there is no other place to correct a tag). Tags without posts stay.
+  The list has the filters P7-T4 needs (`lang`, `status`, `search` in the title): a paged list can't be filtered in the browser.
+  `EnumParameter<T>` replaces `DemoKeyParameter` (P7-T5's `?stage=` can use it). 30 tests on PostgreSQL.
+  Learn: idempotent requests.
 
 - [ ] **P7-T4 Admin post editor with live preview**
   Scope: React list (filter by status, search) and editor (title, slug, excerpt, tags, growth stage, cover, SEO fields, Markdown editor in monospace), debounced `POST /api/admin/markdown/preview`, side-by-side on desktop / tabs on mobile, image upload inserting `![alt](/media/...)` at the cursor, save draft / publish.
   From P6-T9: the upload at the cursor exists (`components/admin/projects/ImageUpload.tsx`, `lib/admin/markdown-image.ts`); move the component
   out of `projects/` when the editor uses it too.
+  From P7-T3: "Publish" = save, then `PUT …/status`. Still missing in the API: the preview, and the tags of a language to choose
+  from. Show the known name as soon as a known slug is typed: another name renames the tag everywhere. The `post.*` codes need
+  their words in `api-failure.ts` (`notFound` and `taken` say "project" today), and warn before the slug of a post that was
+  public changes: its old address stops working.
   Done when: preview matches the published output exactly.
 
 - [ ] **P7-T5 Public blog list & tag pages**
@@ -595,6 +608,8 @@
   Done when: pagination correct; empty state designed.
 
 - [ ] **P7-T6 Post page**
+  From P12-T2: posts join the content index here, once their pages exist (the assistant links to them): `ContentOwnerType.Post`,
+  an `IContentSource` for **published** posts only, and a job from every write of `PostAdminService`.
   Scope: title, meta line, cover, TOC (collapsible; sticky on desktop), body typography for RTL with LTR code, server-side code highlighting (Shiki — decide API vs front-end in the task), copy-code button, prev/next, tags.
   Done when: mixed Persian text + English code renders correctly; no highlighting JS shipped to the browser.
   Learn: bidi text (`dir="auto"`, isolation).

@@ -5,12 +5,12 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using PersonalSite.Api.Auth;
 using PersonalSite.Api.Configuration;
-using PersonalSite.Api.Demos;
 using PersonalSite.Api.Infrastructure;
 using PersonalSite.Application.Assistant;
 using PersonalSite.Application.Demos;
 using PersonalSite.Application.Projects;
 using PersonalSite.Application.Site;
+using PersonalSite.Domain.Blog;
 using PersonalSite.Domain.Common;
 using PersonalSite.Domain.Projects;
 using Serilog;
@@ -82,6 +82,8 @@ public static class DependencyInjection
             options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<Language>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ProjectStatus>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<PostStatus>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<GrowthStage>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ProjectHealthState>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<DemoKey>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<CinemaSeatState>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
@@ -106,13 +108,16 @@ public static class DependencyInjection
             .AddSchemaTransformer((schema, context, _) =>
             {
                 // A custom-bound parameter is just "string" to the generator; list its allowed values.
-                if (context.ParameterDescription?.Type == typeof(LanguageParameter))
+                var type = context.ParameterDescription?.Type;
+                type = type is null ? null : Nullable.GetUnderlyingType(type) ?? type;
+                if (type == typeof(LanguageParameter))
                 {
                     schema.Enum = [.. LanguageParameter.Codes.Select(code => (JsonNode)JsonValue.Create(code))];
                 }
-                else if (context.ParameterDescription?.Type == typeof(DemoKeyParameter))
+                else if (type is { IsGenericType: true } && type.GetGenericTypeDefinition() == typeof(EnumParameter<>))
                 {
-                    schema.Enum = [.. DemoKeyParameter.Codes.Select(code => (JsonNode)JsonValue.Create(code))];
+                    schema.Enum = [.. Enum.GetNames(type.GetGenericArguments()[0])
+                        .Select(name => (JsonNode)JsonValue.Create(JsonNamingPolicy.CamelCase.ConvertName(name)))];
                 }
 
                 return Task.CompletedTask;

@@ -256,6 +256,18 @@ public sealed class PostTests
         Should.Throw<ArgumentException>(() => Tag.Create(Language.Fa, Slug.Create("dotnet"), name));
     }
 
+    [Fact]
+    public void RenameTag_NewName_IsTrimmedAndKeepsTheSlug()
+    {
+        var tag = NewTag("dotnet");
+
+        tag.Rename("  .NET ");
+
+        tag.Name.ShouldBe(".NET");
+        tag.Slug.ShouldBe(Slug.Create("dotnet"));
+        Should.Throw<ArgumentException>(() => tag.Rename(" "));
+    }
+
     private static Post NewDraft()
     {
         var post = Post.Create(Language.Fa, Slug.Create("caching"), "Caching", "Why caches lie.");

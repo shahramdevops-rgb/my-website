@@ -15,6 +15,8 @@ public static class Routes
     public const string Resume = "/resume";
     /// <summary>The portfolio: public here, managed under <see cref="Admin"/> with the same name.</summary>
     public const string Projects = "/projects";
+    /// <summary>The blog's posts; so far managed under <see cref="Admin"/> only (P7-T3).</summary>
+    public const string Posts = "/posts";
     public const string ByLanguageAndSlug = "/{lang}/{slug}";
     /// <summary>The projects' live status, below <see cref="Projects"/> (P6-T8); not the API's own health.</summary>
     public const string ProjectHealth = "/health";
@@ -46,6 +48,7 @@ public static class Routes
     public const string ById = "/{id:guid}";
     public const string Order = "/order";
     public const string Featured = "/featured";
+    public const string Status = "/status";
     public const string ContentIndex = "/content-index";
     public const string Rebuild = "/rebuild";
 

@@ -31,4 +31,7 @@ public sealed class Tag : Entity
             Name = Guard.Text(name, NameMaxLength),
         };
     }
+
+    /// <summary>Another name for the same topic, on all of its posts. The slug stays: it is the address of the tag's page.</summary>
+    public void Rename(string name) => Name = Guard.Text(name, NameMaxLength);
 }

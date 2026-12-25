@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using PersonalSite.Api.Configuration;
-using PersonalSite.Api.Demos;
 using PersonalSite.Api.Infrastructure;
 using PersonalSite.Application.Demos;
+using PersonalSite.Domain.Projects;
 
 namespace PersonalSite.Api.Endpoints;
 
@@ -33,7 +33,7 @@ public static class DemoEndpoints
     }
 
     private static async Task<Results<Ok<DemoResetDto>, ProblemHttpResult>> ResetAsync(
-        DemoKeyParameter key, DemoSandboxService sandboxes, CancellationToken ct)
+        EnumParameter<DemoKey> key, DemoSandboxService sandboxes, CancellationToken ct)
     {
         var result = await sandboxes.ResetAsync(key.Value, ct);
         return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error.ToProblem();

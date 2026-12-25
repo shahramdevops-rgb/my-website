@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FluentValidation.Results;
 using PersonalSite.Application.Common.Results;
 
@@ -25,7 +26,7 @@ public static class FieldErrorCodes
 
     /// <summary>
     /// A failed FluentValidation result as an <see cref="Error"/>: each property (camelCase, as in the JSON, e.g.
-    /// <c>techStack[2]</c>) with the error codes of its failed rules.
+    /// <c>techStack[2]</c> or <c>tags[0].slug</c>) with the error codes of its failed rules.
     /// </summary>
     public static Error ToError(this ValidationResult result, string code, string message)
     {
@@ -39,6 +40,6 @@ public static class FieldErrorCodes
                 .ToDictionary(group => group.Key, group => group.Select(failure => failure.ErrorCode).Distinct().ToArray()));
     }
 
-    private static string CamelCase(string name) =>
-        name.Length == 0 ? name : string.Concat(char.ToLowerInvariant(name[0]).ToString(), name[1..]);
+    // Every part of a path: "Tags[0].Slug" is "tags[0].slug" in the JSON.
+    private static string CamelCase(string path) => string.Join('.', path.Split('.').Select(JsonNamingPolicy.CamelCase.ConvertName));
 }

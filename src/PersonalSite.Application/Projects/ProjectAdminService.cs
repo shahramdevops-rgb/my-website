@@ -104,7 +104,7 @@ public sealed class ProjectAdminService(
             }
         }
 
-        if (!await IsImageAsync(command.CoverImageId, ct))
+        if (!await db.IsCoverAllowedAsync(command.CoverImageId, ct))
         {
             return ProjectErrors.CoverNotFound;
         }
@@ -143,7 +143,7 @@ public sealed class ProjectAdminService(
             return ProjectErrors.SlugTaken;
         }
 
-        if (!await IsImageAsync(command.CoverImageId, ct))
+        if (!await db.IsCoverAllowedAsync(command.CoverImageId, ct))
         {
             return ProjectErrors.CoverNotFound;
         }
@@ -267,10 +267,6 @@ public sealed class ProjectAdminService(
     // (language, slug) refuses the second, which then fails as an unexpected error (one admin makes that unlikely).
     private Task<bool> SlugTakenAsync(Language language, Slug slug, Guid exceptId, CancellationToken ct) =>
         db.Projects.AnyAsync(project => project.Language == language && project.Slug == slug && project.Id != exceptId, ct);
-
-    // No cover is fine; a cover must be an uploaded image (a media file with dimensions).
-    private async Task<bool> IsImageAsync(Guid? mediaFileId, CancellationToken ct) =>
-        mediaFileId is not { } id || await db.MediaFiles.AnyAsync(file => file.Id == id && file.Width != null, ct);
 
     private async Task<int> NextSortOrderAsync(Language language, CancellationToken ct) =>
         (await db.Projects.Where(project => project.Language == language).MaxAsync(project => (int?)project.SortOrder, ct) ?? -1) + 1;

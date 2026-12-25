@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.FeatureManagement;
 using PersonalSite.Application.Admin;
 using PersonalSite.Application.Assistant;
+using PersonalSite.Application.Blog;
 using PersonalSite.Application.Demos;
 using PersonalSite.Application.Media;
 using PersonalSite.Application.Projects;
@@ -37,6 +38,11 @@ public static class DependencyInjection
         services.AddScoped<ProjectAdminService>();
         services.AddScoped<ProjectService>();
         services.AddScoped<ProjectHealthService>();
+
+        services.AddSingleton<IValidator<CreatePostCommand>, CreatePostCommandValidator>();
+        services.AddSingleton<IValidator<UpdatePostCommand>, UpdatePostCommandValidator>();
+        services.AddScoped<PostAdminService>();
+
         services.AddScoped<DemoSandboxService>();
         services.AddScoped<CinemaService>();
         services.AddSingleton<GymFeed>();

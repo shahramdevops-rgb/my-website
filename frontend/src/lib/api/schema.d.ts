@@ -399,6 +399,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The posts of every status, paged, the last changed first; optionally of one language or status, or with a word in the title. */
+        get: operations["ListAdminPosts"];
+        put?: never;
+        /** Creates a draft, or a translation of a post when translationGroup is set. */
+        post: operations["CreatePost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/posts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One post with everything the editor needs. */
+        get: operations["GetAdminPost"];
+        /** Replaces every editable field of a post; status, language and translation group stay. */
+        put: operations["UpdatePost"];
+        post?: never;
+        /** Deletes one post; its translations, tags and images stay. */
+        delete: operations["DeletePost"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/posts/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Publishes the post as it was last saved, takes it back to a draft, or archives it. */
+        put: operations["ChangePostStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/content-index": {
         parameters: {
             query?: never;
@@ -527,6 +581,13 @@ export interface components {
             question: string;
         };
         /**
+         * @description Publishes a post, takes it back to a draft or archives it. It names the wanted status, not a step, so sending it twice
+         *     does no harm.
+         */
+        ChangePostStatusCommand: {
+            status: components["schemas"]["PostStatus"];
+        };
+        /**
          * @description The hall as one visitor sees it, row by row. `HoldSecondsLeft` says how long until the first of their holds ends;
          *     `null` when they hold none. A duration, not a time: the clock of the visitor's device may be wrong.
          */
@@ -578,6 +639,26 @@ export interface components {
             updatedAt: null | string;
         };
         /**
+         * @description A new draft. Pass TranslationGroup of an existing post to add its translation in
+         *     Language; leave it null for a new post. Language and group never change afterwards.
+         */
+        CreatePostCommand: {
+            language: components["schemas"]["Language"];
+            /** Format: uuid */
+            translationGroup: null | string;
+            slug: string;
+            title: string;
+            excerpt: string;
+            bodyMarkdown: string;
+            growthStage: components["schemas"]["GrowthStage"];
+            tags: components["schemas"]["PostTagDto"][];
+            /** Format: uuid */
+            coverImageId: null | string;
+            seoTitle: null | string;
+            seoDescription: null | string;
+            allowComments: boolean;
+        };
+        /**
          * @description A new project. Pass TranslationGroup of an existing project to add its translation in
          *     Language; leave it null for a new project. Language and group never change afterwards.
          */
@@ -620,6 +701,12 @@ export interface components {
         FeatureProjectCommand: {
             isFeatured: boolean;
         };
+        /**
+         * @description How finished a post's thinking is, told to the reader openly: the blog is a digital garden, where a short note may be
+         *     published and grow later. Independent of PostStatus. Stored as a string.
+         * @enum {unknown}
+         */
+        GrowthStage: "seedling" | "budding" | "evergreen";
         GymCheckInRequest: {
             /** Format: int32 */
             memberNumber: number;
@@ -714,6 +801,18 @@ export interface components {
             altText: null | string;
         };
         /** @description One page of a list, with what a pager needs to draw itself. */
+        PagedListOfPostListItemDto: {
+            items: components["schemas"]["PostListItemDto"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        /** @description One page of a list, with what a pager needs to draw itself. */
         PagedListOfProjectListItemDto: {
             items: components["schemas"]["ProjectListItemDto"][];
             /** Format: int32 */
@@ -736,6 +835,69 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+        };
+        /**
+         * @description Everything the admin's editor needs: the editable fields as UpdatePostCommand takes them, plus the status
+         *     and what the server derived (rendered HTML, reading time, cover URL, dates).
+         */
+        PostDetailsDto: {
+            /** Format: uuid */
+            id: string;
+            language: components["schemas"]["Language"];
+            /** Format: uuid */
+            translationGroup: string;
+            slug: string;
+            title: string;
+            excerpt: string;
+            bodyMarkdown: string;
+            bodyHtml: string;
+            /** Format: int32 */
+            readingMinutes: number;
+            status: components["schemas"]["PostStatus"];
+            growthStage: components["schemas"]["GrowthStage"];
+            tags: components["schemas"]["PostTagDto"][];
+            /** Format: uuid */
+            coverImageId: null | string;
+            coverImageUrl: null | string;
+            seoTitle: null | string;
+            seoDescription: null | string;
+            allowComments: boolean;
+            /** Format: date-time */
+            publishedAt: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        /** @description A row of the admin's post list. */
+        PostListItemDto: {
+            /** Format: uuid */
+            id: string;
+            language: components["schemas"]["Language"];
+            /** Format: uuid */
+            translationGroup: string;
+            slug: string;
+            title: string;
+            status: components["schemas"]["PostStatus"];
+            growthStage: components["schemas"]["GrowthStage"];
+            /** Format: date-time */
+            publishedAt: null | string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        /**
+         * @description Who can read a post; only a PostStatus.Published one is public. Stored as a string (rules.md §5), so the order here
+         *     can change safely.
+         * @enum {unknown}
+         */
+        PostStatus: "draft" | "published" | "archived";
+        /**
+         * @description A tag of a post, in the post's language. The slug says which tag it is, so a slug that exists means that tag, and
+         *     another name for it renames it on all of its posts.
+         */
+        PostTagDto: {
+            slug: string;
+            name: string;
         };
         ProblemDetails: {
             type?: null | string;
@@ -1001,6 +1163,20 @@ export interface components {
             level: number;
             id: string;
             text: string;
+        };
+        /** @description Replaces every editable field of an existing post (a PUT: the form sends the whole post). */
+        UpdatePostCommand: {
+            slug: string;
+            title: string;
+            excerpt: string;
+            bodyMarkdown: string;
+            growthStage: components["schemas"]["GrowthStage"];
+            tags: components["schemas"]["PostTagDto"][];
+            /** Format: uuid */
+            coverImageId: null | string;
+            seoTitle: null | string;
+            seoDescription: null | string;
+            allowComments: boolean;
         };
         /** @description Replaces every editable field of an existing project (a PUT: the form sends the whole project). */
         UpdateProjectCommand: {
@@ -2513,6 +2689,411 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListAdminPosts: {
+        parameters: {
+            query?: {
+                lang?: "fa" | "en";
+                status?: "draft" | "published" | "archived";
+                search?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedListOfPostListItemDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CreatePost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePostCommand"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostDetailsDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetAdminPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostDetailsDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdatePost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePostCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostDetailsDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DeletePost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ChangePostStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePostStatusCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostDetailsDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1183,6 +1183,18 @@ CREATE UNIQUE INDEX ON demo.gym_checkins (locker_number) WHERE checked_out_at IS
 ```
 **Try it:** `curl -N http://localhost:5080/api/demos/gym/stream`, then use the demo in a browser and watch the lines arrive.
 
+### 7.31 Requests that may arrive twice (P7-T3)
+A click is sent twice, or the answer gets lost and the browser tries again. A request is **idempotent** when sending it twice ends
+in the same state as sending it once. HTTP promises that for `PUT` and `DELETE`, but the code has to keep the promise:
+```http
+PUT /api/admin/posts/{id}/status   {"status": "published"}   # names the goal: the second one changes nothing
+POST /api/admin/posts/{id}/toggle-published                  # names a step: the second one takes the post off the site
+```
+`Post.Publish(now)` keeps its part with `PublishedAt ??= now`: publishing again never moves the date.
+**Tags work the same way** (*upsert* = update or insert): the form sends all tags the post should have. An unknown slug is inserted, a
+known one is used, and the pairs that are missing are removed. Creating a post is the exception: `POST` twice would be two posts, so
+the unique slug refuses the second.
+
 ---
 
 ## Part 8 — AI

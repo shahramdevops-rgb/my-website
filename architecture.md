@@ -171,7 +171,8 @@ PersonalSite.Application/
 │                     IContentVectorSearch, SiteText (options: text of the front-end's pages)
 ├─ Assistant/         the public assistant (P12-T8, §5.7): AssistantService, AssistantPrompt, ModelReply, AssistantEvents
 │                     (what is streamed), IAssistantBudget, AssistantOptions
-├─ Blog/  Projects/  Contact/  Newsletter/
+├─ Blog/              PostAdminService (P7-T3): commands, DTOs, errors, validators beside it
+├─ Projects/  Contact/  Newsletter/
 └─ Features/          FeatureFlags.cs (string constants), NeedContentIndexAsync (does any AI feature search the index?)
 
 PersonalSite.Infrastructure/
@@ -199,9 +200,10 @@ PersonalSite.Api/
 ├─ Endpoints/                    one static class per feature: SiteEndpoints, ProjectEndpoints, BlogEndpoints,
 │                                AdminPostEndpoints, AuthEndpoints, DemoEndpoints, ResumeEndpoints, CurlCardEndpoint,
 │                                LlmsTxtEndpoint, HealthEndpoints, McpEndpoints (P12) — mapped under MapGroup("/api")
-├─ Demos/                        DemoSession (visitor id in a cookie), DemoKeyParameter (strict cinema|gym binding)
+├─ Demos/                        DemoSession (visitor id in a cookie)
 ├─ Infrastructure/               SecurityHeadersMiddleware (API responses), HealthProbe, Routes (path constants),
-│                                LanguageParameter (strict fa|en binding for `lang`), RequestLogLevel (a visitor who hangs
+│                                LanguageParameter (strict fa|en binding for `lang`), EnumParameter<T> (the same for any enum),
+│                                RequestLogLevel (a visitor who hangs
 │                                up is no error in the log), EventStreams (`no-transform` on every Server-Sent Events answer),
 │                                OpenApiGeneration (build-time doc run), OpenApiLineEndings (
  in descriptions)
@@ -359,6 +361,8 @@ The `Slug` value object (P6-T1) is the one place the rule lives: words of `a-z0-
    with the **same** `IMarkdownRenderer` → preview is identical to production.
 3. Save → `POST /api/admin/posts` → `PostAdminService.CreateAsync` → FluentValidation → slug check → render → save →
    `IFrontendRevalidator.RevalidateAsync(["blog", "post:{id}"])` → Next drops those cached fetches.
+4. Publish → `PUT /api/admin/posts/{id}/status` `{"status": "published"}`: a step of its own, so saving never publishes. It
+   works on what was saved last; "publish" in the editor therefore saves first.
 
 ### 5.3 Comment submission
 1. The post page (server) asks the API for a signed form token (Data Protection, issued at render) and renders the
@@ -515,6 +519,7 @@ configured locales (`fa`, `en`), anything else is a 404. Admin routes live under
 | `/media/{key}` | uploaded files: only keys with a `media_files` row; `public, max-age=31536000, immutable` (P6-T3) |
 | `/api/admin/media` | `POST` multipart (`file`, `altText`): JPEG/PNG/WebP by magic bytes, ≤ 5 MB, ≤ 10,000 px; own body limit (P6-T3) |
 | `/api/admin/projects`, `/api/admin/projects/{id}` | `GET` (paged: `page`, `pageSize` ≤ 100) · `POST` (201 + Location; `translationGroup` = add a translation) · `GET`/`PUT`/`DELETE` by id (P6-T4) · `PUT …/order` (`{language, ids}` = every project of the language, first to last) · `PUT …/{id}/featured` (P6-T5). Errors: `project.invalid` 400 with `errors: {field: [code]}` (`Common/Validation/FieldErrorCodes`), `project.slug_taken`/`translation_exists`/`order_outdated` 409, `project.featured_archived` 400, `project.not_found` 404. Enums in JSON are camelCase strings (`fa`, `inProgress`, `gym`) |
+| `/api/admin/posts`, `/api/admin/posts/{id}` | `GET` (paged, last changed first; `lang`, `status`, `search` = part of the title) · `POST` (always a draft; 201 + Location) · `GET`/`PUT`/`DELETE` by id · `PUT …/{id}/status` `{status}` (P7-T3; table in §4.1). `tags: [{slug, name}]` = all tags of the post: unknown slug → new tag, known slug with another name → renamed everywhere. Errors: `post.invalid`/`cover_not_found`/`translation_group_not_found` 400, `post.slug_taken`/`translation_exists`/`incomplete`/`draft_not_archivable` 409, `post.not_found` 404 |
 | `/api/admin/content-index` | `GET`: size, model and state of the content index · `POST …/rebuild`: 202, computes every embedding again; 409 `content_index.disabled` while no feature needs it (P12-T2) |
 | `/health`, `/health/ready` | infra (not routed publicly by Caddy in prod except `/health`) |
 
