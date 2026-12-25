@@ -15,7 +15,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "format": "prettier --write .",
-    "gen:api": "openapi-typescript ../openapi/v1.json --output src/lib/api/schema.d.ts"
+    "gen:api": "openapi-typescript ../openapi/v1.json --output src/lib/api/schema.d.ts",
+    "gen:content": "vitest run src/lib/content/site-text.test.ts --update"
   },
   "dependencies": {
     "@mdx-js/loader": "3.1.1",
@@ -32,6 +33,7 @@
     "three": "0.186.1"
   },
   "devDependencies": {
+    "@mdx-js/mdx": "3.1.1",
     "@playwright/test": "1.64.1",
     "@tailwindcss/postcss": "4.3.3",
     "@testing-library/dom": "10.4.2",

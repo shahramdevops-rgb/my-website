@@ -1,0 +1,43 @@
+<!--
+  Fetches the local embedding model (P12-T1, ADR-014) into models/multilingual-e5-small/ (git-ignored, 123 MB):
+    dotnet msbuild models/embedding-model.proj
+  Run once after a clone; CI and the Dockerfile run the same command. Files that are already there are not fetched
+  again. This is build time only: the running app never downloads anything (CLAUDE.md §9).
+  Each URL names an exact revision and each file must have the SHA-256 below, so every build gets the same bytes.
+  Origin and licence: README.md in this folder.
+-->
+<Project DefaultTargets="Fetch">
+
+  <PropertyGroup>
+    <ModelDirectory>$(MSBuildThisFileDirectory)multilingual-e5-small/</ModelDirectory>
+    <PartialDirectory>$(ModelDirectory).partial/</PartialDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ModelFile Include="model.onnx">
+      <Url>https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34fb83930e26aab4e9ac3899aa1fa78/onnx/model_quantized.onnx</Url>
+      <Sha256>f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193</Sha256>
+    </ModelFile>
+    <ModelFile Include="sentencepiece.bpe.model">
+      <Url>https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/sentencepiece.bpe.model</Url>
+      <Sha256>cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865</Sha256>
+    </ModelFile>
+  </ItemGroup>
+
+  <Target Name="Fetch">
+    <ItemGroup>
+      <MissingModelFile Include="@(ModelFile)" Condition="!Exists('$(ModelDirectory)%(Identity)')" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Downloaded and checked under .partial, then copied: a file with its final name is always complete and verified. -->
+  <Target Name="Download" AfterTargets="Fetch" Condition="'@(MissingModelFile)' != ''">
+    <DownloadFile SourceUrl="%(MissingModelFile.Url)" DestinationFolder="$(PartialDirectory)"
+                  DestinationFileName="%(MissingModelFile.Identity)" Retries="3" SkipUnchangedFiles="false" />
+    <VerifyFileHash File="$(PartialDirectory)%(MissingModelFile.Identity)" Algorithm="SHA256" Hash="%(MissingModelFile.Sha256)" />
+    <Copy SourceFiles="$(PartialDirectory)%(MissingModelFile.Identity)" DestinationFolder="$(ModelDirectory)" />
+    <RemoveDir Directories="$(PartialDirectory)" />
+    <Message Importance="high" Text="Embedding model ready: $(ModelDirectory)" />
+  </Target>
+
+</Project>

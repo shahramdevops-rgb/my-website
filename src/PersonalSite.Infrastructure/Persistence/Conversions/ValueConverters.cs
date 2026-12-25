@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using PersonalSite.Domain.Common;
+using Pgvector;
 
 namespace PersonalSite.Infrastructure.Persistence.Conversions;
 
@@ -29,3 +30,8 @@ internal sealed class SlugConverter() : ValueConverter<Slug, string>(
 internal sealed class AbsoluteUriConverter() : ValueConverter<Uri, string>(
     uri => uri.OriginalString,
     text => new Uri(text, UriKind.Absolute));
+
+/// <summary>An embedding as pgvector's own type, which the Domain doesn't know.</summary>
+internal sealed class VectorConverter() : ValueConverter<ReadOnlyMemory<float>, Vector>(
+    numbers => new Vector(numbers),
+    vector => vector.Memory);

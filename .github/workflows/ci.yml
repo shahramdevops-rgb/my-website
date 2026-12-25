@@ -23,6 +23,7 @@ permissions:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
+  ORT_DISABLE_TELEMETRY: "1"
 
 jobs:
   build-and-test:
@@ -78,6 +79,17 @@ jobs:
             echo "::error::Vulnerable NuGet packages found (see the report above). Update them in Directory.Packages.props."
             exit 1
           fi
+
+      # The embedding model isn't in git (models/README.md). Its URLs and checksums are in the hashed file, so the cache
+      # is replaced exactly when the model changes.
+      - name: Cache embedding model
+        uses: actions/cache@v6
+        with:
+          path: models/multilingual-e5-small
+          key: embedding-model-${{ hashFiles('models/embedding-model.proj') }}
+
+      - name: Fetch embedding model
+        run: dotnet msbuild models/embedding-model.proj
 
       - name: Test
         run: dotnet test --no-build --configuration Release

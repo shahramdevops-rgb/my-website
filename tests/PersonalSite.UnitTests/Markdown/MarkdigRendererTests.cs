@@ -1,5 +1,6 @@
 using AngleSharp.Html.Parser;
 using Microsoft.Extensions.Options;
+using PersonalSite.Application.Common.Abstractions;
 using PersonalSite.Application.Site;
 using PersonalSite.Infrastructure.Markdown;
 
@@ -181,6 +182,60 @@ public sealed class MarkdigRendererTests
         rendered.TableOfContents.ShouldBeEmpty();
         rendered.ReadingMinutes.ShouldBe(0);
     }
+
+    [Fact]
+    public void Sections_CaseStudy_CutsAtHeadingsAndKeepsOnlyText()
+    {
+        const string markdown = """
+            Intro with **bold** and [a link](https://example.com).
+
+            ## The problem
+
+            First line
+            of a paragraph &amp; more.
+
+            - one
+            - two with `code`
+
+            ### Numbers
+
+            | What | Value |
+            |---|---|
+            | Lockers | 72 |
+
+            ## Only code
+
+            ```csharp
+            var secret = 1;
+            ```
+
+            #### Deeper heading
+
+            > Quoted.
+            """;
+
+        _renderer.Sections(markdown).ShouldBe(
+        [
+            new MarkdownSection(null, null, "Intro with bold and a link."),
+            new MarkdownSection("the-problem", "The problem", "First line of a paragraph & more.\none\ntwo with code"),
+            new MarkdownSection("numbers", "Numbers", "What, Value\nLockers, 72"),
+            new MarkdownSection("only-code", "Only code", "Deeper heading\nQuoted."),
+        ]);
+    }
+
+    [Fact]
+    public void Sections_Headings_HaveTheIdsOfTheRenderedPage()
+    {
+        const string markdown = "## مشکل اصلی\n\nمتن\n\n## One\n\na\n\n## One\n\nb";
+
+        _renderer.Sections(markdown).Select(section => section.Id)
+            .ShouldBe(_renderer.Render(markdown).TableOfContents.Select(entry => entry.Id));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("## Heading without text")]
+    public void Sections_WithoutText_AreLeftOut(string markdown) => _renderer.Sections(markdown).ShouldBeEmpty();
 
     // Checked on the parsed result, as a browser would see it, not by searching the text: "&lt;script&gt;" shown as
     // text is harmless, while a real element or attribute is not.

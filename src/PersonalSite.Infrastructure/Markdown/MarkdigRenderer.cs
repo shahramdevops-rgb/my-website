@@ -4,6 +4,7 @@ using AngleSharp.Dom;
 using Ganss.Xss;
 using Markdig;
 using Markdig.Extensions.AutoIdentifiers;
+using Markdig.Extensions.Tables;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
@@ -91,6 +92,31 @@ internal sealed partial class MarkdigRenderer : IMarkdownRenderer
     {
         ArgumentNullException.ThrowIfNull(markdown);
         return TableOfContents(Markdig.Markdown.Parse(markdown, _pipeline));
+    }
+
+    public IReadOnlyList<MarkdownSection> Sections(string markdown)
+    {
+        ArgumentNullException.ThrowIfNull(markdown);
+
+        var sections = new List<(string? Id, string? Heading, List<string> Lines)> { (null, null, []) };
+        foreach (var block in Markdig.Markdown.Parse(markdown, _pipeline))
+        {
+            if (block is HeadingBlock { Level: 2 or 3, Inline: { } title } heading)
+            {
+                sections.Add((heading.GetAttributes().Id, PlainText(title), []));
+            }
+            else
+            {
+                sections[^1].Lines.AddRange(TextLines(block));
+            }
+        }
+
+        return
+        [
+            .. sections
+                .Where(section => section.Lines.Count > 0)
+                .Select(section => new MarkdownSection(section.Id, section.Heading, string.Join('\n', section.Lines))),
+        ];
     }
 
     /// <summary>Steps 2 and 3 on any HTML; internal so tests can check them without Markdig in front.</summary>
@@ -191,6 +217,21 @@ internal sealed partial class MarkdigRenderer : IMarkdownRenderer
             .Select(item => new TocEntry(item.heading.Level, item.id!, PlainText(item.heading.Inline!))),
     ];
 
+    /// <summary>A block's text, one line per paragraph, list item or table row; nothing for code.</summary>
+    private static IEnumerable<string> TextLines(Block block)
+    {
+        var lines = block switch
+        {
+            // Its cells side by side: a value without the name of its row says nothing.
+            TableRow row => [string.Join(", ", row.SelectMany(TextLines))],
+            ContainerBlock container => container.SelectMany(TextLines),
+            CodeBlock => [],
+            LeafBlock { Inline: { } inlines } => [PlainText(inlines)],
+            _ => [],
+        };
+        return lines.Where(line => line.Length > 0);
+    }
+
     private static string PlainText(ContainerInline inlines)
     {
         var text = new StringBuilder();
@@ -203,6 +244,9 @@ internal sealed partial class MarkdigRenderer : IMarkdownRenderer
                     break;
                 case CodeInline code:
                     text.Append(code.Content);
+                    break;
+                case HtmlEntityInline entity:
+                    text.Append(entity.Transcoded);
                     break;
                 case LineBreakInline:
                     text.Append(' ');

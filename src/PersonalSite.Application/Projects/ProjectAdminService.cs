@@ -5,6 +5,7 @@ using PersonalSite.Application.Common.Caching;
 using PersonalSite.Application.Common.Paging;
 using PersonalSite.Application.Common.Results;
 using PersonalSite.Application.Media;
+using PersonalSite.Application.Search;
 using PersonalSite.Domain.Common;
 using PersonalSite.Domain.Projects;
 
@@ -13,13 +14,14 @@ namespace PersonalSite.Application.Projects;
 /// <summary>
 /// The admin's project use cases. Every write follows the same order: validate the input (field errors) → check
 /// what needs the database (slug free, cover exists) → change the entity through its own methods → save once → tell
-/// the front-end which cached data is out of date.
+/// the front-end which cached data is out of date. A change of the text also goes to the search index, in the background.
 /// The Markdown body is rendered here, on save, so reads only ever serve the stored HTML (ADR-005).
 /// </summary>
 public sealed class ProjectAdminService(
     IAppDbContext db,
     IMarkdownRenderer markdown,
     IFrontendRevalidator frontend,
+    ContentIndexJobs index,
     IValidator<CreateProjectCommand> createValidator,
     IValidator<UpdateProjectCommand> updateValidator,
     IValidator<ReorderProjectsCommand> reorderValidator)
@@ -114,6 +116,7 @@ public sealed class ProjectAdminService(
 
         db.Projects.Add(project);
         await db.SaveChangesAsync(ct);
+        index.Enqueue(ContentIndexJob.ForProject(project.Id));
         await RevalidateAsync(project.Id);
         return await GetAsync(project.Id, ct);
     }
@@ -147,6 +150,7 @@ public sealed class ProjectAdminService(
 
         Apply(project, command, slug);
         await db.SaveChangesAsync(ct);
+        index.Enqueue(ContentIndexJob.ForProject(project.Id));
         await RevalidateAsync(project.Id);
         return await GetAsync(project.Id, ct);
     }
@@ -211,6 +215,7 @@ public sealed class ProjectAdminService(
             return ProjectErrors.NotFound;
         }
 
+        index.Enqueue(ContentIndexJob.ForProject(id));
         await RevalidateAsync(id);
         return Result.Success;
     }

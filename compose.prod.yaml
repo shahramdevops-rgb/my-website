@@ -4,7 +4,7 @@
 # Differences from dev: images are the release's (built by GitHub Actions, never on the server), no service publishes
 # a port — the server's proxy belongs to another app, Yalfan; it ends HTTPS and hands this site's hostnames to the
 # gateway below (ADR-029, deploy/SHARED-SERVER.md) — every service restarts on its own and has CPU/memory limits, and
-# data lives in the named volumes pgdata/uploads/dpkeys.
+# data lives in the named volumes pgdata-trixie/uploads/dpkeys.
 
 # Container logs are capped (3 x 10 MB per service), so a chatty service can't fill the server's disk.
 x-logging: &logging
@@ -141,11 +141,12 @@ services:
     logging: *logging
     <<: [*limits, *hardening]
     # The official image's entrypoint starts as root, fixes the data directory's owner and switches to the
-    # "postgres" user (su-exec): it needs these powers back, and nothing else. PostgreSQL itself runs unprivileged.
+    # "postgres" user (gosu): it needs these powers back, and nothing else. PostgreSQL itself runs unprivileged.
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     tmpfs:
-      # The server's unix socket (pg_dump/psql in backup.sh connect through it) and temp files.
-      - /var/run/postgresql:uid=70,gid=70,mode=2777,size=1m
+      # The server's unix socket (pg_dump/psql in backup.sh connect through it) and temp files. 999 = "postgres" in the
+      # Debian image (70 in Alpine's).
+      - /var/run/postgresql:uid=999,gid=999,mode=2777,size=1m
       - /tmp:size=64m
     # Only on the internal backend network: the frontend can't reach PostgreSQL at all, and the database has no route
     # to the internet or the host. No ports either (the dev override's 5433 is not loaded).
