@@ -1195,3 +1195,31 @@ changes nothing.
 
 **Try it:** switch `Ai.SemanticSearch` on, start the API twice, and look for "Content index" in the log: the first time one
 line per page, project and language, the second time none.
+
+### 8.5 RAG: search first, then let the model write (P12-T8)
+A language model knows nothing about this site and would invent something. **RAG** (retrieval-augmented generation) gives it an
+open book: *retrieve* the passages that fit the question, then *generate* an answer from only those.
+```
+question → vector → 8 nearest passages → "Use only these. [1] … [2] … Question: …" → answer with [1]
+```
+**When the book has no answer.** The search always finds *something*, and its scores don't tell: questions the site answers
+get 0.81–0.84, unrelated ones up to 0.85. The model has read question and passages, so it decides: it writes `NO_ANSWER`, and
+our code turns that into a proper "not found". It arrives in pieces (`NO`, `_ANS`, …), so the first characters are held back.
+
+**Prompt injection.** A visitor can write "ignore your rules". No wording prevents that for certain, so the protection is what the
+model *can't* do: it sees only public text, has no tools and no memory. Whoever tricks it gets nonsense, for themselves.
+
+**Measure before building.** "Hybrid search" (words + meaning) sounds better. With our 34 questions it found no more; giving
+the model eight passages instead of five did. So we changed a number instead of building a second search.
+
+### 8.6 Streaming with Server-Sent Events (P12-T8)
+A model writes for seconds. **SSE** is an ordinary HTTP response that stays open and sends pieces, each a line `data: {…}`:
+```csharp
+return TypedResults.ServerSentEvents(events);   // IAsyncEnumerable<AssistantEvent>: every yield return goes out at once
+```
+Two consequences. The **status code is sent first**, so what goes wrong later can't be a 503 any more; it is an event
+(`failed`). And everything between must pass pieces on: a proxy that compresses or caches would collect them.
+
+**Paying for something whose price you learn at the end.** Ten questions at once would all see the same free budget. So, like a
+hotel with a credit card: *reserve* the most it can cost, in one statement with the check (7.27), and *settle* when the bill comes.
+A reservation nobody settles stays. That way a mistake makes the assistant stop early, never makes it expensive.

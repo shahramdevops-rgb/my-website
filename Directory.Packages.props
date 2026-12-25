@@ -46,6 +46,10 @@
     <PackageVersion Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
     <PackageVersion Include="Microsoft.ML.Tokenizers" Version="3.0.0" />
 
+    <!-- The client of the outside chat model (P12-T8), behind IChatClient; MIT. Brings the OpenAI SDK, which speaks to any
+         provider with OpenAI's API. Same version as the Abstractions above. -->
+    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="10.11.1" />
+
     <!-- The vector type and its operators in LINQ (P12-T2); MIT. The database's half is the image in compose.yaml. -->
     <PackageVersion Include="Pgvector.EntityFrameworkCore" Version="0.3.0" />
 

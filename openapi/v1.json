@@ -919,6 +919,87 @@
         }
       }
     },
+    "/api/assistant/messages": {
+      "post": {
+        "tags": [
+          "Assistant"
+        ],
+        "summary": "Answers one question from the site's own text, as Server-Sent Events: the passages found, the answer piece by piece, the facts.",
+        "operationId": "AskAssistant",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantQuestion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/SseItemOfAssistantEvent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -1903,6 +1984,241 @@
           }
         },
         "description": "Counts on the admin dashboard; each links to its admin page (P5-T5)."
+      },
+      "AssistantEvent": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/AssistantEventAssistantPassages"
+          },
+          {
+            "$ref": "#/components/schemas/AssistantEventAssistantText"
+          },
+          {
+            "$ref": "#/components/schemas/AssistantEventAssistantDone"
+          },
+          {
+            "$ref": "#/components/schemas/AssistantEventAssistantFailed"
+          }
+        ],
+        "description": "One part of an answer. The order is always: AssistantPassages once, AssistantText any number\nof times, then exactly one of AssistantDone and AssistantFailed. A stream that ends without\neither was cut off on the way.",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "passages": "#/components/schemas/AssistantEventAssistantPassages",
+            "text": "#/components/schemas/AssistantEventAssistantText",
+            "done": "#/components/schemas/AssistantEventAssistantDone",
+            "failed": "#/components/schemas/AssistantEventAssistantFailed"
+          }
+        }
+      },
+      "AssistantEventAssistantDone": {
+        "required": [
+          "outcome",
+          "cited",
+          "facts"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "done"
+            ],
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/AssistantOutcome"
+          },
+          "cited": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "facts": {
+            "$ref": "#/components/schemas/AssistantFacts"
+          }
+        },
+        "description": "The answer is complete. Cited: the numbers of the passages it refers to, in order of appearance."
+      },
+      "AssistantEventAssistantFailed": {
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "failed"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/AssistantFailure"
+          }
+        },
+        "description": "There is no (complete) answer. The passages sent before are still worth showing."
+      },
+      "AssistantEventAssistantPassages": {
+        "required": [
+          "passages"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "passages"
+            ],
+            "type": "string"
+          },
+          "passages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantPassage"
+            }
+          }
+        },
+        "description": "What the search found and the model gets to read, best first. Sent at once, before the model is asked."
+      },
+      "AssistantEventAssistantText": {
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "text"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "description": "The next piece of the answer, to be put behind the ones before. Plain text, no Markdown."
+      },
+      "AssistantFacts": {
+        "required": [
+          "embeddingMs",
+          "searchMs",
+          "model",
+          "firstTextMs",
+          "modelMs",
+          "inputTokens",
+          "outputTokens"
+        ],
+        "type": "object",
+        "properties": {
+          "embeddingMs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "searchMs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "firstTextMs": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "modelMs": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "inputTokens": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "outputTokens": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        },
+        "description": "How the answer came about, all of it measured (ADR-018): milliseconds per step, FirstTextMs and\nModelMs counted from the call of the model. The last five are null when the model wasn't asked;\nthe token counts also when the provider didn't report them."
+      },
+      "AssistantFailure": {
+        "enum": [
+          "budgetSpent",
+          "unavailable"
+        ]
+      },
+      "AssistantOutcome": {
+        "enum": [
+          "answered",
+          "notFound"
+        ]
+      },
+      "AssistantPassage": {
+        "required": [
+          "number",
+          "title",
+          "heading",
+          "path",
+          "text",
+          "similarity"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "heading": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "similarity": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "A piece of the site's text. The answer refers to it as `[Number]`, counted from 1.\nPath is the address without the language. Similarity only says something in\ncomparison with the others: this model gives unrelated texts about 0.8 too."
+      },
+      "AssistantQuestion": {
+        "required": [
+          "language",
+          "question"
+        ],
+        "type": "object",
+        "properties": {
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "question": {
+            "type": "string"
+          }
+        },
+        "description": "What a visitor asks. The answer is looked up and written in Language."
       },
       "CinemaHallDto": {
         "required": [
@@ -3401,6 +3717,33 @@
         },
         "description": "Contact links; `null` = not configured, the front-end hides it."
       },
+      "SseItemOfAssistantEvent": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AssistantEvent"
+          },
+          "eventType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "eventId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reconnectionInterval": {
+            "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "TechCategory": {
         "enum": [
           "backend",
@@ -3540,6 +3883,9 @@
     },
     {
       "name": "Demos"
+    },
+    {
+      "name": "Assistant"
     },
     {
       "name": "Auth"

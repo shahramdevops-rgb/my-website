@@ -226,6 +226,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assistant/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answers one question from the site's own text, as Server-Sent Events: the passages found, the answer piece by piece, the facts. */
+        post: operations["AskAssistant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -432,6 +449,82 @@ export interface components {
             unreadMessages: number;
             /** Format: int32 */
             subscribers: number;
+        };
+        /**
+         * @description One part of an answer. The order is always: AssistantPassages once, AssistantText any number
+         *     of times, then exactly one of AssistantDone and AssistantFailed. A stream that ends without
+         *     either was cut off on the way.
+         */
+        AssistantEvent: components["schemas"]["AssistantEventAssistantPassages"] | components["schemas"]["AssistantEventAssistantText"] | components["schemas"]["AssistantEventAssistantDone"] | components["schemas"]["AssistantEventAssistantFailed"];
+        /** @description The answer is complete. Cited: the numbers of the passages it refers to, in order of appearance. */
+        AssistantEventAssistantDone: {
+            /** @enum {string} */
+            type?: "done";
+            outcome: components["schemas"]["AssistantOutcome"];
+            cited: number[];
+            facts: components["schemas"]["AssistantFacts"];
+        };
+        /** @description There is no (complete) answer. The passages sent before are still worth showing. */
+        AssistantEventAssistantFailed: {
+            /** @enum {string} */
+            type?: "failed";
+            reason: components["schemas"]["AssistantFailure"];
+        };
+        /** @description What the search found and the model gets to read, best first. Sent at once, before the model is asked. */
+        AssistantEventAssistantPassages: {
+            /** @enum {string} */
+            type?: "passages";
+            passages: components["schemas"]["AssistantPassage"][];
+        };
+        /** @description The next piece of the answer, to be put behind the ones before. Plain text, no Markdown. */
+        AssistantEventAssistantText: {
+            /** @enum {string} */
+            type?: "text";
+            text: string;
+        };
+        /**
+         * @description How the answer came about, all of it measured (ADR-018): milliseconds per step, FirstTextMs and
+         *     ModelMs counted from the call of the model. The last five are null when the model wasn't asked;
+         *     the token counts also when the provider didn't report them.
+         */
+        AssistantFacts: {
+            /** Format: int32 */
+            embeddingMs: number;
+            /** Format: int32 */
+            searchMs: number;
+            model: null | string;
+            /** Format: int32 */
+            firstTextMs: null | number;
+            /** Format: int32 */
+            modelMs: null | number;
+            /** Format: int64 */
+            inputTokens: null | number;
+            /** Format: int64 */
+            outputTokens: null | number;
+        };
+        /** @enum {unknown} */
+        AssistantFailure: "budgetSpent" | "unavailable";
+        /** @enum {unknown} */
+        AssistantOutcome: "answered" | "notFound";
+        /**
+         * @description A piece of the site's text. The answer refers to it as `[Number]`, counted from 1.
+         *     Path is the address without the language. Similarity only says something in
+         *     comparison with the others: this model gives unrelated texts about 0.8 too.
+         */
+        AssistantPassage: {
+            /** Format: int32 */
+            number: number;
+            title: string;
+            heading: null | string;
+            path: string;
+            text: string;
+            /** Format: double */
+            similarity: number;
+        };
+        /** @description What a visitor asks. The answer is looked up and written in Language. */
+        AssistantQuestion: {
+            language: components["schemas"]["Language"];
+            question: string;
         };
         /**
          * @description The hall as one visitor sees it, row by row. `HoldSecondsLeft` says how long until the first of their holds ends;
@@ -887,6 +980,12 @@ export interface components {
             gitHub: null | string;
             /** Format: uri */
             telegram: null | string;
+        };
+        SseItemOfAssistantEvent: {
+            data?: components["schemas"]["AssistantEvent"];
+            eventType?: null | string;
+            eventId?: null | string;
+            reconnectionInterval?: null | string;
         };
         /**
          * @description Which part of the stack a technology belongs to (P3-T11): it groups the keyboard's keycaps by color and sound.
@@ -1625,6 +1724,75 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AskAssistant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantQuestion"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["SseItemOfAssistantEvent"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

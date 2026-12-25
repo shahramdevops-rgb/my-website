@@ -239,13 +239,20 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   `GET /api/admin/content-index` + `POST …/rebuild`, `ContentIndexCard` on the dashboard; `RetrievalQualityTests` = 34 real questions per
   language on the real model; DB image `pgvector/pgvector:1.0.0-pg17-trixie` with a **new volume `pgdata-trixie`**: the next deploy
   starts empty and needs `backup.sh` before and `restore.sh` after, `deploy/README.md §7`; dev: README).
+  `P12-T8` (public assistant API, `architecture.md §5.7`: `POST /api/assistant/messages` streams Server-Sent Events `passages` → `text`… →
+  `done`|`failed`; `Application/Assistant/AssistantService`: flag → question ≤ 300 → embed → 8 passages → reserve tokens in
+  `assistant_usage` → `IChatClient` → settle; the model writes `NO_ANSWER` when the passages don't say; no hybrid search
+  (measured: no gain); options `Ai:Assistant` (limits) + `Ai:Chat` (provider, all or none; needed at start while `Ai.Chat` is on);
+  rate limit `assistant` 15/IP/hour; nothing of question or answer stored or logged; tests: `FakeChatClient` in
+  `WebAppFactory`, `ChatProviderTests` against a local server; **no real model has answered yet**, P12-T10).
 - **Done in P13 (pulled forward):** `P13-T3` (`.github/dependabot.yml` weekly grouped updates for NuGet/npm/Actions/
   Docker, majors + held-back TS/ESLint ignored; CI fails on vulnerable NuGet packages (transitive too) and on
   high/critical `pnpm audit --prod`).
 - **GitHub:** `main` pushed on 2026-10-23 (fast-forward to the stacked branches); CI green there for the first time.
   Last push 2026-12-24 (`d51da0d`). **Not pushed yet:** everything since (P6-T5…T8, P6-T10…T12, P3-T15, P3-T17, P4-T9, P12-T1,
-  P12-T2). Two branches go on from the merge of 2026-12-25 (`31ca6cb`): `feat/P6-T12-gym-demo` (worktree `../my-website-p6-t10`) and
-  `feat/P12-T8-assistant-api` (worktree `../my-website-p12-t2`); the next task branches off once they are merged.
+  P12-T2, P12-T8), all together since the second merge of 2026-12-25 on `feat/P6-T12-gym-demo` (worktree `../my-website-p6-t10`); the
+  main folder's branch `feat/P6-T7-public-projects` has everything up to the first one (`31ca6cb`). The next task branches off from
+  the newest (or from `main` once it is pushed).
 - **No deploy for now** (Shahram, 2026-12-25): nothing goes to the server until a good part of the site is finished.
 - **Server rules:** the server is Yalfan's and live with real data — nothing named `yalfan` is touched, no global Docker
   clean-up, every server command explained and approved first. **Before anything goes to the server** (deploy, images,
@@ -255,7 +262,7 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   switching branches, and if one is working on this repo, use your own `git worktree` (e2e ports 3100/3101 are shared).
 - **Next task:** Shahram: decide when search engines may list the site (`SITE_NOINDEX=false`), copy backups to the PC, restore
   drill on the server (`deploy/SHARED-SERVER.md §3`, steps 7–9); after the next deploy, enter the gym (demo "Gym"), Yalfan and
-  the cinema (demo "Cinema") in the admin panel (fa + en). Claude: the public assistant, `P12-T8`, `T9`, `T10`, `T11` (ADR-030), then `P6-T9`. Two branches that both add a migration: the one merged second removes and regenerates its own. Shahram may still
+  the cinema (demo "Cinema") in the admin panel (fa + en). Claude: the public assistant, `P12-T9`, `T10`, `T11` (ADR-030), then `P6-T9`. Two branches that both add a migration: the one merged second removes and regenerates its own. Shahram may still
   retune the keyboard by ear/eye (P3-T12 hues in `globals.css`, P3-T13 switch values in `keyboard-sound.ts`).
 - **Accent color:** electric blue (`#4DB5FF` dark / `#0A63C9` light), picked by Claude at Shahram's request; easy to change (`architecture.md §8.1`).
 - **Waiting on Shahram:** the word on the badge of a `live` project: «آنلاین»/"Live" contradicts "Not responding" (P6-T8) beside it,
@@ -264,7 +271,7 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   a photo for About (Shahram sends one later); a check of his two earlier AI
   projects in `resume.*.json` (client name withheld at the client's wish; which one was August and which October 2026, and
   their stack = his usual one, are Claude's reading of his words); whether AI gets its own row and color on the keyboard (P3-T16); the drafted `alsoUsed` descriptions in `resume.*.json`.
-- **Code today:** an API-only ASP.NET Core app (`/health`, `/health/ready`, `GET /api/site`, `GET /api/resume?lang=`, `GET /api/projects` (+ `/health`), `POST /api/demos/{key}/reset`, `/api/demos/cinema`, `/api/demos/gym`; unknown paths → 404
+- **Code today:** an API-only ASP.NET Core app (`/health`, `/health/ready`, `GET /api/site`, `GET /api/resume?lang=`, `GET /api/projects` (+ `/health`), `POST /api/demos/{key}/reset`, `/api/demos/cinema`, `/api/demos/gym`, `POST /api/assistant/messages` (404 while `Ai.Chat` is off); unknown paths → 404
   ProblemDetails; CSP `default-src 'none'`). Every build rewrites `openapi/v1.json` — commit it with contract changes.
   `frontend/` serves `/fa` and `/en` (header/footer shell + the Bento home from `/api/site` and `/api/resume`; pages not
   built yet are not linked, P4-T8); fonts in `src/fonts/`. Contract change = `dotnet build` (→ `openapi/v1.json`) + `pnpm gen:api`, both committed.
@@ -355,7 +362,7 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
 React Three Fiber · openapi-typescript + openapi-fetch · Vitest + Testing Library · Playwright (+ axe).
 **Back-end:** ASP.NET Core 10 (LTS) Minimal APIs · OpenAPI · light Clean Architecture (Domain / Application /
 Infrastructure / Api) · PostgreSQL 17 + EF Core 10 (snake_case) · ASP.NET Identity (cookie, single admin) ·
-Markdig + HtmlSanitizer · ONNX Runtime + Microsoft.Extensions.AI (local embeddings) + pgvector · FluentValidation ·
+Markdig + HtmlSanitizer · ONNX Runtime + Microsoft.Extensions.AI (local embeddings; the assistant's outside model) + pgvector · FluentValidation ·
 Microsoft.FeatureManagement · Serilog · xUnit v3 + Shouldly + NSubstitute + Testcontainers.
 **Ops:** Docker Compose (frontend, api, db; Caddy in dev, the `personalsite` gateway in prod) · Umami · GitHub Actions → GHCR (two images).
 Planned for P12 (approve per task): MCP C# SDK.

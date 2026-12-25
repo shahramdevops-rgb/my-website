@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Lets unit tests call pure helpers such as GymService.LatestMovements without a database. -->
+    <!-- Lets unit tests call internal helpers such as ModelReply and GymService.LatestMovements. -->
     <InternalsVisibleTo Include="PersonalSite.UnitTests" />
   </ItemGroup>
 

@@ -4,10 +4,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using PersonalSite.Application.Assistant;
 using PersonalSite.Application.Common.Abstractions;
 using PersonalSite.Application.Demos;
+using PersonalSite.Application.Features;
 using PersonalSite.Application.Search;
 using PersonalSite.Infrastructure.Ai;
+using PersonalSite.Infrastructure.Assistant;
 using PersonalSite.Infrastructure.Demos;
 using PersonalSite.Infrastructure.Files;
 using PersonalSite.Infrastructure.Frontend;
@@ -37,6 +40,7 @@ public static class DependencyInjection
         services.AddDemoReset();
         services.AddEmbeddings();
         services.AddContentIndex();
+        services.AddAssistant();
 
         // Stateless after construction (pipeline and sanitizer are configured once): one instance for the app.
         services.AddSingleton<IMarkdownRenderer, MarkdigRenderer>();
@@ -69,6 +73,30 @@ public static class DependencyInjection
     {
         services.AddScoped<IContentVectorSearch, PgvectorContentSearch>();
         services.AddHostedService<ContentIndexWorker>();
+    }
+
+    private static void AddAssistant(this IServiceCollection services)
+    {
+        services.AddOptions<AssistantOptions>()
+            .BindConfiguration(AssistantOptions.SectionName)
+            .Validate(options => options.DailyTokenBudget >= 0, "Ai:Assistant:DailyTokenBudget must not be negative.")
+            .Validate(options => options.MaxAnswerTokens > 0, "Ai:Assistant:MaxAnswerTokens must be positive.")
+            .Validate(options => options.Timeout > TimeSpan.Zero, "Ai:Assistant:Timeout must be positive.")
+            .ValidateOnStart();
+
+        services.AddOptions<ChatProviderOptions>()
+            .BindConfiguration(ChatProviderOptions.SectionName)
+            .Validate(options => options.IsValid(), "Ai:Chat: Endpoint (https), ApiKey and Model must be set together.")
+            // Better a release that doesn't start than an assistant that tells every visitor it is out of order.
+            .Validate<IConfiguration>(
+                (options, configuration) => options.IsConfigured || !configuration.GetValue<bool>($"FeatureManagement:{FeatureFlags.AiChat}"),
+                "The flag Ai.Chat is on, but Ai:Chat (Endpoint, ApiKey, Model) is not set.")
+            .ValidateOnStart();
+
+        // Made for many requests at a time; it keeps the connections to the provider open between them.
+        services.AddSingleton(serviceProvider =>
+            OpenAiChatClientFactory.Create(serviceProvider.GetRequiredService<IOptions<ChatProviderOptions>>().Value));
+        services.AddScoped<IAssistantBudget, AssistantBudget>();
     }
 
     private static void AddFrontendRevalidation(this IServiceCollection services)

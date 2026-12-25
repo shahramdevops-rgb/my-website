@@ -759,7 +759,7 @@
   Scope: `IChatClient` against an OpenAI-compatible endpoint (AvalAI today; `Ai:Chat:BaseUrl|ApiKey|Model`, validated when the flag is on, in `.env.example`); admin-only: suggest excerpt + SEO description, suggest tags, draft an English translation (never auto-published); daily token budget; flag `Ai.AdminAssistant` (off). ADR-015.
   Done when: tests with a fake `IChatClient`; budget exceeded → actions disabled; no AI endpoint reachable without `Admin`.
 
-- [ ] **P12-T8 Public assistant: API** (ADR-030)
+- [x] **P12-T8 Public assistant: API** (ADR-030)
   Scope: `POST /api/assistant/messages` (Server-Sent Events): embed the question → search (`IContentVectorSearch`, P12-T2) → prompt with the
   best passages → `IChatClient` (`Ai:Chat:*`, AvalAI today) → stream the answer with its sources. Nothing relevant found →
   "I don't know" without calling the model. **A threshold on the score can't decide that** (measured in P12-T2: best score of
@@ -771,18 +771,29 @@
   Done when: tests with a fake `IChatClient` cover answer + sources, nothing found, budget spent, provider down, flag off
   → 404; a small set of real questions per language is checked for the right source.
   Learn: RAG, chunking, prompt injection, streaming with SSE.
+  Status: done 2026-12-25 (`architecture.md §5.7`): service, prompt, daily budget (migration `AddAssistantUsage`), endpoint, rate
+  limit 15 per hour, provider client (`Microsoft.Extensions.AI.OpenAI`, approved by Shahram). Tried through two Caddys with
+  `encode` like on the server: every piece arrives at once; a visitor who leaves stops the model. **No real model has answered
+  yet**: how well one keeps to the rules (`NO_ANSWER`, citations, Persian) shows with a key, in P12-T10.
+  Decided: 8 passages, no full-text search beside the vectors (measured, §5.7); "I don't know" comes from the model
+  (`NO_ANSWER`); one question = one answer, no conversation; nothing stored or logged of either.
 
 - [ ] **P12-T9 Public assistant: UI**
   Scope: the assistant on Home (the AI card's third part) and a page `/{locale}/assistant`; streamed answer with source
   links, example questions, stop button, and "How was this answered?" (passages, scores, timings). Before the first
   question it says that this is an AI, that it can be wrong, and that the question goes to an outside AI service.
   Clear states for budget spent and service down. Loaded only when opened.
+  From P12-T8: read the stream with `fetch` (it is a POST); the event types are in `schema.d.ts` (`AssistantEvent`). The passages come
+  before the answer and also when it fails: show them as "these pages may help". `GET /api/site` doesn't say yet whether
+  `Ai.Chat` is on. An answer can cite `[2]`, `[1, 3]` or `[۲]`.
   Done when: keyboard and screen reader (answers announced), fa/en, both themes, 360/1440; e2e with the mock API.
 
 - [ ] **P12-T10 Public assistant: way out to the provider and switch on**
   Scope: today no container of this site can reach the internet (`internal` + `isolated` networks). Open one narrow way: only
   the API, only to the provider's host over HTTPS; everything else stays closed. The pgvector image comes earlier, with the first
-  release after `v0.2.0` (`deploy/README.md §7`). `Ai__Chat__*` in `.env`. **Ask Yalfan first**, then Shahram's yes for each server command.
+  release after `v0.2.0` (`deploy/README.md §7`). `Ai__Chat__*` in `.env`. Before that, with the key on Shahram's PC: choose the
+  model by asking it the 34 questions of `questions.json` and some the site can't answer, in both languages; check that the
+  provider accepts `max_completion_tokens` and reports usage in the stream; set the daily budget from the measured tokens and its price. **Ask Yalfan first**, then Shahram's yes for each server command.
   The same way out, to the hosts of the projects' health URLs, brings the live status (P6-T8): then
   `ProjectHealth__Enabled` in `compose.prod.yaml` becomes `"true"`.
   Done when: from the API container the provider answers and any other host fails; the daily budget is tested on the

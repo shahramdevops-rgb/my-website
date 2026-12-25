@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using PersonalSite.Application.Common.Abstractions;
+using PersonalSite.Domain.Assistant;
 using PersonalSite.Domain.Demos;
 using PersonalSite.Domain.Media;
 using PersonalSite.Domain.Projects;
@@ -28,6 +29,9 @@ public sealed partial class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<MediaFile> MediaFiles => Set<MediaFile>();
 
     public DbSet<ContentChunk> ContentChunks => Set<ContentChunk>();
+
+    // Written by AssistantBudget only, so not part of IAppDbContext.
+    public DbSet<AssistantUsage> AssistantUsage => Set<AssistantUsage>();
 
     // The live demos (schema demo; table names in DemoConfigurations). Content services never see these: IAppDbContext
     // doesn't have them.
