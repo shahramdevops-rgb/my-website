@@ -22,6 +22,7 @@ const textPairs: [foreground: string, background: string][] = [
   ["text", "accent-soft"], // tag text
   ["accent", "accent-soft"], // tag text
   ["bg", "accent"], // label on a primary button
+  ["bg", "success"], // the mark on a bought seat (cinema demo)
   // Keycap legends on each category's keycap body (P3-T12): name, key letter, active name.
   ...categories.flatMap((category) =>
     ["text", "muted", "accent"].map((foreground): [string, string] => [

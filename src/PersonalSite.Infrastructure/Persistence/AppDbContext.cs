@@ -14,7 +14,7 @@ namespace PersonalSite.Infrastructure.Persistence;
 /// because a DbContext tracks entities and is not thread-safe. Derives from <c>IdentityDbContext</c>, so the
 /// Identity tables (users, roles, claims, logins, tokens) live in the same database and migrations as the content.
 /// </summary>
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
+public sealed partial class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options), IAppDbContext, IDemoDbContext
 {
     /// <summary>Key under <c>ConnectionStrings</c> (env var: <c>ConnectionStrings__Default</c>).</summary>

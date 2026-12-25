@@ -7,6 +7,7 @@ using PersonalSite.Application.Projects;
 using PersonalSite.Application.Resume;
 using PersonalSite.Domain.Common;
 using PersonalSite.Domain.Media;
+using PersonalSite.Domain.Projects;
 using PersonalSite.Infrastructure.Persistence;
 using PersonalSite.IntegrationTests.Infrastructure;
 using static PersonalSite.IntegrationTests.Projects.ProjectAdminServiceTests;
@@ -95,7 +96,7 @@ public sealed class PublicProjectsTests(WebAppFactory factory)
     [Fact]
     public async Task Endpoints_Anonymous_ShowNothingInternal()
     {
-        var command = NewCommand(Language.En) with { HealthUrl = "https://internal.example.com/health" };
+        var command = NewCommand(Language.En) with { HealthUrl = "https://internal.example.com/health", DemoKey = DemoKey.Cinema };
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             (await scope.ServiceProvider.GetRequiredService<ProjectAdminService>().CreateAsync(command, Ct)).ShouldSucceed();
@@ -112,7 +113,13 @@ public sealed class PublicProjectsTests(WebAppFactory factory)
             body.ShouldNotContain("bodyMarkdown");
         }
 
-        JsonDocument.Parse(details).RootElement.GetProperty("status").GetString().ShouldBe("inProgress");
+        var project = JsonDocument.Parse(details).RootElement;
+        project.GetProperty("status").GetString().ShouldBe("inProgress");
+        // The front-end decides by this name whether the page gets a live demo (P6-T11).
+        project.GetProperty("demoKey").GetString().ShouldBe("cinema");
+        JsonDocument.Parse(list).RootElement.GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("slug").GetString() == command.Slug)
+            .GetProperty("demoKey").GetString().ShouldBe("cinema");
     }
 
     [Theory]

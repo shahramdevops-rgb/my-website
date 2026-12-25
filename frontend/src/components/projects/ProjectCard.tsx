@@ -1,8 +1,10 @@
 import { useTranslations } from "next-intl";
+import { DemoLabel } from "@/components/demos/DemoLabel";
 import { Badge } from "@/components/ui/Badge";
 import { BentoCard } from "@/components/ui/BentoCard";
 import { buttonClassName } from "@/components/ui/button-styles";
 import { ButtonLink } from "@/components/ui/ButtonLink";
+import { isLiveDemo } from "@/lib/demos/live-demos";
 import { Link } from "@/lib/i18n/navigation";
 import type { Project } from "@/lib/projects/get-projects";
 import { cn } from "@/lib/ui/cn";
@@ -35,7 +37,7 @@ export function ProjectCard({
   className,
 }: ProjectCardProps) {
   const t = useTranslations("projects");
-  const { slug, title, summary, status, liveUrl, techStack, cover, liveCheck } = project;
+  const { slug, title, summary, status, liveUrl, techStack, cover, liveCheck, demoKey } = project;
   const headingId = `project-${slug}`;
   const href = `/projects/${slug}`;
 
@@ -69,7 +71,10 @@ export function ProjectCard({
             {title}
           </Link>
         </Heading>
-        <Badge status={status} />
+        <div className="flex flex-wrap gap-2">
+          <Badge status={status} />
+          {isLiveDemo(demoKey) && <DemoLabel />}
+        </div>
       </div>
 
       <p className="text-muted">{summary}</p>

@@ -21,6 +21,7 @@ const project: Project = {
   cover: null,
   startedOn: null,
   finishedOn: null,
+  demoKey: null,
 };
 
 function renderCard(fields: Partial<Project> = {}, lead = false) {
@@ -56,6 +57,16 @@ describe("ProjectCard", () => {
       "href",
       "https://example.com",
     );
+  });
+
+  it.each([
+    ["cinema", 1],
+    ["gym", 0],
+    [null, 0],
+  ] as const)("announces a live demo only when it exists (%s)", (demoKey, labels) => {
+    const card = renderCard({ demoKey });
+
+    expect(within(card).queryAllByText("Live demo — sandbox data")).toHaveLength(labels);
   });
 
   it("says nothing about the live status when nobody checked", () => {

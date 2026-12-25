@@ -142,13 +142,15 @@ function mockProject(n: number, fields: Partial<ProjectDetails>): ProjectDetails
 function initialProjects(): ProjectDetails[] {
   return [
     mockProject(1, { liveUrl: "https://one.example.com", startedOn: "2024-03-01" }),
-    mockProject(2, {}),
+    // Has the live demo, in both languages; must match e2e/cinema-demo.spec.ts.
+    mockProject(2, { demoKey: "cinema" }),
     mockProject(3, { status: "archived" }),
     mockProject(4, {
       language: "fa",
       translationGroup: "00000000-0000-7000-8000-0000000000a2",
       slug: "e2e-project-2",
       title: "نمونه‌کار آزمایشی ۲",
+      demoKey: "cinema",
     }),
   ];
 }
@@ -209,7 +211,8 @@ type PublicProject = components["schemas"]["PublicProjectDto"];
 type PublicProjectDetails = components["schemas"]["PublicProjectDetailsDto"];
 
 function toPublic(project: ProjectDetails): PublicProject {
-  const { slug, title, summary, status, isFeatured, liveUrl, startedOn, finishedOn } = project;
+  const { slug, title, summary, status, isFeatured, liveUrl, startedOn, finishedOn, demoKey } =
+    project;
   const profile = resume(project.language);
   const known = [...profile.techStack, ...profile.alsoUsed];
   return {
@@ -221,6 +224,7 @@ function toPublic(project: ProjectDetails): PublicProject {
     liveUrl,
     startedOn,
     finishedOn,
+    demoKey,
     techStack: project.techStack.flatMap((id) =>
       known.filter((tech) => tech.id === id).map(({ name, category }) => ({ id, name, category })),
     ),
@@ -243,6 +247,7 @@ function toPublicDetails(project: ProjectDetails): PublicProjectDetails {
     finishedOn,
     techStack,
     cover,
+    demoKey: project.demoKey,
     sourceUrl: project.sourceUrl,
     bodyHtml: project.bodyHtml,
     tableOfContents: [...project.bodyHtml.matchAll(/<h2 id="([^"]+)"[^>]*>([^<]+)</g)].map(
@@ -295,6 +300,76 @@ function handlePublicProjects(response: ServerResponse, url: URL): boolean {
   const project = projects.find((other) => other.language === lang && other.slug === slug);
   if (project) json(response, 200, toPublicDetails(project));
   else problem(response, 404, "project.not_found");
+  return true;
+}
+
+// The hall of the cinema demo (P6-T11); must match e2e/cinema-demo.spec.ts, the only file that changes it and which
+// starts every test with a reset of it. One request at a time runs here, so two purchases of one seat can't
+// both win; that the real API gets this right under load is what its integration tests check.
+type CinemaHall = components["schemas"]["CinemaHallDto"];
+type CinemaSeat = CinemaHall["seats"][number];
+type CinemaPurchase = components["schemas"]["CinemaPurchaseRequest"];
+
+function initialSeats(): CinemaSeat[] {
+  return Array.from({ length: 96 }, (_, index) => {
+    const row = Math.floor(index / 12) + 1;
+    const number = (index % 12) + 1;
+    const state = row === 1 && number === 2 ? "sold" : row === 1 && number === 3 ? "held" : "free";
+    return { row, number, state, price: row <= 2 ? 80_000 : row <= 6 ? 120_000 : 150_000 };
+  });
+}
+
+let seats = initialSeats();
+/** Sold behind the visitor's back: their page still shows it free. */
+const soldElsewhere = { row: 8, number: 12 };
+
+function hall(): CinemaHall {
+  const holds = seats.some((seat) => seat.state === "yours");
+  return { seats, holdSecondsLeft: holds ? 180 : null, maxSeats: 6 };
+}
+
+/** /api/demos/cinema/* and the hall's reset; false when the path is not one of them. */
+async function handleCinema(
+  request: IncomingMessage,
+  response: ServerResponse,
+  path: string,
+): Promise<boolean> {
+  if (request.method === "POST" && path === "/api/demos/cinema/reset") {
+    seats = initialSeats();
+    json(response, 200, { resetAt: new Date().toISOString() });
+    return true;
+  }
+  if (request.method === "GET" && path === "/api/demos/cinema") {
+    json(response, 200, hall());
+    return true;
+  }
+
+  if (request.method === "POST" && path === "/api/demos/cinema/purchases") {
+    const { seats: places } = (await readJson(request)) as unknown as CinemaPurchase;
+    const wanted = seats.filter((seat) =>
+      places.some((place) => place.row === seat.row && place.number === seat.number),
+    );
+    if (wanted.some((seat) => seat.state !== "free" && seat.state !== "yours")) {
+      problem(response, 409, "demo.seat_taken");
+      return true;
+    }
+    for (const seat of wanted) seat.state = "bought";
+    json(response, 200, {
+      seats: places,
+      total: wanted.reduce((sum, seat) => sum + seat.price, 0),
+    });
+    return true;
+  }
+
+  const [, row, number] = /^\/api\/demos\/cinema\/seats\/(\d+)\/(\d+)\/hold$/.exec(path) ?? [];
+  const seat = seats.find((other) => other.row === Number(row) && other.number === Number(number));
+  if (!seat) return false;
+  if (seat.row === soldElsewhere.row && seat.number === soldElsewhere.number) seat.state = "sold";
+  if (request.method === "PUT" && seat.state !== "free") problem(response, 409, "demo.seat_taken");
+  else {
+    seat.state = request.method === "PUT" ? "yours" : "free";
+    json(response, 200, hall());
+  }
   return true;
 }
 
@@ -496,6 +571,7 @@ createServer(async (request, response) => {
     return;
   }
   if (await handleAdmin(request, response, url.pathname)) return;
+  if (await handleCinema(request, response, url.pathname)) return;
   if (request.method === "GET" && handlePublicProjects(response, url)) return;
   const lang = url.searchParams.get("lang");
 

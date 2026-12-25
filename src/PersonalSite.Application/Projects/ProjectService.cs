@@ -42,6 +42,7 @@ public sealed class ProjectService(IAppDbContext db, IMarkdownRenderer markdown,
                     .FirstOrDefault(),
                 project.StartedOn,
                 project.FinishedOn,
+                project.DemoKey,
             })
             .ToListAsync(ct);
 
@@ -56,7 +57,8 @@ public sealed class ProjectService(IAppDbContext db, IMarkdownRenderer markdown,
                 ToTech(row.TechStack, language),
                 ToCover(row.Cover),
                 row.StartedOn,
-                row.FinishedOn))],
+                row.FinishedOn,
+                row.DemoKey))],
             page.Page,
             page.PageSize,
             total);
@@ -106,6 +108,7 @@ public sealed class ProjectService(IAppDbContext db, IMarkdownRenderer markdown,
             ToCover(row.Cover),
             project.StartedOn,
             project.FinishedOn,
+            project.DemoKey,
             [.. row.Translations.Select(other => new ProjectTranslationDto(other.Language, other.Slug.Value))]);
     }
 

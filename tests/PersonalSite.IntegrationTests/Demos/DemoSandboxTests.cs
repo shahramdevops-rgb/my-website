@@ -19,9 +19,9 @@ using PersonalSite.IntegrationTests.Projects;
 namespace PersonalSite.IntegrationTests.Demos;
 
 /// <summary>
-/// The demos' sandboxes (P6-T10) on real PostgreSQL. There is one sandbox per demo in the whole database, so every test
-/// that resets one is in this class (xUnit runs the tests of a class one after another) and first sets its last reset.
+/// The demos' sandboxes (P6-T10) on real PostgreSQL. A test that resets one first sets its last reset.
 /// </summary>
+[Collection(SharedSandboxTests.Name)]
 public sealed class DemoSandboxTests(WebAppFactory factory)
 {
     private const int _seatCount = 96;

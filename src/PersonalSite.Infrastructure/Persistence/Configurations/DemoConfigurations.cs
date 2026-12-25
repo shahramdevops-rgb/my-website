@@ -32,9 +32,13 @@ internal sealed class CinemaSeatConfiguration : IEntityTypeConfiguration<CinemaS
 {
     public void Configure(EntityTypeBuilder<CinemaSeat> builder)
     {
-        builder.ToTable("cinema_seats", DemoSchema.Name);
+        // Held means: by somebody, until some time. The domain sees to it; this catches a bug or a hand-written UPDATE.
+        builder.ToTable("cinema_seats", DemoSchema.Name, table => table.HasCheckConstraint(
+            "ck_cinema_seats_held",
+            "(status = 'Held') = (held_until IS NOT NULL) AND (status <> 'Held' OR visitor_id IS NOT NULL)"));
         builder.HasKey(seat => new { seat.Row, seat.Number });
         builder.Property(seat => seat.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(seat => seat.VisitorId).HasMaxLength(CinemaSeat.VisitorIdMaxLength);
     }
 }
 

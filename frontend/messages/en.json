@@ -174,7 +174,69 @@
     }
   },
   "demos": {
-    "label": "Live demo — sandbox data"
+    "label": "Live demo — sandbox data",
+    "try": "Try the demo",
+    "cinema": {
+      "title": "Pick a seat, then race for one",
+      "intro": "A real hall in a real database: every click is a request to this site's API, and everybody on this page sits in the same hall. The prices and the sold seats are invented.",
+      "screen": "Screen",
+      "map": "The seats of the hall. Arrow keys move, Enter picks a seat.",
+      "loading": "Loading the hall…",
+      "unreachable": "The demo can't be reached right now.",
+      "retry": "Try again",
+      "row": "Row {row}",
+      "seat": "Row {row}, seat {number}",
+      "seatLabel": "Row {row}, seat {number}: {state}, {price}",
+      "price": "{amount} toman",
+      "states": {
+        "free": "Free",
+        "yours": "Yours",
+        "held": "Held by someone",
+        "bought": "Bought by you",
+        "sold": "Sold"
+      },
+      "summary": "Free: {free} · Held by others: {held} · Sold: {sold}",
+      "cart": {
+        "title": "Your seats",
+        "empty": "Pick a free seat. It is held for you for three minutes.",
+        "total": "Total",
+        "holdLeft": "Held for you for {time}",
+        "buy": "Buy",
+        "buying": "Buying…"
+      },
+      "reset": "Reset the hall",
+      "notices": {
+        "bought": "Seats bought: {count}, for {total}. Only in this demo, of course.",
+        "reset": "The hall is back in its starting state.",
+        "full": "No free seat is left. Reset the hall to race again."
+      },
+      "failures": {
+        "seatTaken": "Somebody was faster: that seat is already taken.",
+        "tooManySeats": "You can hold six seats at most.",
+        "resetCooldown": "The hall was reset a moment ago. Try again in a minute.",
+        "rateLimited": "That was a lot of requests. Wait a minute, then go on.",
+        "unavailable": "The server didn't answer. Try again."
+      },
+      "race": {
+        "title": "Two buyers, one seat",
+        "body": "This sends two real purchases of the same free seat at the same moment: yours, and one from a visitor the server has never seen. A coin decides whose goes first.",
+        "start": "Simulate a simultaneous purchase",
+        "running": "Both are on their way…",
+        "seat": "The seat: row {row}, seat {number}",
+        "you": "You",
+        "stranger": "The other buyer",
+        "outcomes": {
+          "bought": "Bought the seat",
+          "taken": "Seat already taken",
+          "failed": "No answer"
+        },
+        "answered": "answered after {ms} ms",
+        "why": "The first to reach the seat's row in PostgreSQL locks it. The other can read the row only after that purchase is finished, and by then it says “sold”. So exactly one buyer wins, however close the two are.",
+        "code": "The code that decides",
+        "excerpt": "Code excerpt, {language}",
+        "source": "On GitHub:"
+      }
+    }
   },
   "resume": {
     "meta": {

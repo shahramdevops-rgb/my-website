@@ -50,6 +50,7 @@ function project(n: number, isFeatured: boolean): Project {
     cover: null,
     startedOn: null,
     finishedOn: null,
+    demoKey: null,
   };
 }
 
@@ -186,5 +187,22 @@ describe("HomePage", () => {
       "/en/projects",
     );
     expect(screen.getByRole("region", { name: "Live demo" })).toBeInTheDocument();
+  });
+
+  it("leads the demo card to the project whose demo is built, and marks its data as a sandbox", async () => {
+    // The gym's demo comes with P6-T12: until then its project must not take the card.
+    projects = [
+      { ...project(1, false), demoKey: "gym" },
+      { ...project(2, false), demoKey: "cinema" },
+    ];
+    await renderHome("fa");
+
+    const demo = screen.getByRole("region", { name: "دموی زنده" });
+    expect(within(demo).getByRole("link", { name: "امتحانش کنید" })).toHaveAttribute(
+      "href",
+      "/fa/projects/project-2#demo",
+    );
+    expect(within(demo).getByText("دموی زنده — داده‌های آزمایشی")).toBeInTheDocument();
+    expect(within(demo).queryByText("در حال ساخت")).toBeNull();
   });
 });

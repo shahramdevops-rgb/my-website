@@ -2,10 +2,12 @@ import { useTranslations } from "next-intl";
 import { FeaturedProjects } from "@/components/projects/FeaturedProjects";
 import { BentoGrid } from "@/components/ui/BentoGrid";
 import { ButtonLink } from "@/components/ui/ButtonLink";
+import { isLiveDemo } from "@/lib/demos/live-demos";
 import { buildKeycaps } from "@/lib/keyboard/keycaps";
 import type { Project } from "@/lib/projects/get-projects";
 import type { Resume } from "@/lib/resume/get-resume";
 import { AiCard } from "./AiCard";
+import { DemoCard } from "./DemoCard";
 import { HeroCard } from "./HeroCard";
 import { PathCard } from "./PathCard";
 import { StackCard } from "./StackCard";
@@ -21,7 +23,7 @@ import { UpcomingCard } from "./UpcomingCard";
  *   [ demo            ][ posts             ]
  *
  * Until a project is featured in the admin panel, one "In progress" card stands in for them, in a row with demo and
- * posts.
+ * posts. The demo card leads to the first project with a live demo (P6-T11), and is "In progress" without one.
  *
  * At md (2 columns) every 2-wide card fills the row and demo + posts share one; on phones it is one column in this
  * same order, which is also the reading and Tab order.
@@ -37,14 +39,19 @@ export function HomeBento({
 }) {
   const t = useTranslations("home");
   const featured = projects.filter((project) => project.isFeatured);
-  const upcoming = (columns: 1 | 2) => (
+  const withDemo = projects.find((project) => isLiveDemo(project.demoKey));
+  const lastRow = (columns: 1 | 2) => (
     <>
-      <UpcomingCard
-        id="home-demo"
-        columns={columns}
-        title={t("demo.title")}
-        body={t("demo.body")}
-      />
+      {withDemo ? (
+        <DemoCard project={withDemo} columns={columns} />
+      ) : (
+        <UpcomingCard
+          id="home-demo"
+          columns={columns}
+          title={t("demo.title")}
+          body={t("demo.body")}
+        />
+      )}
       <UpcomingCard
         id="home-posts"
         columns={columns}
@@ -98,14 +105,14 @@ export function HomeBento({
               title={t("projects.title")}
               body={t("projects.body")}
             />
-            {upcoming(1)}
+            {lastRow(1)}
           </>
         )}
       </BentoGrid>
       {featured.length > 0 && (
         <>
           <FeaturedProjects projects={featured} className="mt-14" />
-          <BentoGrid className="mt-4">{upcoming(2)}</BentoGrid>
+          <BentoGrid className="mt-4">{lastRow(2)}</BentoGrid>
         </>
       )}
     </>

@@ -26,6 +26,8 @@ public static class DemoEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        demos.MapCinemaDemoEndpoints();
+
         return endpoints;
     }
 

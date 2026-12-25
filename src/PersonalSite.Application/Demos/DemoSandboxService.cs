@@ -59,7 +59,7 @@ public sealed class DemoSandboxService(IDemoDbContext db, IOptions<DemoOptions> 
         // The check and the claim are one statement, so two resets at the same moment can't both pass: the second UPDATE
         // waits for the first one's row lock, then PostgreSQL evaluates the WHERE again on the new value and finds nothing.
         // Reading first and writing after would let both read the old time. The lock is held until the commit below; a
-        // demo's own writes take it too (shared), so nobody buys a seat in a hall that is being emptied (P6-T11, P6-T12).
+        // demo's own writes take it too (shared), so nobody buys a seat in a hall that is being emptied (ShareSandboxAsync).
         var claimed = await db.DemoSandboxes
             .Where(sandbox => sandbox.Key == key && (sandbox.LastResetAt == null || sandbox.LastResetAt <= lastResetUntil))
             .ExecuteUpdateAsync(set => set.SetProperty(sandbox => sandbox.LastResetAt, now), ct);

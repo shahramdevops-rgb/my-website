@@ -18,7 +18,8 @@ public sealed record PublicProjectDto(
     IReadOnlyList<ProjectTechDto> TechStack,
     ProjectCoverDto? Cover,
     DateOnly? StartedOn,
-    DateOnly? FinishedOn);
+    DateOnly? FinishedOn,
+    DemoKey? DemoKey);
 
 /// <summary>
 /// The case-study page: the card's fields plus the text. <c>TableOfContents</c> lists the headings with the ids they
@@ -37,6 +38,7 @@ public sealed record PublicProjectDetailsDto(
     ProjectCoverDto? Cover,
     DateOnly? StartedOn,
     DateOnly? FinishedOn,
+    DemoKey? DemoKey,
     IReadOnlyList<ProjectTranslationDto> Translations);
 
 /// <summary>A technology of the project, with its name and category from the résumé (ADR-013).</summary>

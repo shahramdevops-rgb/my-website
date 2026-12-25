@@ -106,6 +106,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/demos/cinema": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The hall as this visitor sees it: free, held or sold, and which seats are theirs. */
+        get: operations["GetCinemaHall"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demos/cinema/seats/{row}/{number}/hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Holds a seat for this visitor for a few minutes; 409 when somebody else has it. */
+        put: operations["HoldCinemaSeat"];
+        post?: never;
+        /** Gives a held seat back. */
+        delete: operations["ReleaseCinemaSeat"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demos/cinema/purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Buys all of the seats or none; 409 when one of them is taken. */
+        post: operations["BuyCinemaSeats"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -279,6 +331,41 @@ export interface components {
             /** Format: int32 */
             subscribers: number;
         };
+        /**
+         * @description The hall as one visitor sees it, row by row. `HoldSecondsLeft` says how long until the first of their holds ends;
+         *     `null` when they hold none. A duration, not a time: the clock of the visitor's device may be wrong.
+         */
+        CinemaHallDto: {
+            seats: components["schemas"]["CinemaSeatDto"][];
+            /** Format: int32 */
+            holdSecondsLeft: null | number;
+            /** Format: int32 */
+            maxSeats: number;
+        };
+        /** @description `Total` is in toman, added up by the API: a price that comes from a browser is only a wish. */
+        CinemaPurchaseDto: {
+            seats: components["schemas"]["SeatPlace"][];
+            /** Format: int32 */
+            total: number;
+        };
+        CinemaPurchaseRequest: {
+            seats: components["schemas"]["SeatPlace"][];
+        };
+        /** @description `Price` is in toman. */
+        CinemaSeatDto: {
+            /** Format: int32 */
+            row: number;
+            /** Format: int32 */
+            number: number;
+            state: components["schemas"]["CinemaSeatState"];
+            /** Format: int32 */
+            price: number;
+        };
+        /**
+         * @description A seat as one visitor sees it. Who else has it is nobody's business, so it only says "not you".
+         * @enum {unknown}
+         */
+        CinemaSeatState: "free" | "yours" | "held" | "bought" | "sold";
         /**
          * @description A new project. Pass TranslationGroup of an existing project to add its translation in
          *     Language; leave it null for a new project. Language and group never change afterwards.
@@ -510,6 +597,7 @@ export interface components {
             startedOn: null | string;
             /** Format: date */
             finishedOn: null | string;
+            demoKey: null | components["schemas"]["DemoKey"];
             translations: components["schemas"]["ProjectTranslationDto"][];
         };
         /** @description A project as a visitor's card shows it. Never the admin's fields: no health URL, ids or Markdown source. */
@@ -526,6 +614,7 @@ export interface components {
             startedOn: null | string;
             /** Format: date */
             finishedOn: null | string;
+            demoKey: null | components["schemas"]["DemoKey"];
         };
         /**
          * @description The new order of one language's projects: every project of that language, first to last. The whole list, not
@@ -597,6 +686,13 @@ export interface components {
             name: string;
             description: string;
             category: components["schemas"]["TechCategory"];
+        };
+        /** @description Where a seat is: row 1 is nearest to the screen, number 1 is at the left when you look at it. */
+        SeatPlace: {
+            /** Format: int32 */
+            row: number;
+            /** Format: int32 */
+            number: number;
         };
         /** @description What every page of the front-end needs about the site itself (`GET /api/site`). */
         SiteInfoDto: {
@@ -895,6 +991,249 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetCinemaHall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CinemaHallDto"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    HoldCinemaSeat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                row: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CinemaHallDto"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ReleaseCinemaSeat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                row: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CinemaHallDto"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    BuyCinemaSeats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CinemaPurchaseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CinemaPurchaseDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

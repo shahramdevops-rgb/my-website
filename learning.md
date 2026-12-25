@@ -1034,3 +1034,40 @@ empty new database are then all the same case.
 
 **Try it:** `for i in $(seq 12); do curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:5080/api/demos/cinema/reset & done`
 gives `200` at most once.
+
+### 7.28 Two buyers, one seat: lock the row or check a version (P6-T11)
+Both requests read "free", both write "sold", both visitors have a ticket for seat 7. A transaction alone doesn't help: in
+PostgreSQL's default level (`READ COMMITTED`) both may read before either writes. Two ways out:
+
+**Pessimistic: whoever comes first locks the row.**
+```sql
+BEGIN;
+SELECT * FROM demo.cinema_seats WHERE row = 3 AND number = 7 FOR UPDATE;  -- the second buyer waits here
+UPDATE demo.cinema_seats SET status = 'Sold' WHERE row = 3 AND number = 7;
+COMMIT;                                                                   -- now the second one reads: 'Sold'
+```
+**Optimistic: nobody waits, the write checks that nothing changed.** `UPDATE … WHERE version = 5`; 0 rows changed = somebody was
+faster (in EF Core: a concurrency token and `DbUpdateConcurrencyException`).
+
+| | Pessimistic | Optimistic |
+|---|---|---|
+| Conflicts are | normal (seats, lockers, stock) | rare (two admins edit one text) |
+| The loser | waits a few ms, then reads the truth | has done its work for nothing and must read again |
+| Danger | deadlock; a lock held for long | retry loops when many want the same row |
+
+We chose locks: the last good seats are exactly the rows everybody wants, and three seats are bought together or not at all.
+
+**Deadlock: two buyers, the same two seats, opposite order.** A locks seat 1 and wants 2, B locks 2 and wants 1; PostgreSQL waits a
+second, then kills one of them. The cure is one order for everybody: `ORDER BY row, number FOR UPDATE`.
+
+**`FOR SHARE` is the lock for "please don't change this while I work".** Many buyers may hold it on the sandbox's row together;
+the reset, which updates that row, has to wait for all of them.
+
+**Never hold a row lock while a person thinks.** The three minutes on a picked seat are not a database lock but a value in the
+row (`held_until`). The real lock lives for the milliseconds of one transaction.
+
+**A test for a race must be able to fail.** Take the lock out, and the test has to turn red; if it stays green, it never made
+two requests meet. We did that with each of the three locks.
+
+**Try it:** in two `psql` windows run `BEGIN;` and the `SELECT … FOR UPDATE` above. The second one hangs. `COMMIT` in the first,
+and it answers at once.

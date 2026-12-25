@@ -98,6 +98,32 @@
 }
 
 /*
+  The cinema demo (P6-T11): a seat that becomes yours pops, a seat you didn't get shakes its head. Used only through
+  motion-safe:; the state itself is in the seat's shape and in words.
+*/
+@theme {
+  --animate-seat-pop: seat-pop 260ms cubic-bezier(0.3, 1.6, 0.6, 1);
+  --animate-seat-refused: seat-refused 320ms ease-in-out;
+
+  @keyframes seat-pop {
+    from {
+      transform: scale(0.6);
+    }
+  }
+
+  @keyframes seat-refused {
+    20%,
+    60% {
+      transform: translateX(-3px);
+    }
+    40%,
+    80% {
+      transform: translateX(3px);
+    }
+  }
+}
+
+/*
   Fonts (src/lib/fonts.ts): next/font sets --font-vazirmatn and --font-jetbrains-mono on <html>. "inline" puts the
   var() into the utilities themselves, so they resolve on the element that uses them.
   Vazirmatn has Latin glyphs too, so mixed Persian/English text uses one face. Tahoma is the best-looking Persian

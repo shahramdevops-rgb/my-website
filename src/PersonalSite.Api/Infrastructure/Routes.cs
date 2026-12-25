@@ -22,6 +22,9 @@ public static class Routes
     /// <summary>The live demos (P6-T10): sandbox data only, open to everybody.</summary>
     public const string Demos = "/demos";
     public const string DemoReset = "/{key}/reset";
+    public const string Cinema = "/cinema";
+    public const string CinemaSeatHold = "/seats/{row:int}/{number:int}/hold";
+    public const string CinemaPurchases = "/purchases";
 
     /// <summary>Admin sign-in (P5-T3): <see cref="Login"/>, <see cref="Logout"/> and <see cref="Me"/> are below it.</summary>
     public const string Auth = "/auth";

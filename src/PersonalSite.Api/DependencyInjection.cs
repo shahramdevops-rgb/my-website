@@ -7,6 +7,7 @@ using PersonalSite.Api.Auth;
 using PersonalSite.Api.Configuration;
 using PersonalSite.Api.Demos;
 using PersonalSite.Api.Infrastructure;
+using PersonalSite.Application.Demos;
 using PersonalSite.Application.Projects;
 using PersonalSite.Application.Site;
 using PersonalSite.Domain.Common;
@@ -81,6 +82,7 @@ public static class DependencyInjection
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ProjectStatus>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ProjectHealthState>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<DemoKey>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<CinemaSeatState>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
         });
 
         services.AddRouting(options => options.LowercaseUrls = true);

@@ -506,12 +506,23 @@
   (`held_by`, `version`, check-out) are left to P6-T11 and P6-T12. `DemoLabel` is in the style guide only until then.
   Learn: check and claim in one statement; background work that asks "is it due?".
 
-- [ ] **P6-T11 Cinema live demo**
+- [x] **P6-T11 Cinema live demo**
   Scope: the demo badge on `ProjectCard` and the demo slot in the case study (left out of P6-T7); seat map UI (screen, rows, seat states, price total updating instantly), hold → purchase flow on real endpoints with a concurrency guard (row lock or optimistic `version` column — decide and explain in the task), **"simulate simultaneous purchase"** fires two parallel purchases for the same seat: one succeeds, the other gets a clean "seat already taken", and the UI explains why with a link to the code excerpt; Motion for seat feedback; keyboard operable; text summary for reduced motion.
   From P6-T10: who holds a seat = the `DemoSession` parameter (its id never goes to another visitor). Every write first locks the
   demo's row in `demo.sandboxes` `FOR SHARE`, so a reset waits for it and it never works in a half-emptied hall. The migration
   adds the hold (`held_by`, until when) and, if chosen, `version`.
   Done when: a test fires N parallel purchases for one seat and always gets exactly one success; demo works in both languages.
+  Status: done 2026-12-25. **Decision: row locks** (`SELECT … ORDER BY row, number FOR UPDATE`), no `version` column: people
+  fight for exactly these rows, and a purchase of several seats must win or lose as a whole. The loser waits a moment and gets
+  a plain 409 `demo.seat_taken`, with no retry loop. The fixed order keeps two overlapping purchases from a deadlock. Each
+  lock was taken out once to see its test fail. A hold lasts 3 minutes, 6 seats at most.
+  The race sends two real purchases from the browser, one with `credentials: "omit"` (to the API a visitor it has never met),
+  in random order, and shows what each was told and after how many milliseconds. The code on the page is a copy that a
+  Vitest test compares with the C# file.
+  Differences: the column is `visitor_id`, because it also names the buyer; CSS animations (`motion-safe:`) instead of Motion,
+  which would be a new dependency for two small effects; the hall is `dir="ltr"` in both languages (a place, not a text);
+  Home's demo card leads to the first project with a built demo. The GitHub links work once `main` has this code.
+  **On the site it shows only after a project gets the demo "Cinema" in the admin panel** (fa and en each).
   Learn: race conditions, row locks vs optimistic concurrency.
 
 - [ ] **P6-T12 Gym live demo**

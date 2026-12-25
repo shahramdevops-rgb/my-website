@@ -194,16 +194,28 @@ namespace PersonalSite.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("number");
 
+                    b.Property<DateTimeOffset?>("HeldUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("held_until");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("status");
 
+                    b.Property<string>("VisitorId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("visitor_id");
+
                     b.HasKey("Row", "Number")
                         .HasName("pk_cinema_seats");
 
-                    b.ToTable("cinema_seats", "demo");
+                    b.ToTable("cinema_seats", "demo", t =>
+                        {
+                            t.HasCheckConstraint("ck_cinema_seats_held", "(status = 'Held') = (held_until IS NOT NULL) AND (status <> 'Held' OR visitor_id IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("PersonalSite.Domain.Demos.DemoSandbox", b =>

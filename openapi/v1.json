@@ -379,6 +379,308 @@
         }
       }
     },
+    "/api/demos/cinema": {
+      "get": {
+        "tags": [
+          "Demos"
+        ],
+        "summary": "The hall as this visitor sees it: free, held or sold, and which seats are theirs.",
+        "operationId": "GetCinemaHall",
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CinemaHallDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/demos/cinema/seats/{row}/{number}/hold": {
+      "put": {
+        "tags": [
+          "Demos"
+        ],
+        "summary": "Holds a seat for this visitor for a few minutes; 409 when somebody else has it.",
+        "operationId": "HoldCinemaSeat",
+        "parameters": [
+          {
+            "name": "row",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CinemaHallDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Demos"
+        ],
+        "summary": "Gives a held seat back.",
+        "operationId": "ReleaseCinemaSeat",
+        "parameters": [
+          {
+            "name": "row",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CinemaHallDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/demos/cinema/purchases": {
+      "post": {
+        "tags": [
+          "Demos"
+        ],
+        "summary": "Buys all of the seats or none; 409 when one of them is taken.",
+        "operationId": "BuyCinemaSeats",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CinemaPurchaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CinemaPurchaseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -1259,6 +1561,105 @@
         },
         "description": "Counts on the admin dashboard; each links to its admin page (P5-T5)."
       },
+      "CinemaHallDto": {
+        "required": [
+          "seats",
+          "holdSecondsLeft",
+          "maxSeats"
+        ],
+        "type": "object",
+        "properties": {
+          "seats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CinemaSeatDto"
+            }
+          },
+          "holdSecondsLeft": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "maxSeats": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "The hall as one visitor sees it, row by row. `HoldSecondsLeft` says how long until the first of their holds ends;\n`null` when they hold none. A duration, not a time: the clock of the visitor's device may be wrong."
+      },
+      "CinemaPurchaseDto": {
+        "required": [
+          "seats",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "seats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeatPlace"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "`Total` is in toman, added up by the API: a price that comes from a browser is only a wish."
+      },
+      "CinemaPurchaseRequest": {
+        "required": [
+          "seats"
+        ],
+        "type": "object",
+        "properties": {
+          "seats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeatPlace"
+            }
+          }
+        }
+      },
+      "CinemaSeatDto": {
+        "required": [
+          "row",
+          "number",
+          "state",
+          "price"
+        ],
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CinemaSeatState"
+          },
+          "price": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "`Price` is in toman."
+      },
+      "CinemaSeatState": {
+        "enum": [
+          "free",
+          "yours",
+          "held",
+          "bought",
+          "sold"
+        ],
+        "description": "A seat as one visitor sees it. Who else has it is nobody's business, so it only says \"not you\"."
+      },
       "CreateProjectCommand": {
         "required": [
           "language",
@@ -1968,6 +2369,7 @@
           "cover",
           "startedOn",
           "finishedOn",
+          "demoKey",
           "translations"
         ],
         "type": "object",
@@ -2035,6 +2437,16 @@
             ],
             "format": "date"
           },
+          "demoKey": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DemoKey"
+              }
+            ]
+          },
           "translations": {
             "type": "array",
             "items": {
@@ -2055,7 +2467,8 @@
           "techStack",
           "cover",
           "startedOn",
-          "finishedOn"
+          "finishedOn",
+          "demoKey"
         ],
         "type": "object",
         "properties": {
@@ -2109,6 +2522,16 @@
               "string"
             ],
             "format": "date"
+          },
+          "demoKey": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DemoKey"
+              }
+            ]
           }
         },
         "description": "A project as a visitor's card shows it. Never the admin's fields: no health URL, ids or Markdown source."
@@ -2350,6 +2773,24 @@
           }
         },
         "description": "One technology (a keycap of the keyboard hero). `id` is a language-neutral slug (`csharp`,\n`postgresql`), identical in both files; `name` and `description` are localized.\n`techStack` = the main stack, what the site sells (ADR-022): the keyboard's big keys. `alsoUsed` =\ntechnologies worked with besides it (P3-T10): a smaller row above them, so breadth shows without diluting the\nmain message. `category` is a fact, not wording: the same in both files."
+      },
+      "SeatPlace": {
+        "required": [
+          "row",
+          "number"
+        ],
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "Where a seat is: row 1 is nearest to the screen, number 1 is at the left when you look at it."
       },
       "SiteInfoDto": {
         "required": [
