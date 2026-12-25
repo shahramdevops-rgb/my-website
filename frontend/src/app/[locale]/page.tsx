@@ -37,7 +37,12 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 md:py-16">
-      <HomeBento name={site.name[locale]} resume={resume} projects={projects} />
+      <HomeBento
+        name={site.name[locale]}
+        resume={resume}
+        projects={projects}
+        hasAssistant={site.features.assistant}
+      />
     </div>
   );
 }

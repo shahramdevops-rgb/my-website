@@ -552,6 +552,24 @@ turns it on.
 **Like the theme:** that choice is in localStorage and set on `<html>` by the pre-paint script, so the icon
 (chosen by CSS: `sound-on:block`) is right before React has loaded.
 
+### 4.24 Reading a stream in the browser, and saying it aloud (P12-T9)
+`fetch` resolves when the *headers* are there; the body can still be on its way. `response.body` is a stream you read chunk
+by chunk, like `Stream.ReadAsync` in .NET, and like there a chunk is not a message:
+```ts
+const { done, value } = await reader.read();                  // some bytes, cut anywhere
+buffer += decoder.decode(value, { stream: true });            // keeps half a Persian letter for the next round
+const events = buffer.split("\n\n"); buffer = events.pop();   // the last one may be incomplete: wait
+```
+- **`async function*`** is C#'s `IAsyncEnumerable` with `yield return`, `for await` is `await foreach`. So the page reads the
+  API's events the way the API writes them.
+- **`AbortController`** is `CancellationTokenSource`. Its signal goes into `fetch`; `abort()` closes the connection, ASP.NET Core
+  cancels the request's `ct`, and the model stops. One click on "Stop" travels through three programs.
+- **State from events:** every event makes a new `Answer` from the old one, `withEvent(answer, event)`. A pure function, so it is
+  tested without React and without a network.
+- **Live regions.** A screen reader reads what the focus is on; text that appears elsewhere stays silent, unless the element is
+  `role="status"`. A streaming answer in one would be read as torn words. So the visible text is silent, and a hidden
+  `role="status"` gets the whole answer once, at the end.
+
 ## Part 5 — Security
 
 ### 5.1 XSS and Markdown sanitization

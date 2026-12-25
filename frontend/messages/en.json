@@ -83,7 +83,11 @@
       },
       "assistant": {
         "title": "An assistant on this site",
-        "body": "Ask about my work and get an answer from this site's own content, with links to its sources."
+        "body": "Ask about my work and get an answer from this site's own content, with links to its sources.",
+        "open": "Ask the assistant",
+        "close": "Close the assistant",
+        "page": "On its own page",
+        "loading": "Opening the assistant…"
       }
     },
     "hiring": {
@@ -312,6 +316,64 @@
       "title": "Skills"
     },
     "decisions": "Beyond the list: the <link>engineering decisions</link> behind my projects — the challenge, what I chose and why."
+  },
+  "assistant": {
+    "meta": {
+      "title": "Ask the assistant — {name}"
+    },
+    "eyebrow": "AI assistant",
+    "title": "Ask about my work",
+    "lead": "This assistant answers from the text of this site and names its sources. The site's own server finds the passages that fit, and an outside language model writes the answer from them.",
+    "notice": {
+      "title": "You are asking an AI",
+      "body": "It can be wrong, so check the sources it links to. Your question goes to an AI service outside this site: don't write anything private in it."
+    },
+    "form": {
+      "question": "Your question",
+      "hint": "Up to {max} characters. Each question stands on its own: the assistant doesn't remember the ones before.",
+      "empty": "Write a question first.",
+      "send": "Ask"
+    },
+    "examples": {
+      "title": "For example",
+      "seat": "What happens when two people want the same seat?",
+      "ai": "Which AI projects have you done?",
+      "gym": "Why didn't you use microservices for the gym?",
+      "software": "Can you add AI to our software?"
+    },
+    "status": {
+      "searching": "Searching the text of this site…",
+      "writing": "Writing the answer…"
+    },
+    "stop": "Stop",
+    "stopped": "Stopped. This answer isn't finished.",
+    "notFound": "This site says nothing about that. You can <contact>ask me directly</contact>.",
+    "failures": {
+      "budgetSpent": "The assistant can answer only so many questions a day, and today's are used up. Please try again tomorrow.",
+      "rateLimited": "Many questions came from your connection in the last hour. Please try again later.",
+      "unavailable": "The AI service isn't answering right now.",
+      "brokenOff": "The answer broke off here."
+    },
+    "retry": "Try again",
+    "citation": "Source {number}: {title}",
+    "sources": "Sources",
+    "related": "These pages may help",
+    "how": {
+      "title": "How was this answered?",
+      "body": "This site's own server looked for the passages closest in meaning to the question. The language model got only these, and wrote the answer from them.",
+      "embedding": "Question turned into a vector",
+      "search": "Passages found",
+      "firstText": "First words from the model",
+      "model": "Whole answer from the model",
+      "name": "Model",
+      "tokens": "Tokens read / written",
+      "ms": "{ms} ms",
+      "tokenCounts": "{input} / {output}",
+      "passages": "What the model got to read",
+      "similarity": "similarity {value}",
+      "cited": "used in the answer",
+      "note": "The similarity only puts the passages in order. Even unrelated texts get about 0.8 from this search model."
+    }
   },
   "contact": {
     "meta": {

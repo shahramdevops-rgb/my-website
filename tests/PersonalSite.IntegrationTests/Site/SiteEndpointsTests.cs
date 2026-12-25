@@ -27,6 +27,7 @@ public sealed class SiteEndpointsTests(WebAppFactory factory)
         root.GetProperty("social").GetProperty("telegram").GetString().ShouldBe(WebAppFactory.SocialTelegram);
         root.GetProperty("features").GetProperty("newsletterSignup").GetBoolean().ShouldBe(WebAppFactory.NewsletterSignupEnabled);
         root.GetProperty("features").GetProperty("semanticSearch").GetBoolean().ShouldBe(WebAppFactory.SemanticSearchEnabled);
+        root.GetProperty("features").GetProperty("assistant").GetBoolean().ShouldBeTrue();
     }
 
     [Fact]

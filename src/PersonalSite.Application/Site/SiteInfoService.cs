@@ -18,6 +18,7 @@ public sealed class SiteInfoService(IOptions<SiteOptions> options, IVariantFeatu
                 NewsletterSignup: await features.IsEnabledAsync(FeatureFlags.NewsletterSignup, ct),
                 Comments: await features.IsEnabledAsync(FeatureFlags.CommentsEnabled, ct),
                 Analytics: await features.IsEnabledAsync(FeatureFlags.AnalyticsUmami, ct),
-                SemanticSearch: await features.IsEnabledAsync(FeatureFlags.AiSemanticSearch, ct)));
+                SemanticSearch: await features.IsEnabledAsync(FeatureFlags.AiSemanticSearch, ct),
+                Assistant: await features.IsEnabledAsync(FeatureFlags.AiChat, ct)));
     }
 }

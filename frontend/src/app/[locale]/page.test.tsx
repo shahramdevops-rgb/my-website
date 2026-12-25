@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Locale } from "@/lib/i18n/config";
@@ -12,7 +12,13 @@ import HomePage from "./page";
 const site: SiteInfo = {
   name: { fa: "نام آزمایشی", en: "Test Name" },
   social: { email: null, gitHub: null, telegram: null },
-  features: { newsletterSignup: false, comments: false, analytics: false, semanticSearch: false },
+  features: {
+    newsletterSignup: false,
+    comments: false,
+    analytics: false,
+    semanticSearch: false,
+    assistant: false,
+  },
 };
 
 const resume: Resume = {
@@ -68,6 +74,7 @@ const messages = { fa, en };
 // jsdom has no matchMedia; the grid asks it whether to run the cursor spotlight. A touch screen: no spotlight.
 beforeEach(() => {
   projects = [];
+  site.features.assistant = false;
   vi.stubGlobal("matchMedia", (query: string) => ({
     media: query,
     matches: false,
@@ -147,7 +154,7 @@ describe("HomePage", () => {
     );
   });
 
-  it("says what I build with AI, and that this site's own assistant isn't ready yet", async () => {
+  it("says what I build with AI, and that this site's own assistant isn't there while it is off", async () => {
     await renderHome("en");
 
     const ai = screen.getByRole("region", {
@@ -158,6 +165,35 @@ describe("HomePage", () => {
     expect(rag).toHaveTextContent("RAG");
     expect(within(assistant as HTMLElement).getByText("In progress")).toBeInTheDocument();
     expect(within(ai).getAllByText("In progress")).toHaveLength(1);
+    expect(within(ai).queryByRole("button")).toBeNull();
+    expect(within(ai).queryByRole("link")).toBeNull();
+  });
+
+  it("opens this site's own assistant in the AI card, and hides it again with its state", async () => {
+    site.features.assistant = true;
+    await renderHome("en");
+
+    const ai = screen.getByRole("region", {
+      name: "AI as a part of the system, not a box beside it",
+    });
+    expect(within(ai).queryByText("In progress")).toBeNull();
+    expect(within(ai).getByRole("link", { name: "On its own page" })).toHaveAttribute(
+      "href",
+      "/en/assistant",
+    );
+    expect(within(ai).queryByRole("textbox")).toBeNull();
+
+    const button = within(ai).getByRole("button", { name: "Ask the assistant" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(button);
+    const field = await within(ai).findByRole("textbox", { name: "Your question" });
+    fireEvent.change(field, { target: { value: "Half a question" } });
+    expect(button).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(within(ai).getByRole("button", { name: "Close the assistant" }));
+    expect(within(ai).queryByRole("textbox")).toBeNull();
+    fireEvent.click(button);
+    expect(within(ai).getByRole("textbox")).toHaveValue("Half a question");
   });
 
   it.each(["Featured projects", "Live demo", "Latest posts"])(

@@ -27,9 +27,15 @@ public static class AssistantEndpoints
     // Server-Sent Events: a response that stays open, each event a line of JSON. The browser reads it with fetch;
     // EventSource can only GET, and a question doesn't belong in an address that every log on the way writes down.
     private static async Task<Results<ServerSentEventsResult<AssistantEvent>, ProblemHttpResult>> AskAsync(
-        AssistantQuestion question, AssistantService assistant, CancellationToken ct)
+        AssistantQuestion question, AssistantService assistant, HttpResponse response, CancellationToken ct)
     {
         var result = await assistant.AskAsync(question, ct);
-        return result.IsSuccess ? TypedResults.ServerSentEvents(result.Value.Events) : result.Error.ToProblem();
+        if (!result.IsSuccess)
+        {
+            return result.Error.ToProblem();
+        }
+
+        response.ForbidTransform();
+        return TypedResults.ServerSentEvents(result.Value.Events);
     }
 }

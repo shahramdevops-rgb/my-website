@@ -31,10 +31,12 @@ export function HomeBento({
   name,
   resume,
   projects,
+  hasAssistant,
 }: {
   name: string;
   resume: Resume;
   projects: Project[];
+  hasAssistant: boolean;
 }) {
   const t = useTranslations("home");
   const featured = projects.filter((project) => project.isFeatured);
@@ -70,7 +72,7 @@ export function HomeBento({
           status={t("hero.status")}
         />
         <StackCard keycaps={buildKeycaps(resume)} />
-        <AiCard />
+        <AiCard hasAssistant={hasAssistant} />
         <PathCard
           id="home-hiring"
           eyebrow={t("hiring.eyebrow")}

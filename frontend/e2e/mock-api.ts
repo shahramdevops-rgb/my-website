@@ -13,7 +13,14 @@ const siteInfo: SiteInfo = {
   name: { fa: "نام آزمایشی e2e", en: "e2e test name" },
   // Must match e2e/layout.spec.ts and e2e/contact.spec.ts: two links configured, Telegram not (hidden).
   social: { email: "e2e@example.com", gitHub: "https://github.com/e2e", telegram: null },
-  features: { newsletterSignup: false, comments: false, analytics: false, semanticSearch: false },
+  features: {
+    newsletterSignup: false,
+    comments: false,
+    analytics: false,
+    semanticSearch: false,
+    // Must match e2e/assistant.spec.ts. What the site is like without it: page.test.tsx of Home and of the assistant.
+    assistant: true,
+  },
 };
 
 // Must match e2e/home.spec.ts, e2e/about.spec.ts and e2e/resume.spec.ts.
@@ -492,6 +499,78 @@ async function handleGym(
   return true;
 }
 
+// The assistant (P12-T9); must match e2e/assistant.spec.ts. A word in the question decides what happens to it. The answer
+// comes in one go: a forwarded one (forwardApiToMock) reaches the browser only when it is complete. How it grows piece by
+// piece is tested in Assistant.test.tsx, and with a real stream in the API's integration tests.
+type AssistantEvent = components["schemas"]["AssistantEvent"];
+type AssistantQuestion = components["schemas"]["AssistantQuestion"];
+
+function assistantEvents({ language, question }: AssistantQuestion): AssistantEvent[] {
+  const fa = language === "fa";
+  const passage = (number: number, path: string, title: string, heading: string | null) => ({
+    number,
+    path,
+    title,
+    heading,
+    text: fa ? `متن آزمایشی ${number}` : `e2e passage ${number}`,
+    similarity: 0.86 - number / 100,
+  });
+  const passages: AssistantEvent = {
+    type: "passages",
+    passages: [
+      passage(1, "/about", fa ? "درباره من" : "About", null),
+      passage(2, "/resume", fa ? "رزومه" : "Resume", fa ? "تحصیلات" : "Education"),
+      passage(3, "/resume", fa ? "رزومه" : "Resume", fa ? "مهارت‌ها" : "Skills"),
+      passage(4, "/services", fa ? "خدمات" : "Services", null),
+    ],
+  };
+  const text: AssistantEvent[] = (
+    fa
+      ? ["برق خوانده است ", "[۲]. ", "سیستم می‌سازد [۱]."]
+      : ["Studied ", "electronics [2]. ", "Builds systems [1]."]
+  ).map((piece) => ({ type: "text", text: piece }));
+  const done = (outcome: "answered" | "notFound", cited: number[]): AssistantEvent => ({
+    type: "done",
+    outcome,
+    cited,
+    facts: {
+      embeddingMs: 12,
+      searchMs: 3,
+      model: "e2e-model",
+      firstTextMs: 640,
+      modelMs: 2310,
+      inputTokens: 1830,
+      outputTokens: 64,
+    },
+  });
+
+  if (question.includes("budget")) return [passages, { type: "failed", reason: "budgetSpent" }];
+  if (question.includes("break off")) return [passages, ...text.slice(0, 1)];
+  if (question.includes("weather")) return [passages, done("notFound", [])];
+  return [passages, ...text, done("answered", [2, 1])];
+}
+
+/** `POST /api/assistant/messages`; false for any other request. */
+async function handleAssistant(
+  request: IncomingMessage,
+  response: ServerResponse,
+  path: string,
+): Promise<boolean> {
+  if (request.method !== "POST" || path !== "/api/assistant/messages") return false;
+  const asked = (await readJson(request)) as unknown as AssistantQuestion;
+  if (asked.question.includes("too many")) {
+    problem(response, 429, "request.rate_limited", { "retry-after": "1800" });
+    return true;
+  }
+  response.writeHead(200, { "content-type": "text/event-stream" });
+  response.end(
+    assistantEvents(asked)
+      .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+      .join(""),
+  );
+  return true;
+}
+
 /** Tells the front-end that projects changed, as the API does after every save, before it answers (P6-T6). */
 async function revalidateProjects(): Promise<void> {
   const { APP_URL, REVALIDATE_SECRET } = process.env;
@@ -702,6 +781,7 @@ createServer(async (request, response) => {
   if (await handleAdmin(request, response, url.pathname)) return;
   if (await handleCinema(request, response, url.pathname)) return;
   if (await handleGym(request, response, url.pathname)) return;
+  if (await handleAssistant(request, response, url.pathname)) return;
   if (request.method === "GET" && handlePublicProjects(response, url)) return;
   const lang = url.searchParams.get("lang");
 

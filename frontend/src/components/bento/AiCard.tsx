@@ -1,14 +1,31 @@
 import { useTranslations } from "next-intl";
+import { AssistantDisclosure } from "@/components/assistant/AssistantDisclosure";
 import { Badge } from "@/components/ui/Badge";
 import { BentoCard } from "@/components/ui/BentoCard";
 
+const listClassName = "mt-8 grid gap-6 md:grid-cols-3";
+const itemClassName = "border-s-2 border-accent ps-4";
+
 /**
  * The home page's AI card (P3-T15): a full row of the grid, right under the hero. It shows two systems I built with LLMs
- * and RAG (Shahram's own description), and that this site's own assistant is coming. The assistant keeps its "In progress" badge until it really
- * answers (P12-T9), like every other part that isn't built yet (ADR-018).
+ * and RAG (Shahram's own description), and this site's own assistant (P12-T9). While that one is switched off (`Ai.Chat`)
+ * it has the "In progress" badge, like every other part that doesn't work yet (ADR-018).
  */
-export function AiCard() {
+export function AiCard({ hasAssistant }: { hasAssistant: boolean }) {
   const t = useTranslations("home.ai");
+
+  const systems = (["llm", "rag"] as const).map((system) => (
+    <li key={system} className={itemClassName}>
+      <h3 className="font-bold">{t(`${system}.title`)}</h3>
+      <p className="mt-2 text-sm text-muted">{t(`${system}.body`)}</p>
+    </li>
+  ));
+  const assistant = (
+    <>
+      <h3 className="font-bold">{t("assistant.title")}</h3>
+      <p className="mt-2 text-sm text-muted">{t("assistant.body")}</p>
+    </>
+  );
 
   return (
     <BentoCard as="section" labelledBy="home-ai" columns={4}>
@@ -17,22 +34,26 @@ export function AiCard() {
         {t("title")}
       </h2>
       <p className="mt-3 max-w-3xl text-muted">{t("body")}</p>
-      {/* role="list": Safari drops list semantics from a list without bullets. */}
-      <ul role="list" className="mt-8 grid gap-6 md:grid-cols-3">
-        <li className="border-s-2 border-accent ps-4">
-          <h3 className="font-bold">{t("llm.title")}</h3>
-          <p className="mt-2 text-sm text-muted">{t("llm.body")}</p>
-        </li>
-        <li className="border-s-2 border-accent ps-4">
-          <h3 className="font-bold">{t("rag.title")}</h3>
-          <p className="mt-2 text-sm text-muted">{t("rag.body")}</p>
-        </li>
-        <li className="border-s-2 border-accent ps-4">
-          <h3 className="font-bold">{t("assistant.title")}</h3>
-          <p className="mt-2 mb-3 text-sm text-muted">{t("assistant.body")}</p>
-          <Badge status="inProgress" />
-        </li>
-      </ul>
+      {hasAssistant ? (
+        <AssistantDisclosure
+          intro={assistant}
+          listClassName={listClassName}
+          itemClassName={itemClassName}
+        >
+          {systems}
+        </AssistantDisclosure>
+      ) : (
+        // role="list": Safari drops list semantics from a list without bullets.
+        <ul role="list" className={listClassName}>
+          {systems}
+          <li className={itemClassName}>
+            {assistant}
+            <div className="mt-3">
+              <Badge status="inProgress" />
+            </div>
+          </li>
+        </ul>
+      )}
     </BentoCard>
   );
 }

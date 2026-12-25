@@ -3194,7 +3194,8 @@
           "newsletterSignup",
           "comments",
           "analytics",
-          "semanticSearch"
+          "semanticSearch",
+          "assistant"
         ],
         "type": "object",
         "properties": {
@@ -3208,6 +3209,9 @@
             "type": "boolean"
           },
           "semanticSearch": {
+            "type": "boolean"
+          },
+          "assistant": {
             "type": "boolean"
           }
         },

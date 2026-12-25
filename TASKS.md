@@ -778,7 +778,7 @@
   Decided: 8 passages, no full-text search beside the vectors (measured, §5.7); "I don't know" comes from the model
   (`NO_ANSWER`); one question = one answer, no conversation; nothing stored or logged of either.
 
-- [ ] **P12-T9 Public assistant: UI**
+- [x] **P12-T9 Public assistant: UI**
   Scope: the assistant on Home (the AI card's third part) and a page `/{locale}/assistant`; streamed answer with source
   links, example questions, stop button, and "How was this answered?" (passages, scores, timings). Before the first
   question it says that this is an AI, that it can be wrong, and that the question goes to an outside AI service.
@@ -787,12 +787,17 @@
   before the answer and also when it fails: show them as "these pages may help". `GET /api/site` doesn't say yet whether
   `Ai.Chat` is on. An answer can cite `[2]`, `[1, 3]` or `[۲]`.
   Done when: keyboard and screen reader (answers announced), fa/en, both themes, 360/1440; e2e with the mock API.
+  Status: done 2026-12-25 (`architecture.md §8`, "Assistant"). `features.assistant` in `GET /api/site`; off → "In progress" on
+  Home and 404 for the page. Tried in a browser with the real API and search and a local stand-in for the model: the text
+  grows word by word. The API's stream now also says `no-transform`, like the gym's. The four example questions are part of the
+  search's test: "Can you build a chatbot for our documents?" was one until the real search missed it in Persian. **Not heard
+  with a real screen reader yet**: the announcements are tested as text; NVDA comes in P13-T4.
 
 - [ ] **P12-T10 Public assistant: way out to the provider and switch on**
   Scope: today no container of this site can reach the internet (`internal` + `isolated` networks). Open one narrow way: only
   the API, only to the provider's host over HTTPS; everything else stays closed. The pgvector image comes earlier, with the first
   release after `v0.2.0` (`deploy/README.md §7`). `Ai__Chat__*` in `.env`. Before that, with the key on Shahram's PC: choose the
-  model by asking it the 34 questions of `questions.json` and some the site can't answer, in both languages; check that the
+  model by asking it the 35 questions of `questions.json` and some the site can't answer, in both languages; check that the
   provider accepts `max_completion_tokens` and reports usage in the stream; set the daily budget from the measured tokens and its price. **Ask Yalfan first**, then Shahram's yes for each server command.
   The same way out, to the hosts of the projects' health URLs, brings the live status (P6-T8): then
   `ProjectHealth__Enabled` in `compose.prod.yaml` becomes `"true"`.

@@ -842,6 +842,7 @@ export interface components {
             comments: boolean;
             analytics: boolean;
             semanticSearch: boolean;
+            assistant: boolean;
         };
         /**
          * @description The case-study page: the card's fields plus the text. `TableOfContents` lists the headings with the ids they

@@ -32,6 +32,7 @@ public sealed class AssistantEndpointTests(WebAppFactory factory)
         response.ContentType.ShouldBe("text/event-stream");
         // A proxy that compresses or caches would hold the pieces back until the answer is complete.
         response.Headers.CacheControl.ToString().ShouldContain("no-cache");
+        response.Headers.CacheControl.ToString().ShouldContain("no-transform");
         response.Headers.ContentEncoding.ToString().ShouldBe("identity");
         var events = await ReadEventsAsync(response);
         events.Select(part => part.GetProperty("type").GetString()).ShouldBe(["passages", "text", "text", "text", "done"]);

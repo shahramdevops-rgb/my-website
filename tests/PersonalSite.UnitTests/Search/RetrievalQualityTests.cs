@@ -18,8 +18,9 @@ public sealed class RetrievalQualityTests(EmbeddingModelFixture model, ITestOutp
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
 
     // An answer is written from several passages, so it is enough that the right one is among those the model gets.
-    // Measured on 2026-12-25: all 34 in English, 31 in Persian. A little below, so that editing a page doesn't break the
-    // build; if it does fail, read the list of misses before changing a number.
+    // Measured on 2026-12-25: all 35 in English, 32 in Persian. A little below, so that editing a page doesn't break the
+    // build; if it does fail, read the list of misses before changing a number. None of the examples the assistant offers
+    // (assistant.examples in the front-end's messages) may be missed: whoever clicks one must get an answer.
     [Theory]
     [InlineData(Language.En, 32)]
     [InlineData(Language.Fa, 29)]
@@ -32,6 +33,7 @@ public sealed class RetrievalQualityTests(EmbeddingModelFixture model, ITestOutp
         var questions = Read<IReadOnlyList<Question>>("tests", "PersonalSite.UnitTests", "Search", "questions.json");
 
         var found = 0;
+        var missedExamples = new List<string>();
         foreach (var question in questions)
         {
             var text = language == Language.Fa ? question.Fa : question.En;
@@ -49,11 +51,17 @@ public sealed class RetrievalQualityTests(EmbeddingModelFixture model, ITestOutp
             }
             else
             {
+                if (question.IsExample)
+                {
+                    missedExamples.Add(text);
+                }
+
                 output.WriteLine($"missed: {text} (expected {string.Join(" or ", question.Sources)}, got {string.Join(", ", nearest)})");
             }
         }
 
         output.WriteLine($"{code}: {found} of {questions.Count}, {passages.Count} passages");
+        missedExamples.ShouldBeEmpty();
         found.ShouldBeGreaterThanOrEqualTo(minimum);
     }
 
@@ -73,5 +81,5 @@ public sealed class RetrievalQualityTests(EmbeddingModelFixture model, ITestOutp
 
     private sealed record SiteTextFile(IReadOnlyList<SiteTextPage> Pages);
 
-    private sealed record Question(string En, string Fa, IReadOnlyList<string> Sources);
+    private sealed record Question(string En, string Fa, IReadOnlyList<string> Sources, bool IsExample = false);
 }

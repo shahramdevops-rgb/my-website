@@ -56,13 +56,7 @@ public static class GymDemoEndpoints
             return TypedResults.NoContent();
         }
 
-        // no-transform: a proxy that compresses would collect events until it has enough for a block, and the visitor would
-        // see nothing for minutes (next dev does). In OnStarting, because the result sets this header itself.
-        response.OnStarting(() =>
-        {
-            response.Headers.CacheControl = "no-cache, no-store, no-transform";
-            return Task.CompletedTask;
-        });
+        response.ForbidTransform();
         return TypedResults.ServerSentEvents(gym.WatchAsync(lifetime.ApplicationStopping, ct));
     }
 
