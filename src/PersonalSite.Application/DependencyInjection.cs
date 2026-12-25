@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.FeatureManagement;
 using PersonalSite.Application.Admin;
+using PersonalSite.Application.Assistant;
 using PersonalSite.Application.Demos;
 using PersonalSite.Application.Media;
 using PersonalSite.Application.Projects;
@@ -49,6 +50,7 @@ public static class DependencyInjection
         services.AddScoped<IContentSource, ProjectContentSource>();
         services.AddScoped<ContentIndexer>();
         services.AddScoped<ContentIndexService>();
+        services.AddScoped<AssistantService>();
 
         return services;
     }

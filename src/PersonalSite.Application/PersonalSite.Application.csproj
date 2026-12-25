@@ -17,4 +17,9 @@
     <ProjectReference Include="..\PersonalSite.Domain\PersonalSite.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Lets unit tests call internal helpers such as ModelReply. -->
+    <InternalsVisibleTo Include="PersonalSite.UnitTests" />
+  </ItemGroup>
+
 </Project>

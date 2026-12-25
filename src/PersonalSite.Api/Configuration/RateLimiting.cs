@@ -10,6 +10,7 @@ public static class RateLimitPolicies
 {
     public const string Login = "login";
     public const string PublicApi = "public-api";
+    public const string Assistant = "assistant";
 }
 
 /// <summary>
@@ -37,6 +38,13 @@ public static class RateLimiting
     public const int PublicApiPermitLimit = 120;
     public static readonly TimeSpan PublicApiWindow = TimeSpan.FromMinutes(1);
 
+    /// <summary>
+    /// <c>assistant</c>: 15 questions per IP per hour. Every one costs money at the AI provider. The daily token budget
+    /// caps the sum (AssistantOptions); this limit is there so that one visitor alone can't spend it in a few minutes.
+    /// </summary>
+    public const int AssistantPermitLimit = 15;
+    public static readonly TimeSpan AssistantWindow = TimeSpan.FromHours(1);
+
     public static IServiceCollection AddRateLimits(this IServiceCollection services)
     {
         services.AddRateLimiter(options =>
@@ -55,6 +63,7 @@ public static class RateLimiting
 
             options.AddPolicy(RateLimitPolicies.Login, context => PerClient(context, LoginPermitLimit, LoginWindow));
             options.AddPolicy(RateLimitPolicies.PublicApi, context => PerClient(context, PublicApiPermitLimit, PublicApiWindow));
+            options.AddPolicy(RateLimitPolicies.Assistant, context => PerClient(context, AssistantPermitLimit, AssistantWindow));
         });
 
         return services;

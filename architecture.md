@@ -72,6 +72,7 @@ have timeouts. Only the public assistant's own endpoint waits for one; every pag
 | Metrics | `System.Diagnostics.Metrics` + in-memory aggregation (P11) | no Prometheus/Grafana stack for one site |
 | Embeddings | `multilingual-e5-small` (int8, 384 numbers) in ONNX Runtime, behind `IEmbeddingGenerator` (Microsoft.Extensions.AI) | in the API process, nothing leaves the server (P12-T1); model file in the image, `models/README.md` |
 | Search by meaning | `content_embeddings` with an HNSW index (pgvector), filled in the background | §5.6 (P12-T2) |
+| The assistant's answers | an outside chat model behind `IChatClient` (`Microsoft.Extensions.AI.OpenAI`; any provider with OpenAI's API) | §5.7 (P12-T8); off until P12-T10 |
 | AI (planned, P12) | MCP C# SDK | approved by Shahram in its task |
 | CI | GitHub Actions | builds both images **abroad**, pushes to GHCR |
 
@@ -152,6 +153,7 @@ PersonalSite.Domain/
 ├─ Contact/           ContactMessage.cs
 ├─ Newsletter/        Subscriber.cs, SubscriberStatus.cs
 ├─ Search/            ContentChunk.cs, ContentOwnerType.cs (Page, Project; P12-T2)
+├─ Assistant/         AssistantUsage.cs (tokens per day, P12-T8)
 └─ Media/             MediaFile.cs, ResumeDocument.cs
 
 PersonalSite.Application/
@@ -165,7 +167,9 @@ PersonalSite.Application/
 ├─ Search/            the content index (P12-T2, §5.6): IContentSource (PageContentSource, ProjectContentSource),
 │                     ContentChunker, ContentIndexJobs (queue), ContentIndexer, ContentIndexService (admin),
 │                     IContentVectorSearch, SiteText (options: text of the front-end's pages)
-├─ Blog/  Projects/  Contact/  Newsletter/  Assistant/ (P12)
+├─ Assistant/         the public assistant (P12-T8, §5.7): AssistantService, AssistantPrompt, ModelReply, AssistantEvents
+│                     (what is streamed), IAssistantBudget, AssistantOptions
+├─ Blog/  Projects/  Contact/  Newsletter/
 └─ Features/          FeatureFlags.cs (string constants), NeedContentIndexAsync (does any AI feature search the index?)
 
 PersonalSite.Infrastructure/
@@ -178,7 +182,9 @@ PersonalSite.Infrastructure/
 ├─ Frontend/HttpFrontendRevalidator.cs  (POST to the front-end's internal revalidate hook)
 ├─ Monitoring/                   ProjectHealthMonitor + ProjectHealthStore (P6-T8), RequestMetrics + DbQueryCounter (P11)
 ├─ Demos/DemoResetJob.cs         (nightly reset, P6-T10)
-├─ Ai/                           OnnxEmbeddingGenerator (lazy singleton), E5Tokenizer, EmbeddingOptions (P12-T1)
+├─ Ai/                           OnnxEmbeddingGenerator (lazy singleton), E5Tokenizer, EmbeddingOptions (P12-T1);
+│                                the outside model (P12-T8): ChatProviderOptions, OpenAiChatClientFactory
+├─ Assistant/AssistantBudget.cs  (daily token budget, P12-T8)
 ├─ Search/                       ContentIndexWorker (BackgroundService), PgvectorContentSearch (P12-T2)
 └─ DependencyInjection.cs        (AddInfrastructure)
 
@@ -277,6 +283,10 @@ title, heading (nullable), path (without language: /projects/gym#problem), text
 model, input_hash (SHA-256 of model + the text it read), embedding vector(384), created_at, updated_at
 UNIQUE(owner_type, owner_key, language, chunk_index); HNSW index on embedding (vector_cosine_ops); no FK to projects
 
+assistant_usage (P12-T8) — one row per day (UTC) on which somebody asked; no question, no visitor
+───────────────
+day PK, tokens (in + out, incl. reservations), questions
+
 media_files                                resume_documents
 ───────────                                ────────────────
 id, storage_key (relative path)            id, language, media_file_id FK
@@ -373,7 +383,7 @@ or 401. Every `/api/auth/*` response has `Cache-Control: no-store` (`SecurityHea
 from the authorization middleware get it too). Return URLs after login are the front-end's job, local paths only.
 **Rate limit `login`** (`Api/Configuration/RateLimiting.cs`): fixed window, 10 per client IP per 15 min, no queue;
 rejected → 429 `request.rate_limited` + `Retry-After`. **`public-api`**: the same with 120 per minute, set once on the
-`/api/demos` group (P6-T10). The IP is the one `UseForwardedHeaders` accepted from the gateway.
+`/api/demos` group (P6-T10). **`assistant`**: 15 per hour (P12-T8). The IP is the one `UseForwardedHeaders` accepted from the gateway.
 **Cross-origin check** (`Api/Infrastructure/CrossOriginProtectionMiddleware.cs`, the algorithm of Go's
 `http.CrossOriginProtection`), for POST/PUT/PATCH/DELETE on every path: `Sec-Fetch-Site` present → only
 `same-origin`/`none` pass; otherwise `Origin` present → must equal the request's scheme + host; neither header → not
@@ -412,6 +422,30 @@ What the assistant and the search look in: the public text of the site in pieces
    next start fills the index (103 pieces: about 2 s plus 1.5 s for loading the model, on Shahram's PC).
 5. **Searching:** `IContentVectorSearch.FindNearestAsync(vector of the question, language, count)`, one language and only
    vectors of the current model. Quality is guarded by `RetrievalQualityTests` with real questions (`questions.json`).
+
+### 5.7 One question to the assistant (P12-T8, ADR-030)
+`POST /api/assistant/messages` `{ language, question }` → `text/event-stream`, one JSON object per event (`type`):
+`passages` once → `text` any number of times → `done` or `failed`. A stream that ends without either was cut off.
+1. **Refused with a status:** flag `Ai.Chat` off → 404; other site → 403; empty or > 300 characters → 400
+   `assistant.invalid_question`; more than 15 an hour per IP → 429. After the first event the status is 200 whatever happens.
+2. **Retrieval:** embed the question (ONNX, in the API), nearest 8 passages of that language → sent at once as `passages`.
+3. **Budget:** reserve the most this answer can cost (half the prompt's characters + `MaxAnswerTokens`) in `assistant_usage`, in
+   one `INSERT … ON CONFLICT DO UPDATE … WHERE tokens + new <= budget`. No room → `failed` `budgetSpent`, model not called.
+   After the answer the reservation is replaced by the tokens the provider reports. Not reported, timeout or visitor gone →
+   it stays; refused before the first word → freed.
+4. **Generation:** `IChatClient` gets the rules (system message), then the numbered passages and the question (user message). No
+   tools, no history. It cites `[2]`; if the passages don't hold the answer it writes `NO_ANSWER`, which `ModelReply` holds
+   back and turns into `done` with `outcome: notFound`. The score can't decide that (P12-T2).
+5. **`done`** carries the cited numbers and the facts: ms for embedding, search, first word and model; model name; tokens.
+   Provider down (one retry), broken off or slower than `Timeout` → `failed` `unavailable`; the passages are already there. A
+   visitor who leaves cancels the call to the provider; that is logged as information, not as an error.
+
+Nothing of question or answer is stored or logged, only outcome, times and tokens. Limits: `Ai:Assistant` (`AssistantOptions`:
+200,000 tokens a day, 600 per answer, 45 s). Provider: `Ai:Chat` (`ChatProviderOptions`: `Endpoint`, `ApiKey`, `Model`), all or
+none, https only; the API doesn't start with the flag on and no provider.
+**No hybrid search** (measured 2026-12-25, 34 real questions per language, right passage among the first 5 / 8): vectors alone
+32 / 34 in English and 29 / 31 in Persian; with PostgreSQL's full-text search beside them 31 / 33 and 27 / 31, with trigrams 31 / 33
+and 25 / 27. So: more passages instead of a second search.
 
 ## 6. Routing
 

@@ -26,6 +26,10 @@ public static class Routes
     public const string CinemaSeatHold = "/seats/{row:int}/{number:int}/hold";
     public const string CinemaPurchases = "/purchases";
 
+    /// <summary>The public assistant (P12-T8): <see cref="Messages"/> takes a question and streams the answer.</summary>
+    public const string Assistant = "/assistant";
+    public const string Messages = "/messages";
+
     /// <summary>Admin sign-in (P5-T3): <see cref="Login"/>, <see cref="Logout"/> and <see cref="Me"/> are below it.</summary>
     public const string Auth = "/auth";
     public const string Login = "/login";

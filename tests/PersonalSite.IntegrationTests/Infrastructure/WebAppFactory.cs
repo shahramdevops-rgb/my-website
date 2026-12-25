@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using PersonalSite.Application.Features;
 using PersonalSite.Infrastructure.Ai;
 using PersonalSite.Infrastructure.Persistence;
@@ -35,6 +38,9 @@ public sealed class WebAppFactory : WebApplicationFactory<Program>, IAsyncLifeti
 
     /// <summary>Receives the app's revalidation calls (P6-T6).</summary>
     public FakeFrontend Frontend { get; private set; } = null!;
+
+    /// <summary>Writes the assistant's answers (P12-T8) in place of the outside model.</summary>
+    public FakeChatClient Chat { get; } = new();
 
     /// <summary>Uploaded files of this test run; a fresh directory, deleted when the run ends.</summary>
     public string UploadsPath { get; } = Path.Combine(Path.GetTempPath(), $"personalsite-uploads-{Guid.NewGuid():N}");
@@ -74,7 +80,12 @@ public sealed class WebAppFactory : WebApplicationFactory<Program>, IAsyncLifeti
                 ["Site:Social:Telegram"] = SocialTelegram,
                 [$"FeatureManagement:{FeatureFlags.NewsletterSignup}"] = NewsletterSignupEnabled.ToString(),
                 [$"FeatureManagement:{FeatureFlags.AiSemanticSearch}"] = SemanticSearchEnabled.ToString(),
-                // The flag above is one that needs the content index, so the background worker really indexes here.
+                [$"FeatureManagement:{FeatureFlags.AiChat}"] = "true",
+                // Never called (Chat below takes its place), but the API doesn't start with the flag on and no provider.
+                ["Ai:Chat:Endpoint"] = "https://ai.example.test/v1",
+                ["Ai:Chat:ApiKey"] = "test-key",
+                ["Ai:Chat:Model"] = FakeChatClient.Model,
+                // The first flag above is one that needs the content index, so the background worker really indexes here.
                 [$"{EmbeddingOptions.SectionName}:{nameof(EmbeddingOptions.ModelPath)}"] = ModelPath(),
                 ["ReverseProxy:TrustedNetworks:0"] = TrustedProxyNetwork,
                 ["Media:UploadsPath"] = UploadsPath,
@@ -86,6 +97,8 @@ public sealed class WebAppFactory : WebApplicationFactory<Program>, IAsyncLifeti
                 // The demo tests decide themselves when a sandbox is reset.
                 ["Demos:NightlyResetEnabled"] = "false",
             }));
+
+        builder.ConfigureTestServices(services => services.AddSingleton<IChatClient>(Chat));
     }
 
     /// <summary>The model's files at the root of the repository; not in git (models/README.md).</summary>

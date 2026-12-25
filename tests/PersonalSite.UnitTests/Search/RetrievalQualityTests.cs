@@ -1,4 +1,5 @@
 using System.Text.Json;
+using PersonalSite.Application.Assistant;
 using PersonalSite.Application.Common.Embeddings;
 using PersonalSite.Application.Search;
 using PersonalSite.Domain.Common;
@@ -14,17 +15,15 @@ namespace PersonalSite.UnitTests.Search;
 /// </summary>
 public sealed class RetrievalQualityTests(EmbeddingModelFixture model, ITestOutputHelper output) : IClassFixture<EmbeddingModelFixture>
 {
-    // An answer is written from several passages, so it is enough that the right one is among the first five.
-    private const int _passagesPerAnswer = 5;
-
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
 
-    // Measured on 2026-12-25: 32 of 34 in English, 29 in Persian. A little below, so that editing a page doesn't break the
+    // An answer is written from several passages, so it is enough that the right one is among those the model gets.
+    // Measured on 2026-12-25: all 34 in English, 31 in Persian. A little below, so that editing a page doesn't break the
     // build; if it does fail, read the list of misses before changing a number.
     [Theory]
-    [InlineData(Language.En, 29)]
-    [InlineData(Language.Fa, 26)]
-    public async Task Search_RealQuestions_FindsTheRightPassageAmongTheFirstFive(Language language, int minimum)
+    [InlineData(Language.En, 32)]
+    [InlineData(Language.Fa, 29)]
+    public async Task Search_RealQuestions_FindsTheRightPassageForTheAnswer(Language language, int minimum)
     {
         var ct = TestContext.Current.CancellationToken;
         var code = language.ToString().ToLowerInvariant();
@@ -40,7 +39,7 @@ public sealed class RetrievalQualityTests(EmbeddingModelFixture model, ITestOutp
             var nearest = passages
                 .Zip(vectors, (item, vector) => (item.Source, Score: vector.ToArray().Zip(asked, (x, y) => x * y).Sum()))
                 .OrderByDescending(item => item.Score)
-                .Take(_passagesPerAnswer)
+                .Take(AssistantService.PassagesPerAnswer)
                 .Select(item => item.Source)
                 .ToList();
 

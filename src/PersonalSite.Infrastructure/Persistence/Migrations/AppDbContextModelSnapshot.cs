@@ -186,6 +186,29 @@ namespace PersonalSite.Infrastructure.Persistence.Migrations
                     b.ToTable("asp_net_user_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("PersonalSite.Domain.Assistant.AssistantUsage", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<int>("Questions")
+                        .HasColumnType("integer")
+                        .HasColumnName("questions");
+
+                    b.Property<long>("Tokens")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tokens");
+
+                    b.HasKey("Day")
+                        .HasName("pk_assistant_usage");
+
+                    b.ToTable("assistant_usage", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_assistant_usage_not_negative", "tokens >= 0 AND questions >= 0");
+                        });
+                });
+
             modelBuilder.Entity("PersonalSite.Domain.Demos.CinemaSeat", b =>
                 {
                     b.Property<int>("Row")
