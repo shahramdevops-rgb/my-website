@@ -207,12 +207,21 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   (`Application/Common/Embeddings`, they set the prefix the model needs); `E5Tokenizer` checked against the original's ids;
   `ORT_DISABLE_TELEMETRY=1` in Dockerfile/launchSettings/CI, because ONNX Runtime reports usage to Microsoft by default;
   `--embedding-check` measures speed and memory on any machine, **still to be run on the server**).
+  `P12-T2` (content index, `architecture.md §5.6`: `ContentChunk` → table `content_embeddings`, pgvector `vector(384)` + HNSW cosine;
+  `Application/Search`: `IContentSource` per kind (pages, projects; the blog adds one), `ContentChunker` (≤ 500 characters),
+  `ContentIndexJobs` queue → `ContentIndexWorker` (one at a time, checks everything at start, fingerprint = nothing computed twice, only
+  while `Ai.SemanticSearch` or `Ai.Chat` is on), `IContentVectorSearch` for P12-T8; pages' text = `Content/site-text.{fa,en}.json`,
+  written by the front-end: **`pnpm gen:content` after changing MDX, page messages or the résumé** (its test fails otherwise);
+  `GET /api/admin/content-index` + `POST …/rebuild`, `ContentIndexCard` on the dashboard; `RetrievalQualityTests` = 34 real questions per
+  language on the real model; DB image `pgvector/pgvector:1.0.0-pg17-trixie` with a **new volume `pgdata-trixie`**: the next deploy
+  starts empty and needs `backup.sh` before and `restore.sh` after, `deploy/README.md §7`; dev: README).
 - **Done in P13 (pulled forward):** `P13-T3` (`.github/dependabot.yml` weekly grouped updates for NuGet/npm/Actions/
   Docker, majors + held-back TS/ESLint ignored; CI fails on vulnerable NuGet packages (transitive too) and on
   high/critical `pnpm audit --prod`).
 - **GitHub:** `main` pushed on 2026-10-23 (fast-forward to the stacked branches); CI green there for the first time.
   Last push 2026-12-24 (`d51da0d`). **Not pushed yet:** P6-T5, P6-T6, P6-T7, P3-T15 and P3-T17 on
-  `feat/P6-T7-public-projects`, P12-T1 on `feat/P12-T1-local-embeddings` (branched off from it, worktree `../my-website-p12`); the next
+  `feat/P6-T7-public-projects`, P12-T1 on `feat/P12-T1-local-embeddings` (branched off from it, worktree `../my-website-p12`), P12-T2 on
+  `feat/P12-T2-vector-index` (branched off from P12-T1, worktree `../my-website-p12-t2`); the next
   task branches off from there (or from `main` once it is pushed).
 - **Server rules:** the server is Yalfan's and live with real data — nothing named `yalfan` is touched, no global Docker
   clean-up, every server command explained and approved first. **Before anything goes to the server** (deploy, images,
@@ -222,8 +231,8 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   switching branches, and if one is working on this repo, use your own `git worktree` (e2e ports 3100/3101 are shared).
 - **Next task:** Shahram: decide when search engines may list the site (`SITE_NOINDEX=false`), copy backups to the PC, restore
   drill on the server (`deploy/SHARED-SERVER.md §3`, steps 7–9); after the next deploy, enter the gym and Yalfan in the admin
-  panel (fa + en). Claude: the public assistant, `P12-T2` (first compare the two models on real chunks, see the task),
-  `T8`, `T9`, `T10`, `T11` (ADR-030), then `P6-T8`. Shahram may still
+  panel (fa + en). Claude: the public assistant, `P12-T8`,
+  `T9`, `T10`, `T11` (ADR-030), then `P6-T8`. Shahram may still
   retune the keyboard by ear/eye (P3-T12 hues in `globals.css`, P3-T13 switch values in `keyboard-sound.ts`).
 - **Accent color:** electric blue (`#4DB5FF` dark / `#0A63C9` light), picked by Claude at Shahram's request; easy to change (`architecture.md §8.1`).
 - **Waiting on Shahram:** the status of the cinema project on the site (archived can't be featured on Home); before the first real image upload, decide whether uploads are re-encoded (strips EXIF/GPS;
@@ -322,10 +331,10 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
 React Three Fiber · openapi-typescript + openapi-fetch · Vitest + Testing Library · Playwright (+ axe).
 **Back-end:** ASP.NET Core 10 (LTS) Minimal APIs · OpenAPI · light Clean Architecture (Domain / Application /
 Infrastructure / Api) · PostgreSQL 17 + EF Core 10 (snake_case) · ASP.NET Identity (cookie, single admin) ·
-Markdig + HtmlSanitizer · ONNX Runtime + Microsoft.Extensions.AI (local embeddings) · FluentValidation ·
+Markdig + HtmlSanitizer · ONNX Runtime + Microsoft.Extensions.AI (local embeddings) + pgvector · FluentValidation ·
 Microsoft.FeatureManagement · Serilog · xUnit v3 + Shouldly + NSubstitute + Testcontainers.
 **Ops:** Docker Compose (frontend, api, db; Caddy in dev, the `personalsite` gateway in prod) · Umami · GitHub Actions → GHCR (two images).
-Planned for P12 (approve per task): pgvector · MCP C# SDK.
+Planned for P12 (approve per task): MCP C# SDK.
 
 ## 7. Architecture decisions (summary — full ADRs in `architecture.md §11`)
 
@@ -408,7 +417,7 @@ InMemory; Vitest + Playwright for the front-end.
 | Locales | `fa` (default now), `en` |
 | Compose services | `frontend`, `api`, `db`, `caddy` (dev only), `personalsite` (prod only: the gateway; Yalfan's proxy knows it by this name) (+ `umami` in P11) |
 | Public name | `Mahdi Azghandi` (fa: `مهدی ازقندی`); alternate `Shahram Azghandi` (JSON-LD only + one About line) |
-| Volumes | `pgdata`, `uploads`, `dpkeys`, `caddy_data` (dev Caddy) |
+| Volumes | `pgdata-trixie` (until P12-T2: `pgdata`), `uploads`, `dpkeys`, `caddy_data` (dev Caddy) |
 | Domains | now `mahdiazghandi.ir` (canonical), `shahramazghandi.ir` (301 → canonical); later a `.com` (ADR-023) |
 
 ## 11. How to execute a task
@@ -470,6 +479,7 @@ docker compose up --build                     # full stack in containers
 pnpm install
 pnpm dev                                      # http://localhost:3000 (proxies /api to the API in dev)
 pnpm lint; pnpm typecheck; pnpm test; pnpm build
+pnpm gen:content                              # after changing MDX, page messages or the résumé (search index, P12-T2)
 pnpm gen:api                                  # regenerate TS types from openapi/v1.json (from P2-T4)
 ```
 

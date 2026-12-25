@@ -965,6 +965,19 @@ parent, `@sm:grid-cols-3` inside.
 
 ---
 
+### 7.28 Why a database volume can't change its base image (P12-T2)
+An index on text is a sorted list, and "sorted" is decided by the C library of the image: Alpine uses musl, Debian glibc.
+```
+postgres:17-alpine (musl)   sorts by code point     B  a  ب
+Debian (glibc, en_US)       sorts like a dictionary a  B  ب
+```
+PostgreSQL walks an index as if it were sorted *its* way. Open the files with the other library and it turns left where the
+row is on the right: no error, just "not found", and a UNIQUE index that lets a duplicate in.
+- **The way across is a dump:** `pg_dump` writes the rows, not the index files, and `pg_restore` sorts them again.
+- **So the volume's name carries the base** (`pgdata-trixie`): the wrong pair can't meet by accident, and the untouched old
+  volume is a rollback for free.
+- The same trap waits in a new glibc version, i.e. a new Debian release under the same PostgreSQL.
+
 ## Part 8 — AI
 
 ### 8.1 Embeddings: meaning as a point in space (P12-T1)
@@ -998,3 +1011,36 @@ there is no Python and no second service.
 - **Load late.** The model takes 200 MB, so the first call loads it, not the start of the app.
 
 **Try it:** `dotnet run --project src/PersonalSite.Api -- --embedding-check`
+
+### 8.3 A vector index: near enough, fast (P12-T2)
+"Which of these 100,000 points is nearest?" can't be answered by a B-tree: it sorts along one line, and there is no order in
+384 dimensions. **HNSW** builds a graph instead: every point knows some neighbours, and a few long-distance links lie on top. A
+search jumps far first, then walks to ever nearer neighbours. It may miss the true nearest now and then: that is the price.
+```sql
+CREATE INDEX … USING hnsw (embedding vector_cosine_ops);      -- built for the operator <=>
+SELECT path FROM content_embeddings WHERE language = 'fa' ORDER BY embedding <=> $1 LIMIT 5;
+```
+- **Index and operator belong together.** `vector_cosine_ops` serves `<=>` only. With `<->` the same query still answers, but
+  reads the whole table. A test asks PostgreSQL for its plan.
+- **Ours is not used yet, and that is right.** For about 100 rows reading them all takes 0.2 ms, and is exact.
+- **`WHERE` comes after the walk:** the index finds near points, then the language is checked. pgvector 1.0 goes on walking
+  until there are enough rows (`hnsw.iterative_scan`); in 0.8 that was switched off, and such a query could come back half empty.
+
+### 8.4 Chunks, and an index that repairs itself (P12-T2)
+**Chunks.** One vector for a whole page means "a bit of everything" and is near no question. Too small, and a piece no longer
+says what it is about. So: one piece per section, at most 500 characters, and `title › heading` in front of the text the
+model reads. We measured it: for 34 English questions the right text came first 19 times with
+whole sections and 26 times with pieces.
+
+**Two copies of the truth.** The projects are the truth, the index is a copy that can fall behind: a crash between "saved"
+and "indexed", a release with new texts, another model. The big answer is a table of events saved in the same transaction (an
+*outbox*). The small one, good enough when everything can be compared in a second:
+```csharp
+hash = SHA256(model + title + heading + text);   // the same → nothing to do
+```
+A job only says *"look at project X"*; the worker reads the current state, compares, and computes what differs. So a job
+may come twice or late, and at every start one job looks at everything. This is called **idempotent**: doing it again
+changes nothing.
+
+**Try it:** switch `Ai.SemanticSearch` on, start the API twice, and look for "Content index" in the log: the first time one
+line per page, project and language, the second time none.

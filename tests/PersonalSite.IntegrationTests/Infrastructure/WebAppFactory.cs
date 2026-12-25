@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using PersonalSite.Application.Features;
+using PersonalSite.Infrastructure.Ai;
 using PersonalSite.Infrastructure.Persistence;
 
 namespace PersonalSite.IntegrationTests.Infrastructure;
@@ -73,10 +74,24 @@ public sealed class WebAppFactory : WebApplicationFactory<Program>, IAsyncLifeti
                 ["Site:Social:Telegram"] = SocialTelegram,
                 [$"FeatureManagement:{FeatureFlags.NewsletterSignup}"] = NewsletterSignupEnabled.ToString(),
                 [$"FeatureManagement:{FeatureFlags.AiSemanticSearch}"] = SemanticSearchEnabled.ToString(),
+                // The flag above is one that needs the content index, so the background worker really indexes here.
+                [$"{EmbeddingOptions.SectionName}:{nameof(EmbeddingOptions.ModelPath)}"] = ModelPath(),
                 ["ReverseProxy:TrustedNetworks:0"] = TrustedProxyNetwork,
                 ["Media:UploadsPath"] = UploadsPath,
                 ["Revalidate:FrontendUrl"] = Frontend.Url,
                 ["Revalidate:Secret"] = RevalidateSecret,
             }));
+    }
+
+    /// <summary>The model's files at the root of the repository; not in git (models/README.md).</summary>
+    private static string ModelPath()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(directory.FullName, "PersonalSite.slnx")))
+        {
+            directory = directory.Parent ?? throw new InvalidOperationException("PersonalSite.slnx not found above the test's directory.");
+        }
+
+        return Path.Combine(directory.FullName, "models", "multilingual-e5-small");
     }
 }

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using PersonalSite.Application.Common.Abstractions;
 using PersonalSite.Domain.Media;
 using PersonalSite.Domain.Projects;
+using PersonalSite.Domain.Search;
 using PersonalSite.Infrastructure.Identity;
 
 namespace PersonalSite.Infrastructure.Persistence;
@@ -19,15 +20,22 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     /// <summary>Key under <c>ConnectionStrings</c> (env var: <c>ConnectionStrings__Default</c>).</summary>
     public const string ConnectionStringName = "Default";
 
-    // The property names are also the table names (snake_case convention): projects, media_files.
+    // The property names are also the table names (snake_case convention): projects, media_files. One exception:
+    // ContentChunks is content_embeddings (ContentChunkConfiguration).
     public DbSet<Project> Projects => Set<Project>();
 
     public DbSet<MediaFile> MediaFiles => Set<MediaFile>();
+
+    public DbSet<ContentChunk> ContentChunks => Set<ContentChunk>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         // First: maps the Identity tables. Configurations below may refine them, never the other way round.
         base.OnModelCreating(builder);
+
+        // pgvector: the type of content_embeddings.embedding. The migration creates the extension, so the image of the
+        // database has to bring it (compose.yaml).
+        builder.HasPostgresExtension("vector");
 
         // Picks up every IEntityTypeConfiguration<T> in Persistence/Configurations.
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);

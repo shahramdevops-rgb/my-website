@@ -40,13 +40,15 @@ services:
     # Healthcheck itself is defined in the Dockerfile (HEALTHCHECK), so it travels with the image.
 
   db:
-    image: postgres:17-alpine
+    # PostgreSQL 17 with the pgvector extension (P12-T2): the official Debian image plus one package. The tests use the
+    # same image (PostgresFixture).
+    image: pgvector/pgvector:1.0.0-pg17-trixie
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-site}
       POSTGRES_USER: ${POSTGRES_USER:-site}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set - copy .env.example to .env}
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata-trixie:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
@@ -57,4 +59,8 @@ services:
 volumes:
   # Named volume: lives outside the container, survives `docker compose down`.
   # Only `docker compose down -v` deletes it.
-  pgdata:
+  # Named after the image's Debian release, because data files belong to the C library that sorted their text: until
+  # P12-T2 the image was Alpine (musl), whose order differs from Debian's (glibc). Opened by the other one, an index on
+  # text silently misses rows. So an old `pgdata` volume is never opened again; its content moves with a dump
+  # (README.md, deploy/README.md §7). The same goes for a later image on another Debian release.
+  pgdata-trixie:

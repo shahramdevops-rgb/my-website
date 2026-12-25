@@ -3,7 +3,8 @@
 #   deploy/scripts/restore.sh latest                  shows what would be restored, changes nothing
 #   deploy/scripts/restore.sh 20261023T031500Z --yes  restores that backup
 # The current state is backed up first (a backup that is itself restorable), then api and frontend are stopped,
-# the database is dropped and re-created from the dump, the uploads volume is replaced, and the stack is started.
+# the database is dropped and re-created from the dump, the uploads volume is replaced, migrations that are newer than
+# the backup are applied, and the stack is started.
 # On a new server: deploy the release first (deploy.sh creates the volumes and containers), then restore.
 set -euo pipefail
 
@@ -71,13 +72,18 @@ main() {
 	if [[ -f $uploads_file ]]; then
 		log "Replacing the uploaded files"
 		local volume=${COMPOSE_PROJECT_NAME:-personalsite}_uploads image
-		image=$(compose config --images | grep -E '(^|/)postgres:')
+		image=$(compose config --images db)
 		# tar keeps the numeric owner from the backup (the api's non-root user), so the api can still write.
 		docker run --rm -i --volume "$volume:/data" --entrypoint sh "$image" \
 			-c 'find /data -mindepth 1 -delete && tar -xzf - -C /data' <"$uploads_file"
 	else
 		echo "warning: $uploads_file not found; uploaded files left as they are" >&2
 	fi
+
+	# The dump brings the tables of the release that made it. An older one would leave this release without the columns
+	# and tables it was built for; with a backup of the same release this does nothing.
+	log "Applying migrations newer than the backup"
+	compose run --rm api --migrate
 
 	log "Starting the stack"
 	compose up --detach --wait --wait-timeout 180

@@ -673,7 +673,7 @@
   1.6 s (first use only). Memory: the whole process needs between 200 and 240 MB with the model; the API under load
   without it 114 MB, so about 300 of the 384 MB together. The limit stays; look again after P12-T2.
 
-- [ ] **P12-T2 Vector storage & indexing**
+- [x] **P12-T2 Vector storage & indexing**
   Scope: pgvector (DB image becomes a pgvector build of PostgreSQL 17), `content_embeddings`, HNSW index, indexing on publish via a background queue, admin "re-index all".
   First sources: the résumé and the published projects; posts join when P7 exists. About, Services and Decisions are MDX in
   the front-end, which the API can't read: decide in this task how their text gets into the index (e.g. exported at build).
@@ -684,6 +684,13 @@
   and among the first three in 9; MiniLM in 6 (fa) / 8 (en) and in 11. Too few to decide, and against the published
   scores, but changing the model is cheap only until vectors are stored.
   Done when: publishing a project (later: a post) creates its chunks; integration test with pgvector.
+  Status: done 2026-12-25 (`architecture.md §5.6`). Image `pgvector/pgvector:1.0.0-pg17-trixie` and
+  `Pgvector.EntityFrameworkCore` 0.3.0, approved by Shahram. The pages' text is exported by the front-end into committed JSON
+  (`pnpm gen:content`); Home and Contact are in it too. Compared on the real text (34 questions per language, right passage among the
+  first 1/3/5): e5 en 26/31/32, fa 17/26/29; MiniLM en 24/27/29, fa 16/23/24 → **e5 stays**. Pieces of ≤ 500 characters beat whole
+  sections (first place en 26 instead of 19). `RetrievalQualityTests` keeps watch with these questions.
+  **The next deploy needs two more steps** (new image = new, empty volume): `deploy/README.md §7`, "Once".
+  Posts: P7 adds one `IContentSource` and one `ContentOwnerType`. The full-text half of the hybrid search is not built: P12-T8.
 
 - [ ] **P12-T3 Semantic search page**
   Scope: `/{locale}/search?q=` hybrid ranking (vector + full-text with Persian normalization: ي→ی, ك→ک, ZWNJ), rate limit `public-api`, flag `Ai.SemanticSearch`; "found in 40 ms by a local model".
@@ -706,10 +713,12 @@
   Done when: tests with a fake `IChatClient`; budget exceeded → actions disabled; no AI endpoint reachable without `Admin`.
 
 - [ ] **P12-T8 Public assistant: API** (ADR-030)
-  Scope: `POST /api/assistant/messages` (Server-Sent Events): embed the question → hybrid search (P12-T2) → prompt with the
+  Scope: `POST /api/assistant/messages` (Server-Sent Events): embed the question → search (`IContentVectorSearch`, P12-T2) → prompt with the
   best passages → `IChatClient` (`Ai:Chat:*`, AvalAI today) → stream the answer with its sources. Nothing relevant found →
-  "I don't know" without calling the model (e5's scores lie close together: unrelated ≈ 0.76–0.83, same meaning ≈
-  0.85–0.94, so find the threshold with real questions). Public content only, no tools, so an injected instruction has nothing to
+  "I don't know" without calling the model. **A threshold on the score can't decide that** (measured in P12-T2: best score of
+  questions the site answers 0.81–0.84, of unrelated ones up to 0.85), so look for another way, e.g. let the model say it. Give the
+  model at least five passages: in Persian the right one is first in only half of the cases. Full-text search beside the vectors
+  (hybrid) is this task's to measure with `questions.json`: a rough trial helped English a little and Persian not at all. Public content only, no tools, so an injected instruction has nothing to
   reach. Limits: own rate limit `assistant`, question length, answer tokens, a daily token budget kept in the DB, timeout.
   Flag `Ai.Chat`. The answer also carries what really happened: passages, scores, milliseconds per step (ADR-018).
   Done when: tests with a fake `IChatClient` cover answer + sources, nothing found, budget spent, provider down, flag off
@@ -725,8 +734,8 @@
 
 - [ ] **P12-T10 Public assistant: way out to the provider and switch on**
   Scope: today no container of this site can reach the internet (`internal` + `isolated` networks). Open one narrow way: only
-  the API, only to the provider's host over HTTPS; everything else stays closed. DB image → pgvector on the server (backup
-  first). `Ai__Chat__*` in `.env`. **Ask Yalfan first**, then Shahram's yes for each server command.
+  the API, only to the provider's host over HTTPS; everything else stays closed. The pgvector image comes earlier, with the first
+  release after `v0.2.0` (`deploy/README.md §7`). `Ai__Chat__*` in `.env`. **Ask Yalfan first**, then Shahram's yes for each server command.
   Done when: from the API container the provider answers and any other host fails; the daily budget is tested on the
   server; switching `Ai.Chat` off removes the assistant and the rest of the site is unchanged.
 

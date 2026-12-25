@@ -10,6 +10,7 @@ using PersonalSite.Application;
 using PersonalSite.Infrastructure;
 using PersonalSite.Infrastructure.Persistence;
 using PersonalSite.Infrastructure.Persistence.Seed;
+using PersonalSite.Infrastructure.Search;
 using Serilog;
 
 // Container healthcheck mode: probe /health and exit, without starting a web host (see HealthProbe).
@@ -47,6 +48,9 @@ try
         // The tool runs as Production (appsettings.Production.json), but the build machine has no /app/data volume:
         // keep the framework's per-user key location instead of creating the production directory.
         builder.Services.PostConfigure<DataProtectionKeyOptions>(options => options.KeysDirectory = null);
+
+        // The tool really starts the host, background services included: nothing to index, and no database, in a build.
+        builder.Services.Remove(builder.Services.Single(service => service.ImplementationType == typeof(ContentIndexWorker)));
     }
 
     var app = builder.Build();

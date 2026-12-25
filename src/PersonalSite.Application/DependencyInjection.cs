@@ -6,6 +6,7 @@ using PersonalSite.Application.Admin;
 using PersonalSite.Application.Media;
 using PersonalSite.Application.Projects;
 using PersonalSite.Application.Resume;
+using PersonalSite.Application.Search;
 using PersonalSite.Application.Site;
 
 namespace PersonalSite.Application;
@@ -37,6 +38,13 @@ public static class DependencyInjection
         // The Api fills ResumeContent from its content files; this validator runs on it at startup (ValidateOnStart).
         services.AddSingleton<IValidateOptions<ResumeContent>, ResumeContentValidator>();
         services.AddSingleton<ResumeService>();
+
+        // The content index (P12-T2). The queue is the link between requests and the background worker: one for the app.
+        services.AddSingleton<ContentIndexJobs>();
+        services.AddScoped<IContentSource, PageContentSource>();
+        services.AddScoped<IContentSource, ProjectContentSource>();
+        services.AddScoped<ContentIndexer>();
+        services.AddScoped<ContentIndexService>();
 
         return services;
     }

@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using PersonalSite.Application.Common.Abstractions;
+using PersonalSite.Application.Search;
 using PersonalSite.Infrastructure.Ai;
 using PersonalSite.Infrastructure.Files;
 using PersonalSite.Infrastructure.Frontend;
@@ -12,6 +13,7 @@ using PersonalSite.Infrastructure.Markdown;
 using PersonalSite.Infrastructure.Persistence;
 using PersonalSite.Infrastructure.Persistence.Interceptors;
 using PersonalSite.Infrastructure.Persistence.Seed;
+using PersonalSite.Infrastructure.Search;
 
 namespace PersonalSite.Infrastructure;
 
@@ -29,6 +31,7 @@ public static class DependencyInjection
         services.AddFileStorage();
         services.AddFrontendRevalidation();
         services.AddEmbeddings();
+        services.AddContentIndex();
 
         // Stateless after construction (pipeline and sanitizer are configured once): one instance for the app.
         services.AddSingleton<IMarkdownRenderer, MarkdigRenderer>();
@@ -55,6 +58,12 @@ public static class DependencyInjection
 
         // Registered always, loaded by the first call: with every Ai.* flag off the model costs nothing.
         services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>, OnnxEmbeddingGenerator>();
+    }
+
+    private static void AddContentIndex(this IServiceCollection services)
+    {
+        services.AddScoped<IContentVectorSearch, PgvectorContentSearch>();
+        services.AddHostedService<ContentIndexWorker>();
     }
 
     private static void AddFrontendRevalidation(this IServiceCollection services)
@@ -87,7 +96,9 @@ public static class DependencyInjection
         services.AddSingleton<AuditInterceptor>();
 
         services.AddDbContext<AppDbContext>((serviceProvider, options) => options
-            .UseNpgsql(serviceProvider.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString)
+            .UseNpgsql(
+                serviceProvider.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString,
+                npgsql => npgsql.UseVector())
             .UseSnakeCaseNamingConvention()
             .AddInterceptors(serviceProvider.GetRequiredService<AuditInterceptor>()));
 

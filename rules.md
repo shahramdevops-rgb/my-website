@@ -131,9 +131,9 @@
 
 - API: multi-stage Dockerfile, `sdk` build stage → `aspnet:10.0-noble-chiseled-extra` runtime (has ICU; non-root, port 8080).
 - Front-end: multi-stage `frontend/Dockerfile` (Node 24 build → standalone output on a slim Node runtime, non-root, port 3000).
-- Pin image tags to a major/minor (`postgres:17-alpine`, `caddy:2`, `node:24-…`), never `latest` in prod.
+- Pin image tags to a major/minor (`pgvector/pgvector:1.0.0-pg17-trixie`, `caddy:2`, `node:24-…`), never `latest` in prod.
 - No service publishes a host port in prod: Yalfan's proxy reaches the gateway over a shared network (ADR-029). Dev publishes Caddy on 8080 and the DB on 5433.
-- Persistent data only in named volumes: `pgdata`, `uploads`, `dpkeys` (dev also `caddy_data`).
+- Persistent data only in named volumes: `pgdata-trixie` (another Debian release or image family = a new volume + dump/restore, `architecture.md §9`), `uploads`, `dpkeys` (dev also `caddy_data`).
 - Healthchecks on `api`, `frontend` and `db`; `depends_on: condition: service_healthy`.
 - Production services are hardened (`compose.prod.yaml`, `x-hardening`): `cap_drop: [ALL]` (add back only what a
   service proves it needs, with a comment), `no-new-privileges`, `read_only: true` + tmpfs for scratch paths,

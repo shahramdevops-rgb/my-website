@@ -12,6 +12,7 @@ import type { ProjectDetails, ProjectListItem, TechOption } from "./projects";
 
 export type CurrentAdmin = components["schemas"]["CurrentAdminDto"];
 export type AdminDashboard = components["schemas"]["AdminDashboardDto"];
+export type ContentIndexStatus = components["schemas"]["ContentIndexStatusDto"];
 
 /**
  * The signed-in admin according to the API (`GET /api/auth/me` with the visitor's cookie), or null when the
@@ -37,6 +38,16 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
 
   if (isSignedOut(response)) return redirectToLogin();
   if (!data) throw new Error(`GET /api/admin/dashboard failed with ${response.status}`);
+  return data;
+}
+
+/** How the content index stands (P12-T2). */
+export async function getContentIndex(): Promise<ContentIndexStatus> {
+  const api = await createServerApiWithCookies();
+  const { data, response } = await api.GET("/api/admin/content-index", { cache: "no-store" });
+
+  if (isSignedOut(response)) return redirectToLogin();
+  if (!data) throw new Error(`GET /api/admin/content-index failed with ${response.status}`);
   return data;
 }
 

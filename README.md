@@ -91,7 +91,24 @@ In this mode Next.js itself forwards `/api/*` to `:5080` (a `rewrites` rule acti
 - The front-end refuses to start without `API_INTERNAL_URL` and `REVALIDATE_SECRET` (validated in `frontend/src/lib/env.ts`);
   `pnpm dev` and `docker compose up` bring development values.
 - PostgreSQL (dev): `localhost:5433` (host port 5433 avoids clashing with another local PostgreSQL).
-- `docker compose down` keeps the database (named volume `pgdata`); `docker compose down -v` **deletes** it.
+- `docker compose down` keeps the database (named volume `pgdata-trixie`); `docker compose down -v` **deletes** it.
+
+### Moving a dev database from before P12-T2
+
+Since P12-T2 PostgreSQL runs from a Debian image with pgvector and starts with an empty volume (`architecture.md §9` says
+why). The data from before is still in the volume `personalsite_pgdata`. To take it over, before the API's first start:
+
+```powershell
+docker run -d --rm --name old-db -v personalsite_pgdata:/var/lib/postgresql/data postgres:17-alpine
+docker exec old-db pg_dump -U site -d site -Fc -f /tmp/site.dump
+docker cp old-db:/tmp/site.dump site.dump
+docker stop old-db
+docker compose up -d db
+docker compose cp site.dump db:/tmp/site.dump
+docker compose exec db pg_restore -U site -d site --no-owner /tmp/site.dump
+```
+
+The API applies the newer migrations at its next start. `docker volume rm personalsite_pgdata` once everything is there.
 
 ## Common commands
 
@@ -108,6 +125,7 @@ pnpm install                                       # exact versions from pnpm-lo
 pnpm dev                                           # http://localhost:3000
 pnpm lint; pnpm typecheck; pnpm test; pnpm build
 pnpm gen:api                                       # after `dotnet build` changed openapi/v1.json: regenerate TS types
+pnpm gen:content                                   # after a change of MDX, page texts or the résumé: text for the search index
 pnpm exec playwright install chromium              # once, for the e2e tests
 pnpm e2e                                           # builds, starts on :3100, runs Playwright
 ```
@@ -128,7 +146,7 @@ Documented in `.env.example`. Key ones (some arrive in later phases):
 ## Deployment
 
 The production stack is `compose.yaml` + `compose.prod.yaml`: release images (never built on the server), no published
-ports, CPU/memory limits, every service restarts on its own, data in the volumes `pgdata`, `uploads`, `dpkeys`. It runs
+ports, CPU/memory limits, every service restarts on its own, data in the volumes `pgdata-trixie`, `uploads`, `dpkeys`. It runs
 on the server of another project, Yalfan, whose proxy ends HTTPS and forwards this site's hostnames to the service
 `personalsite`, a small Caddy with this site's routes (`deploy/gateway/Caddyfile`, ADR-029) — see
 [`deploy/SHARED-SERVER.md`](deploy/SHARED-SERVER.md). On the server, `.env` needs the "Production only" values from

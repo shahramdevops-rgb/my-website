@@ -10,7 +10,9 @@ namespace PersonalSite.UnitTests.Ai;
 /// </summary>
 public sealed class EmbeddingModelFixture : IDisposable
 {
-    internal static string ModelPath { get; } = Path.Combine(RepositoryRoot(), "models", OnnxEmbeddingGenerator.ModelId);
+    internal static string RepositoryRoot { get; } = FindRepositoryRoot();
+
+    internal static string ModelPath { get; } = Path.Combine(RepositoryRoot, "models", OnnxEmbeddingGenerator.ModelId);
 
     internal OnnxEmbeddingGenerator Generator { get; } = Create(ModelPath);
 
@@ -19,7 +21,7 @@ public sealed class EmbeddingModelFixture : IDisposable
     internal static OnnxEmbeddingGenerator Create(string modelPath) =>
         new(Options.Create(new EmbeddingOptions { ModelPath = modelPath }), NullLogger<OnnxEmbeddingGenerator>.Instance);
 
-    private static string RepositoryRoot()
+    private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "PersonalSite.slnx")))

@@ -21,7 +21,7 @@ public sealed class ResumeContentStartupTests : IDisposable
     public ResumeContentStartupTests()
     {
         // Start from the real files (the Api's build copies Content/ next to this test assembly), then break one.
-        var source = Path.Combine(AppContext.BaseDirectory, ResumeContentLoader.DirectoryName);
+        var source = Path.Combine(AppContext.BaseDirectory, ContentFiles.DirectoryName);
         Directory.CreateDirectory(ContentDirectory);
         foreach (var file in Directory.GetFiles(source, "resume.*.json"))
         {
@@ -29,7 +29,7 @@ public sealed class ResumeContentStartupTests : IDisposable
         }
     }
 
-    private string ContentDirectory => Path.Combine(_contentRoot.FullName, ResumeContentLoader.DirectoryName);
+    private string ContentDirectory => Path.Combine(_contentRoot.FullName, ContentFiles.DirectoryName);
 
     [Fact]
     public void StartupValidation_RealFiles_Passes() => Should.NotThrow(RunStartupValidation);
