@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using PersonalSite.Domain.Media;
 using PersonalSite.Domain.Projects;
+using PersonalSite.Domain.Search;
 
 namespace PersonalSite.Application.Common.Abstractions;
 
@@ -13,6 +14,8 @@ public interface IAppDbContext
     DbSet<Project> Projects { get; }
 
     DbSet<MediaFile> MediaFiles { get; }
+
+    DbSet<ContentChunk> ContentChunks { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 }

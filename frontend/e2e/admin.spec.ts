@@ -83,6 +83,26 @@ test.describe("admin panel", () => {
     await expect(page).toHaveURL(/\/admin\/login$/);
   });
 
+  test("re-index all: starts, waits for the API and shows the new date", async ({ page }) => {
+    await page.goto("/admin");
+    await signIn(page);
+    const card = page.getByRole("region", { name: "Content index" });
+    await expect(card).toContainText("1,103");
+    const button = card.getByRole("button", { name: "Re-index all" });
+
+    await button.click();
+
+    await expect(page.getByRole("status", { name: "Notifications" })).toContainText(
+      "Indexing has started.",
+    );
+    await expect(card.getByRole("status")).toHaveText("Indexing…");
+    await expect(button).toBeDisabled();
+    // Nobody reloads the page: the card asks again by itself.
+    await expect(button).toBeEnabled();
+    await expect(card.getByRole("status")).toBeEmpty();
+    await expect(card).toContainText("December 25, 2026");
+  });
+
   test("after signing in the admin returns to the requested page, never to another site", async ({
     page,
   }) => {

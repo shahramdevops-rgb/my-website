@@ -26,6 +26,7 @@ const failureKinds = {
   "project.order_outdated": "orderOutdated",
   "project.translation_exists": "translationConflict",
   "project.translation_group_not_found": "translationConflict",
+  "content_index.disabled": "contentIndexDisabled",
   "media.too_large": "fileTooLarge",
   "media.unsupported_type": "fileType",
   "media.dimensions_too_large": "fileDimensions",

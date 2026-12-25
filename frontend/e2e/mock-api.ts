@@ -103,6 +103,22 @@ const dashboard: Dashboard = {
   subscribers: 1234,
 };
 
+// The content index (P12-T2); must match e2e/admin.spec.ts. "Re-index all" keeps it busy for a moment, as in the API.
+type ContentIndex = components["schemas"]["ContentIndexStatusDto"];
+const indexingMilliseconds = 1500;
+let indexingUntil = 0;
+function contentIndex(): ContentIndex {
+  return {
+    isEnabled: true,
+    isBusy: Date.now() < indexingUntil,
+    lastRunFailed: false,
+    model: "multilingual-e5-small",
+    documents: 14,
+    chunks: 1103,
+    updatedAt: indexingUntil === 0 ? "2026-12-24T10:00:00Z" : "2026-12-25T10:00:00Z",
+  };
+}
+
 // The projects of the admin panel (P6-T5); must match e2e/admin-projects.spec.ts, which changes them and starts every
 // test with POST /e2e/reset-projects. The rules checked here are only those the tests need; the real ones have their
 // own integration tests.
@@ -546,6 +562,16 @@ async function handleAdmin(
   if (request.method === "GET" && path === "/api/admin/dashboard") {
     if (signedIn(request)) json(response, 200, dashboard);
     else problem(response, 401);
+    return true;
+  }
+
+  if (signedIn(request) && path === "/api/admin/content-index") {
+    json(response, 200, contentIndex());
+    return true;
+  }
+  if (signedIn(request) && path === "/api/admin/content-index/rebuild") {
+    indexingUntil = Date.now() + indexingMilliseconds;
+    response.writeHead(202).end();
     return true;
   }
 

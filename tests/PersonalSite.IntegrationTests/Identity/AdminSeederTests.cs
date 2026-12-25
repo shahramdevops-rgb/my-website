@@ -90,6 +90,7 @@ public sealed class AdminSeederTests(WebAppFactory factory)
             {
                 [$"ConnectionStrings:{AppDbContext.ConnectionStringName}"] = "Host=localhost",
                 ["Media:UploadsPath"] = "data/uploads",
+                ["Ai:Embeddings:ModelPath"] = "models/multilingual-e5-small",
                 ["Revalidate:FrontendUrl"] = "http://localhost:3000",
                 ["Revalidate:Secret"] = WebAppFactory.RevalidateSecret,
                 [$"{AdminSeedOptions.SectionName}:{nameof(AdminSeedOptions.Email)}"] = "admin@example.com",

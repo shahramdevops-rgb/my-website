@@ -1,0 +1,188 @@
+{
+  "pages": [
+    {
+      "path": "/",
+      "title": "Home",
+      "sections": [
+        {
+          "heading": null,
+          "text": "I build complete web systems — ASP.NET Core APIs, PostgreSQL data models and React front-ends — that keep working under real load and hard constraints."
+        },
+        {
+          "heading": "AI as a part of the system, not a box beside it",
+          "text": "A language model can be wrong, slow or down. So its answers are checked, its costs are capped, and the system keeps working without it.\nSales analysis with an LLM: A web system I built: it reads sales, customers and transactions from the database and answers questions such as “how much did sales fall this month compared with last month?”\nSupport with RAG and function calling: A support platform I built: it answers from the documents and the customer's history, looks up an order, opens a ticket and hands a difficult case to a person."
+        },
+        {
+          "heading": "Tech stack: Back-end",
+          "text": "C#: My main language for back-end code: typed, fast, with modern pattern matching and records.\n.NET: The runtime and ASP.NET Core web framework behind the APIs I build.\nEF Core: The ORM I use to map domain models to PostgreSQL, with migrations and projections.\nPython: A language I've used for back-end work and scripts, besides C#.\nDjango: Python's web framework: models, admin and server-rendered pages or APIs."
+        },
+        {
+          "heading": "Tech stack: Front-end",
+          "text": "React: The UI library for interactive front-ends, from simple forms to full admin panels.\nTypeScript: Typed JavaScript; my front-end types are generated from the API's OpenAPI contract.\nNext.js: The React framework for server rendering, routing and i18n on this site.\nTailwind CSS: Utility-first CSS; this site's design tokens and RTL-safe layout are built on it."
+        },
+        {
+          "heading": "Tech stack: Database",
+          "text": "PostgreSQL: The relational database I trust for transactions, constraints and concurrency.\nMySQL: A relational database I've worked with besides PostgreSQL.\nMongoDB: A document database, for data whose shape varies more than a table's.\nRedis: An in-memory store for caching and fast shared state between services."
+        },
+        {
+          "heading": "Tech stack: DevOps",
+          "text": "Docker: Containers for every service, built in CI and run the same way locally and in production.\nGit & GitHub: Version control and collaboration: branches, pull requests and CI with GitHub Actions.\nLinux: The servers my apps run on: shell, systemd, permissions and troubleshooting in production.\nNginx: A web server and reverse proxy in front of apps: TLS, routing and static files.\nRabbitMQ: A message broker for background work and events between services, with retries."
+        }
+      ]
+    },
+    {
+      "path": "/about",
+      "title": "About",
+      "sections": [
+        {
+          "heading": null,
+          "text": "I studied software, then electronics, and today I build full-stack systems — and the electronics still shapes how I design software.\nMy bachelor's degree is in software engineering, from the University of Guilan, and my master's is in electronics, from Shahid Beheshti University. Circuits, signals and control systems taught me to think in systems — inputs, outputs, feedback, and the limits every real component has.\nToday I build software: ASP.NET Core APIs and PostgreSQL data models on the back-end, React and TypeScript on the front-end. The clearest example is the management system of Pasargad Plus, a real gym. I built it on my own, from the database to the Persian front-end and the server, and the gym's front desk has worked with it since October 2026.\nI also build systems with AI inside them. One is a web system for sales data: it reads sales, customers and transactions from the database, and you ask it in plain language, “how much did sales fall this month compared with last month?” or “which products will probably sell more next month?”. Another is a support platform: it answers customers from documents, rules, product information and their own history, looks up an order, opens a ticket, and hands a difficult case to a person."
+        },
+        {
+          "heading": "What carried over",
+          "text": "The tools changed; the way of thinking didn't. Three ideas I use every week came straight from engineering school."
+        },
+        {
+          "heading": "Control systems & feedback → Observability",
+          "text": "A controller is only as good as its sensors: you can't regulate what you don't measure. A running system is the same — logs, metrics and traces are the sensors that close the loop between what I deploy and what people actually get."
+        },
+        {
+          "heading": "State machines → Domain invariants",
+          "text": "A digital circuit is only ever in a defined state, and only some transitions are legal. I model business entities the same way: a booking goes from reserved to paid to used, and the code makes every other move impossible."
+        },
+        {
+          "heading": "Designing within tolerances → Systems under hard constraints",
+          "text": "Real components drift, heat up and fail, so a good circuit works across its whole tolerance range. I design software the same way: for slow networks, users acting at the same moment and partial failures — not only the happy path."
+        },
+        {
+          "heading": "Today",
+          "text": "This site is part of that work: a Next.js front-end and an ASP.NET Core API on one origin, built as a real full-stack system. To see more, start with my résumé or the engineering decisions behind my projects.\nYou may also know me as Shahram Azghandi — same person; I now go by Mahdi, the name on my official documents."
+        }
+      ]
+    },
+    {
+      "path": "/services",
+      "title": "Services",
+      "sections": [
+        {
+          "heading": null,
+          "text": "Complete web systems, .NET APIs and React front-ends — or help with one part of a system you already run.\nYou work directly with the engineer who designs and builds your system — from the first conversation to deployment, with no hand-offs in between."
+        },
+        {
+          "heading": "Full-stack web applications",
+          "text": "A complete system from one person: the database schema, an ASP.NET Core API and a React front-end, deployed with Docker. A good fit for internal tools, booking and membership systems, dashboards and customer portals."
+        },
+        {
+          "heading": ".NET APIs and back-ends",
+          "text": "REST APIs on ASP.NET Core and PostgreSQL: a clear domain model, validation, authentication, an OpenAPI contract and integration tests on a real database — built so the next developer can extend it, not only me."
+        },
+        {
+          "heading": "React front-ends",
+          "text": "Fast, accessible interfaces in React, Next.js and TypeScript, typed against your API so a contract change breaks the build, not production. Right-to-left Persian and English from the start when you need both."
+        },
+        {
+          "heading": "AI in your software",
+          "text": "An assistant that answers from your own documents (RAG), an LLM inside a workflow you already have, or search by meaning instead of exact words — with sources you can check, a limit on costs, and a system that keeps working when the AI service is down."
+        },
+        {
+          "heading": "Performance and database optimization",
+          "text": "Slow pages, timeouts, a database that struggles under load: I measure first, find the real bottleneck — queries, indexes, N+1 calls, caching — fix it, and show you the numbers before and after."
+        },
+        {
+          "heading": "Code review and consulting",
+          "text": "A second pair of eyes on an existing codebase or a plan: architecture, security, data model and test strategy, with a written report of what to fix first and why."
+        },
+        {
+          "heading": "How I work",
+          "text": "Understand: A short call or a written brief: the problem, the people who will use the system, the constraints and the deadline — and what \"done\" means to you.\nPlan: A written proposal with the scope, milestones and a price or an estimate, so we agree on everything before the first line of code.\nBuild in small steps: Working software early and often: you see progress on a test server at every milestone and can change direction while it is still cheap.\nDeliver: Deployment, documentation and the source code in your own repository. Support after launch is agreed up front, not improvised."
+        }
+      ]
+    },
+    {
+      "path": "/decisions",
+      "title": "Engineering decisions",
+      "sections": [
+        {
+          "heading": null,
+          "text": "The challenge, what I chose and why — from this site and from projects I have built.\nEach card is one decision from a real project: the problem I faced, what I chose and why — including what it cost. The first three are from this site, so you can see them at work right here.\nWant the full picture? See my résumé, or tell me about the role you are hiring for."
+        },
+        {
+          "heading": "This site: One origin for a Next.js front-end and an ASP.NET Core API",
+          "text": "Challenge: The site has to show real React and real .NET in production-shaped code, and the admin login must stay a secure cookie — without CORS rules or tokens kept in JavaScript.\nDecision: Two applications behind one domain: Caddy sends the API's requests to ASP.NET Core and everything else to the Next.js front-end.\nWhy: To the browser it is one site, so the login cookie simply works and no script can ever read a token. The cost I accepted: two runtimes to build, deploy and watch instead of one."
+        },
+        {
+          "heading": "This site: A typed contract between the front-end and the API",
+          "text": "Challenge: Two applications in two languages drift apart: rename a field in the back-end and a React page breaks — in production, in front of a visitor.\nDecision: The API writes its OpenAPI document on every build. The front-end generates its TypeScript types and its API client from that document, and CI fails when either is out of date.\nWhy: A contract change now breaks the build, where I see it, instead of the page, where a visitor sees it. And there are no hand-written types left to keep in sync."
+        },
+        {
+          "heading": "This site: No generic repository over EF Core",
+          "text": "Challenge: Many .NET templates wrap Entity Framework Core in a generic repository and a unit of work: one more layer in front of every query.\nDecision: The application layer works with the DbContext directly, through a small interface. Reads are no-tracking projections that select only the columns a page needs.\nWhy: EF Core's DbContext already is a repository and a unit of work. A generic wrapper either hides the query power I need or leaks it back out — pass-through code either way. The trade-off I accepted: the application layer depends on EF Core."
+        },
+        {
+          "heading": "Pasargad Plus gym: One application instead of microservices",
+          "text": "Challenge: One gym, one server and one developer. Few users, but many rules: plans are made of sessions and can be frozen, payments can be partial, and a locker holds one person at a time.\nDecision: A modular monolith: one application and one PostgreSQL database, organized by feature inside clean layers. The business rules live in the domain code, which can be tested without a database.\nWhy: A payment and a plan change together in one transaction, with no network between them. Microservices would solve problems this gym doesn't have. The cost I accepted: inside one database, the border between features is an agreement I have to watch, not a wall."
+        },
+        {
+          "heading": "Yalfan: Microservice patterns inside one application",
+          "text": "Challenge: Every payment and every delivery at the workshop also sends the contractor a text message, through an outside provider that can be slow or down. Saving the payment must not wait for it, and the message must not get lost.\nDecision: A transactional outbox, the pattern microservices use to pass events on safely. The message is a row saved in the same transaction as the payment; a background worker sends it, and tries again when the provider fails.\nWhy: I have studied microservices in depth, and I take the patterns a project needs and leave the distribution it doesn't. A separate messaging service would mean a message broker and a second deployment for one developer to run. The cost I accepted: the worker lives in the API's process, so the two can't be scaled apart."
+        },
+        {
+          "heading": "Cinema reservation: The database decides who gets the seat",
+          "text": "Challenge: Two people pick the same seat in the same second. Both see it as free; only one of them may get it — and the other must find out at once, not at the cinema door.\nDecision: A unique index on showtime and seat, which ignores cancelled bookings. Both requests try to save; PostgreSQL accepts one and refuses the other, and the API turns that refusal into a clear “already reserved” answer (409).\nWhy: A check in application code (“is it free? then save it”) leaves a gap between its two steps, and with more than one server it can't even see the other requests. The database is the one place every request passes through, so that is where the rule belongs."
+        }
+      ]
+    },
+    {
+      "path": "/resume",
+      "title": "Resume",
+      "sections": [
+        {
+          "heading": "Mahdi Azghandi",
+          "text": "Full-stack engineer — C#/.NET, React/TypeScript and AI (LLM, RAG)\nI build real systems under hard constraints, and I bring AI into them with LLMs and RAG. This site shows how I work: a Next.js front-end and an ASP.NET Core API on one origin.\nBased in Iran"
+        },
+        {
+          "heading": "Experience: Yalfan",
+          "text": "Full-stack developer, working alone, November 2026 – Present\nSoftware for a bag workshop: a panel for its production and accounts, a phone app for its outside contractors, and a store in Persian, Arabic and English. One ASP.NET Core API serves all three.\nThe panel and the contractors' app are deployed on their server and being prepared for go-live; the store is still being built.\nA contractor's account is an append-only ledger: PostgreSQL itself refuses to edit or delete an entry, a mistake is reversed by an entry of its own, and the balance is always added up from the entries.\nA text message about work or money is queued in the same transaction as the event itself, so a crash can't lose it and none goes out for something that was never saved.\nMore than 2,200 automated tests: the API, the front-end code and the pages in real browsers.\nTechnologies: C#, .NET, EF Core, PostgreSQL, React, TypeScript, Next.js, Docker, Git & GitHub, Linux, Tailwind CSS"
+        },
+        {
+          "heading": "Experience: Pasargad Plus gym",
+          "text": "Full-stack developer, working alone (client project), September 2026 – Present\nThe system a real gym runs on: members, plans, payments, lockers, attendance, the café and reports. I built all of it — database, API, Persian front-end and server — and I keep it running.\nIn daily use at the gym's front desk since October 2026, on one Linux server with Docker.\nA live map of 72 lockers where staff check people in, sell a plan and see unpaid debt in one place.\nImportant rules are enforced twice, in the code and in PostgreSQL, so two requests at the same moment can't store wrong data.\nMore than 3,500 automated back-end tests, many of them against a real PostgreSQL.\nTechnologies: C#, .NET, EF Core, PostgreSQL, React, TypeScript, Docker, Git & GitHub, Linux, Tailwind CSS"
+        },
+        {
+          "heading": "Experience: AI support platform",
+          "text": "Full-stack developer (private client, name withheld), October 2026\nA support platform where customers ask in their own words and the AI answers from documents, rules, product information and the customer's history.\nThe passages an answer needs are found by meaning, with embeddings and RAG.\nWith function calling the assistant gets an order's status from the API, sorts the problem and opens a ticket.\nDifficult cases are handed over to a human operator.\nTechnologies: C#, .NET, PostgreSQL, React, TypeScript"
+        },
+        {
+          "heading": "Experience: AI sales analysis",
+          "text": "Full-stack developer (private client, name withheld), August 2026\nA web system that reads sales, customers and transactions from the database and analyses them with an LLM.\nAnswers questions in plain language, such as “how much did sales fall this month compared with last month?” or “which products will probably sell more next month?”\nCombines RAG with data-analysis tools and a direct connection to the database.\nTechnologies: C#, .NET, PostgreSQL, React, TypeScript"
+        },
+        {
+          "heading": "Experience: InterviewCoach",
+          "text": "Developer (personal project), November 2026\nA Windows app for practising job interviews: it asks a question aloud, turns the spoken answer into text and shows feedback from an LLM (Gemini).\nSpeech becomes text on the computer itself, with a local Whisper model; the app checks the transcript against the recording and transcribes again when a part is missing.\nThe LLM has to answer in a fixed JSON format, and the code checks it before using it: a score outside 0–10, a missing section or a reply to another answer is refused.\nMore than 200 automated tests.\nTechnologies: C#, .NET, Git & GitHub"
+        },
+        {
+          "heading": "Experience: Cinema reservation API",
+          "text": "Back-end developer (personal project), August 2026 – September 2026\nAn API for booking cinema seats: movies, showtimes, reservations and reviews, with sign-in and user roles.\nTwo people can't book the same seat: a test sends both requests at once and expects exactly one to succeed.\nBookings live in PostgreSQL and reviews in MongoDB; the tests start both databases in containers.\nTechnologies: C#, .NET, EF Core, PostgreSQL, Docker, MongoDB"
+        },
+        {
+          "heading": "Education",
+          "text": "MSc in Electrical Engineering (Electronics), Shahid Beheshti University, October 2015 – July 2018\nBSc in Software Engineering, University of Guilan, October 2011 – July 2015"
+        },
+        {
+          "heading": "Skills",
+          "text": "Back-end: C#, ASP.NET Core (Minimal APIs), Entity Framework Core, PostgreSQL, REST & OpenAPI\nFront-end: React, TypeScript, Next.js (App Router), Tailwind CSS, RTL & i18n\nAI engineering: LLM integration (streaming, structured output), RAG, Function calling, Embeddings & vector search, Prompt design, Speech-to-text (Whisper)\nDelivery: Docker & Compose, GitHub Actions, Caddy, Linux servers\nPractices: Clean Architecture, Automated testing (xUnit, Testcontainers, Playwright), Typed API contracts, Microservice patterns (gateway, transactional outbox)\nAlso worked with: Python & Django, MySQL, MongoDB, Redis, RabbitMQ, Nginx, Git & GitHub"
+        }
+      ]
+    },
+    {
+      "path": "/contact",
+      "title": "Contact",
+      "sections": [
+        {
+          "heading": "Get in touch",
+          "text": "A question, an offer or just a hello — here is how to reach me.\nEmail: Best for work enquiries and project details.\nGitHub: My code and open-source work.\nTelegram: For a short, quick message."
+        }
+      ]
+    }
+  ]
+}

@@ -14,6 +14,12 @@ public interface IMarkdownRenderer
     /// without rendering and sanitizing the HTML again.
     /// </summary>
     IReadOnlyList<TocEntry> TableOfContents(string markdown);
+
+    /// <summary>
+    /// The text without any markup, cut at its h2 and h3 headings, for searching (P12-T2). Code blocks are left out: the
+    /// embedding model reads prose. A section without text is left out too.
+    /// </summary>
+    IReadOnlyList<MarkdownSection> Sections(string markdown);
 }
 
 /// <summary>
@@ -24,3 +30,9 @@ public sealed record RenderedMarkdown(string Html, IReadOnlyList<TocEntry> Table
 
 /// <summary>A section heading: its level (2 or 3), the <c>id</c> the HTML gives it (the link target), its text.</summary>
 public sealed record TocEntry(int Level, string Id, string Text);
+
+/// <summary>
+/// The plain text under a heading, one line per paragraph, list item or table row. <paramref name="Id"/> is the heading's
+/// link target, as in <see cref="TocEntry"/>. The text before the first heading has neither.
+/// </summary>
+public sealed record MarkdownSection(string? Id, string? Heading, string Text);

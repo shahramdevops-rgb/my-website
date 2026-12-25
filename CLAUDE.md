@@ -218,13 +218,28 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   extras) → HtmlSanitizer 10 allow-list (`SanitizeDom` with its own CSS-aware parser; only `text-align` styles;
   http/https/mailto) → own DOM pass (`dir`, `rel`, external images removed, checkboxes disabled, known classes only);
   `MarkdigRendererTests` = XSS payloads through both layers, checked on the parsed output).
+- **Done in P12:** `P12-T1` (local embedding model: `multilingual-e5-small` int8, not in git: `dotnet msbuild
+  models/embedding-model.proj` fetches it with fixed revision + SHA-256 (after a clone, in CI, in the Dockerfile → `/app/models`);
+  `Infrastructure/Ai/OnnxEmbeddingGenerator` = singleton `IEmbeddingGenerator`, loaded by the first call (≈ 200 MB, nothing
+  while `Ai.*` is off), one text at a time; call it only through `EmbedQuestionAsync`/`EmbedPassagesAsync`
+  (`Application/Common/Embeddings`, they set the prefix the model needs); `E5Tokenizer` checked against the original's ids;
+  `ORT_DISABLE_TELEMETRY=1` in Dockerfile/launchSettings/CI, because ONNX Runtime reports usage to Microsoft by default;
+  `--embedding-check` measures speed and memory on any machine, **still to be run on the server**).
+  `P12-T2` (content index, `architecture.md §5.6`: `ContentChunk` → table `content_embeddings`, pgvector `vector(384)` + HNSW cosine;
+  `Application/Search`: `IContentSource` per kind (pages, projects; the blog adds one), `ContentChunker` (≤ 500 characters),
+  `ContentIndexJobs` queue → `ContentIndexWorker` (one at a time, checks everything at start, fingerprint = nothing computed twice, only
+  while `Ai.SemanticSearch` or `Ai.Chat` is on), `IContentVectorSearch` for P12-T8; pages' text = `Content/site-text.{fa,en}.json`,
+  written by the front-end: **`pnpm gen:content` after changing MDX, page messages or the résumé** (its test fails otherwise);
+  `GET /api/admin/content-index` + `POST …/rebuild`, `ContentIndexCard` on the dashboard; `RetrievalQualityTests` = 34 real questions per
+  language on the real model; DB image `pgvector/pgvector:1.0.0-pg17-trixie` with a **new volume `pgdata-trixie`**: the next deploy
+  starts empty and needs `backup.sh` before and `restore.sh` after, `deploy/README.md §7`; dev: README).
 - **Done in P13 (pulled forward):** `P13-T3` (`.github/dependabot.yml` weekly grouped updates for NuGet/npm/Actions/
   Docker, majors + held-back TS/ESLint ignored; CI fails on vulnerable NuGet packages (transitive too) and on
   high/critical `pnpm audit --prod`).
 - **GitHub:** `main` pushed on 2026-10-23 (fast-forward to the stacked branches); CI green there for the first time.
-  Last push 2026-12-24 (`d51da0d`). **Not pushed yet:** P6-T5, P6-T6, P6-T7, P3-T15 and P3-T17, all on
-  `feat/P6-T7-public-projects`, P6-T8 on `feat/P6-T8-live-status` and P4-T9 on `feat/server-turn` (each branched off from the one
-  before), P6-T10 on the same `feat/P6-T7-public-projects`, P6-T11 on `feat/P6-T11-cinema-demo` (worktree `my-website-p6-t10`, from P6-T10); the next task branches off from the last one (or from `main` once it is pushed).
+  Last push 2026-12-24 (`d51da0d`). **Not pushed yet:** everything since (P6-T5…T8, P6-T10, P6-T11, P3-T15, P3-T17, P4-T9, P12-T1,
+  P12-T2), all together since the merge of 2026-12-25 on `feat/P6-T11-cinema-demo`; `feat/P12-T8-assistant-api` (worktree
+  `../my-website-p12-t2`) goes on from it. The next task branches off from the newest of the two (or from `main` once it is pushed).
 - **No deploy for now** (Shahram, 2026-12-25): nothing goes to the server until a good part of the site is finished.
 - **Server rules:** the server is Yalfan's and live with real data — nothing named `yalfan` is touched, no global Docker
   clean-up, every server command explained and approved first. **Before anything goes to the server** (deploy, images,
@@ -233,10 +248,8 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
   Shahram. It never replaces Shahram's own yes. Another Claude session may work in this checkout too: look before
   switching branches, and if one is working on this repo, use your own `git worktree` (e2e ports 3100/3101 are shared).
 - **Next task:** Shahram: decide when search engines may list the site (`SITE_NOINDEX=false`), copy backups to the PC, restore
-  drill on the server (`deploy/SHARED-SERVER.md §3`, steps 7–9); after the next deploy, enter the gym, Yalfan and the cinema (demo "Cinema") in the admin
-  panel (fa + en). Claude: the public assistant, `P12-T1`, `T2`, `T8`, `T9`, `T10`, `T11` (ADR-030), then `P6-T9`
-  (`P12-T1` is committed on `feat/P12-T1-local-embeddings`, worktree `my-website-p12`; `P6-T12` can go in parallel). `P12-T2` and
-  `P6-T11` both add a migration: the branch merged second removes and regenerates its own. Shahram may still
+  drill on the server (`deploy/SHARED-SERVER.md §3`, steps 7–9); after the next deploy, enter the gym, Yalfan and
+  the cinema (demo "Cinema") in the admin panel (fa + en). Claude: the public assistant, `P12-T8`, `T9`, `T10`, `T11` (ADR-030), then `P6-T9` (`P6-T12` can go in parallel). Two branches that both add a migration: the one merged second removes and regenerates its own. Shahram may still
   retune the keyboard by ear/eye (P3-T12 hues in `globals.css`, P3-T13 switch values in `keyboard-sound.ts`).
 - **Accent color:** electric blue (`#4DB5FF` dark / `#0A63C9` light), picked by Claude at Shahram's request; easy to change (`architecture.md §8.1`).
 - **Waiting on Shahram:** the word on the badge of a `live` project: «آنلاین»/"Live" contradicts "Not responding" (P6-T8) beside it,
@@ -336,10 +349,10 @@ reveal something real about the back-end. Details and rejected ideas: `roadmap.m
 React Three Fiber · openapi-typescript + openapi-fetch · Vitest + Testing Library · Playwright (+ axe).
 **Back-end:** ASP.NET Core 10 (LTS) Minimal APIs · OpenAPI · light Clean Architecture (Domain / Application /
 Infrastructure / Api) · PostgreSQL 17 + EF Core 10 (snake_case) · ASP.NET Identity (cookie, single admin) ·
-Markdig + HtmlSanitizer · FluentValidation · Microsoft.FeatureManagement · Serilog · xUnit v3 + Shouldly +
-NSubstitute + Testcontainers.
+Markdig + HtmlSanitizer · ONNX Runtime + Microsoft.Extensions.AI (local embeddings) + pgvector · FluentValidation ·
+Microsoft.FeatureManagement · Serilog · xUnit v3 + Shouldly + NSubstitute + Testcontainers.
 **Ops:** Docker Compose (frontend, api, db; Caddy in dev, the `personalsite` gateway in prod) · Umami · GitHub Actions → GHCR (two images).
-Planned for P12 (approve per task): Microsoft.Extensions.AI · ONNX Runtime · pgvector · MCP C# SDK.
+Planned for P12 (approve per task): MCP C# SDK.
 
 ## 7. Architecture decisions (summary — full ADRs in `architecture.md §11`)
 
@@ -422,7 +435,7 @@ InMemory; Vitest + Playwright for the front-end.
 | Locales | `fa` (default now), `en` |
 | Compose services | `frontend`, `api`, `db`, `caddy` (dev only), `personalsite` (prod only: the gateway; Yalfan's proxy knows it by this name) (+ `umami` in P11) |
 | Public name | `Mahdi Azghandi` (fa: `مهدی ازقندی`); alternate `Shahram Azghandi` (JSON-LD only + one About line) |
-| Volumes | `pgdata`, `uploads`, `dpkeys`, `caddy_data` (dev Caddy) |
+| Volumes | `pgdata-trixie` (until P12-T2: `pgdata`), `uploads`, `dpkeys`, `caddy_data` (dev Caddy) |
 | Domains | now `mahdiazghandi.ir` (canonical), `shahramazghandi.ir` (301 → canonical); later a `.com` (ADR-023) |
 
 ## 11. How to execute a task
@@ -473,6 +486,7 @@ Accessibility: WCAG AA contrast, keyboard navigable, visible focus. The botanica
 ## 14. Useful commands
 
 ```powershell
+dotnet msbuild models/embedding-model.proj    # once per clone/worktree: the embedding model (tests need it)
 docker compose up -d db                       # start PostgreSQL only
 dotnet watch --project src/PersonalSite.Api   # API with hot reload (http://localhost:5080)
 dotnet ef migrations add <Name> -p src/PersonalSite.Infrastructure -s src/PersonalSite.Api
@@ -483,6 +497,7 @@ docker compose up --build                     # full stack in containers
 pnpm install
 pnpm dev                                      # http://localhost:3000 (proxies /api to the API in dev)
 pnpm lint; pnpm typecheck; pnpm test; pnpm build
+pnpm gen:content                              # after changing MDX, page messages or the résumé (search index, P12-T2)
 pnpm gen:api                                  # regenerate TS types from openapi/v1.json (from P2-T4)
 ```
 

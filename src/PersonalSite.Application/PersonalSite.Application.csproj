@@ -6,6 +6,8 @@
     <PackageReference Include="FluentValidation" />
     <!-- ADR-004: services query through IAppDbContext's DbSets (LINQ, SaveChanges), so EF Core is referenced here. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <!-- IEmbeddingGenerator (P12-T1): the implementation lives in Infrastructure. -->
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Options" />
     <PackageReference Include="Microsoft.FeatureManagement" />

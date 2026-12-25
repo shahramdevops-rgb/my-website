@@ -33,10 +33,10 @@ main() {
 	# A dump that pg_restore can't read is not a backup.
 	compose exec -T db pg_restore --list <"$db_file.partial" >/dev/null
 
-	# The uploads volume is read through a throwaway container of the postgres image (Alpine with tar, already on the
+	# The uploads volume is read through a throwaway container of the db's image (it has tar and is already on the
 	# server — the api image has no shell). Read-only mount: a backup can never change the files.
 	local volume=${COMPOSE_PROJECT_NAME:-personalsite}_uploads image
-	image=$(compose config --images | grep -E '(^|/)postgres:')
+	image=$(compose config --images db)
 	docker run --rm --volume "$volume:/data:ro" --entrypoint tar "$image" -czf - -C /data . >"$uploads_file.partial"
 
 	mv "$uploads_file.partial" "$uploads_file"

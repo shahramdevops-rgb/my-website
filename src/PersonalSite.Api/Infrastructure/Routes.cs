@@ -38,6 +38,8 @@ public static class Routes
     public const string ById = "/{id:guid}";
     public const string Order = "/order";
     public const string Featured = "/featured";
+    public const string ContentIndex = "/content-index";
+    public const string Rebuild = "/rebuild";
 
     /// <summary>
     /// Uploaded files: served at <c>/media/{key}</c> (outside <see cref="Api"/>, like an ordinary static file; Caddy

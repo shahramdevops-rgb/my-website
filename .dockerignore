@@ -13,5 +13,6 @@
 !.env.example
 *.md
 data/
+models/multilingual-e5-small/
 backups/
 tests/

@@ -59,6 +59,7 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddResumeContent();
+        services.AddSiteText();
         services.AddReverseProxyHeaders();
         services.AddPersistentDataProtection();
         services.AddAdminAuthentication();

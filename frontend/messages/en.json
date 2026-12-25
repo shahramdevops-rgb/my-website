@@ -361,6 +361,19 @@
       "subscribers": "Subscribers",
       "soon": "Arrives with its section"
     },
+    "contentIndex": {
+      "title": "Content index",
+      "description": "The text of the pages and projects in small pieces, searchable by meaning. It updates itself after every change.",
+      "documents": "Pages and projects",
+      "chunks": "Pieces",
+      "updatedAt": "Last change",
+      "never": "Not yet",
+      "rebuild": "Re-index all",
+      "started": "Indexing has started.",
+      "busy": "Indexing…",
+      "off": "Off: no feature that needs the index is switched on.",
+      "failed": "The last run failed; the reason is in the API's log. Searches keep using the pieces from before."
+    },
     "flash": {
       "signedIn": "Signed in.",
       "signedOut": "Signed out.",
@@ -489,6 +502,7 @@
       "notFound": "This project no longer exists. It may have been deleted in another tab.",
       "orderOutdated": "The list changed in the meantime. It is up to date again now: set the order once more.",
       "translationConflict": "This version can't be added: it already exists, or the original was deleted. Look at the project list.",
+      "contentIndexDisabled": "Not started: no feature that needs the index is switched on.",
       "fileTooLarge": "The file is larger than 5 MB.",
       "fileType": "This file is not a JPEG, PNG or WebP image.",
       "fileDimensions": "The image is wider or higher than 10,000 pixels.",

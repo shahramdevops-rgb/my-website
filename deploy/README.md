@@ -44,7 +44,7 @@ nano .env
 
 | Key | Value |
 |---|---|
-| `POSTGRES_PASSWORD` | the generated value. Set it **before the first deploy**: PostgreSQL stores it when it creates `pgdata` |
+| `POSTGRES_PASSWORD` | the generated value. Set it **before the first deploy**: PostgreSQL stores it when it creates its volume |
 | `REVALIDATE_SECRET` | the second generated value, needed from the first release after v0.2.0 on (P6-T6). **Add it before that deploy**: without it `deploy.sh` stops before anything changes; with fewer than 32 characters both apps refuse to start |
 | `SITE_HOST` | `mahdiazghandi.ir` |
 | `SITE_NOINDEX` | `true` until launch (hidden from search engines), then `false` |
@@ -69,7 +69,7 @@ docker compose -f compose.yaml -f compose.prod.yaml up -d api
    git tag v0.2.0 && git push origin v0.2.0
    ```
 
-2. Send the tag and the images to the server. The first time add `caddy:2.11-alpine postgres:17-alpine` to both
+2. Send the tag and the images to the server. The first time add `caddy:2.11-alpine pgvector/pgvector:1.0.0-pg17-trixie` to both
    lines; later only when `compose*.yaml` names another version.
 
    ```bash
@@ -129,6 +129,13 @@ dc restart frontend           # restart one service
 dc up -d                      # apply a changed .env
 ```
 
+How fast the local embedding model runs on this server, and how much memory it needs (P12-T1; a separate container that
+exits by itself, no database, the running site is not touched; aim: a question below 100 ms):
+
+```bash
+dc run --rm --no-deps api --embedding-check
+```
+
 Always with both `-f` files: a bare `docker compose` would load the development overrides.
 
 ## 7. Backups and restore
@@ -170,7 +177,7 @@ deploy/scripts/restore.sh 20261023T031500Z --yes      # restores that one
 
 It first backs up the current state (a safety net if the wrong backup was picked), stops `frontend` and `api`,
 drops and re-creates the database, runs `pg_restore --single-transaction` (all or nothing), replaces the `uploads`
-volume, and starts the stack. On a **new server**: deploy first (it creates the volumes), copy the backup files into
+volume, applies the migrations the backup doesn't have yet, and starts the stack. On a **new server**: deploy first (it creates the volumes), copy the backup files into
 `backups/`, then `restore.sh <time> --yes`.
 
 **Restore drills** (a backup that was never restored is a hope, not a backup):
@@ -179,7 +186,23 @@ volume, and starts the stack. On a **new server**: deploy first (it creates the 
 |---|---|---|---|
 | 2026-10-23 | local (Docker Desktop, prod compose with `localhost`) | seeded a table (incl. Persian text) + an uploaded file → `backup.sh` → every volume deleted → fresh deploy → `restore.sh --yes` | rows, EF migration history and the file back; `/health` and `/fa` 200 |
 | 2026-12-24 | local, the stack behind the gateway | uploaded an image → `backup.sh` → deleted its record → `restore.sh --yes` | record back; the image served over HTTPS |
+| 2026-12-25 | local, isolated project | `v0.2.0` with a Persian project + a file → `backup.sh` → deploy of the release with pgvector (by `v0.2.0`'s own `deploy.sh`) → `restore.sh --yes` → rollback to `v0.2.0` | project, admin and file back, newer migration applied, index filled by itself; the rollback found the old volume with its data |
 | | server, after the first deploy | the same with real data | |
+
+### Once: the database moves to the pgvector image (P12-T2)
+
+The first release with P12-T2 brings another PostgreSQL image (Debian instead of Alpine) and with it a new, **empty** volume,
+`personalsite_pgdata-trixie`: the two sort text differently, and one can't use the other's indexes. So this one deploy has
+two more steps. It applies to whichever release comes after `v0.2.0`, not only to the one that switches the assistant on.
+
+1. Send the new image too: add `pgvector/pgvector:1.0.0-pg17-trixie` to `IMAGES` (§5, step 2; about 170 MB compressed).
+2. Right before the deploy: `deploy/scripts/backup.sh`, and note the time it prints. Change nothing in the admin panel from
+   here until step 4 is done.
+3. Deploy as always. The script reports success, and the site runs **with an empty database**: no projects, no admin.
+4. `deploy/scripts/restore.sh <time from step 2> --yes`. Then check: the projects are on the site, signing in works.
+
+**Way back:** deploy the previous tag. Its compose file names the old volume, `personalsite_pgdata`, which nothing has touched;
+what was entered since step 2 is not in it. After a few good weeks: `docker volume rm personalsite_pgdata`.
 
 ## 8. Domain renewals
 

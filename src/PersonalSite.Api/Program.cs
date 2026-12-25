@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using PersonalSite.Api;
@@ -11,6 +12,7 @@ using PersonalSite.Infrastructure;
 using PersonalSite.Infrastructure.Monitoring;
 using PersonalSite.Infrastructure.Persistence;
 using PersonalSite.Infrastructure.Persistence.Seed;
+using PersonalSite.Infrastructure.Search;
 using Serilog;
 
 // Container healthcheck mode: probe /health and exit, without starting a web host (see HealthProbe).
@@ -22,6 +24,9 @@ if (args is [HealthProbe.Argument])
 // Deploy step: apply migrations, seed the admin, exit (see MigrationCommand). Not passed on as a config value.
 var migrateOnly = args is [MigrationCommand.Argument];
 
+// Measure the local embedding model on this machine and exit (see EmbeddingCheckCommand).
+var embeddingCheckOnly = args is [EmbeddingCheckCommand.Argument];
+
 // Bootstrap logger: records failures that happen before the host's real logger exists
 // (e.g. invalid options caught by ValidateOnStart). AddApi() replaces it once the host is built.
 Log.Logger = new LoggerConfiguration()
@@ -30,7 +35,7 @@ Log.Logger = new LoggerConfiguration()
 
 try
 {
-    var builder = WebApplication.CreateBuilder(migrateOnly ? [] : args);
+    var builder = WebApplication.CreateBuilder(migrateOnly || embeddingCheckOnly ? [] : args);
 
     builder.Services
         .AddApplication()
@@ -46,12 +51,21 @@ try
         // keep the framework's per-user key location instead of creating the production directory.
         builder.Services.PostConfigure<DataProtectionKeyOptions>(options => options.KeysDirectory = null);
 
-        // The tool really starts the host, background services included: no health checks and no database from a build.
+        // The tool really starts the host, background services included: no health checks, nothing to index and no database
+        // from a build.
         builder.Services.PostConfigure<ProjectHealthOptions>(options => options.Enabled = false);
         builder.Services.PostConfigure<DemoOptions>(options => options.NightlyResetEnabled = false);
+        builder.Services.Remove(builder.Services.Single(service => service.ImplementationType == typeof(ContentIndexWorker)));
     }
 
     var app = builder.Build();
+
+    if (embeddingCheckOnly)
+    {
+        // Like --migrate: the host is built but never started, so no database and no secrets are needed.
+        var generator = app.Services.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>();
+        return await EmbeddingCheckCommand.RunAsync(generator, CancellationToken.None);
+    }
 
     if (migrateOnly)
     {
