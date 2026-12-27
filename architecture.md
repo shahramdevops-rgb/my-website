@@ -831,7 +831,8 @@ service `personalsite` is the gateway (below).
 internal network `yalfan_personal-front` (`10.201.89.0/24`, created by Yalfan). Only the gateway joins that network;
 it is a Caddy with `deploy/gateway/Caddyfile`, configured by environment (`SITE_HOST`, `SITE_NOINDEX`, `PROXY_SUBNET`).
 Its routes match `Caddyfile.dev` plus: `/health/*` (readiness) blocked, `/health`
-public, any other hostname → 301 to `SITE_HOST`. It proxies to the aliases `personalsite-api`/`personalsite-frontend`,
+public, any other hostname → 301 to `SITE_HOST`. Both answer `/15875207.txt` themselves with an empty text file, the
+proof of domain ownership for Enamad (P4-T10). It proxies to the aliases `personalsite-api`/`personalsite-frontend`,
 never to `api`/`frontend`, which could also exist on the shared network. Security headers stay in the apps, except
 HSTS (`max-age=2592000`) on every response and, while `SITE_NOINDEX=true`, `X-Robots-Tag: noindex, nofollow`
 (`defer`, so both replace an app's own copy). Contract, checklist, isolation: `deploy/SHARED-SERVER.md`.

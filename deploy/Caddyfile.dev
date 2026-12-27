@@ -21,6 +21,12 @@
 		respond 404
 	}
 
+	# Proof of domain ownership for Enamad (P4-T10), as in deploy/gateway/Caddyfile.
+	handle /15875207.txt {
+		header Content-Type "text/plain; charset=utf-8"
+		respond 200
+	}
+
 	# Everything else → Next.js (pages, /_next/static assets).
 	handle {
 		reverse_proxy frontend:3000

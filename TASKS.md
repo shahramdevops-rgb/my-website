@@ -350,6 +350,11 @@
   Done when: tested against Yalfan's real `server-turn.sh`: refused both ways, killed, signal, lost connection, failed
   migration. Counts on the server only once a release with it runs there (`deploy/SHARED-SERVER.md`).
 
+- [ ] **P4-T10 Enamad: proof of domain ownership** (added 2026-12-27 at Shahram's request: the seal without a payment gateway)
+  Scope: the gateway (and `Caddyfile.dev`) answers `/15875207.txt` with an empty `text/plain` file, status 200.
+  Done when: `https://mahdiazghandi.ir/15875207.txt` answers 200 with an empty body and Enamad accepts the step.
+  Status: written and checked locally 2026-12-27, not on the server yet.
+
 ## Phase 5 — Admin panel & authentication
 
 - [x] **P5-T1 Identity setup**

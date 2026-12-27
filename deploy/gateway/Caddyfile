@@ -73,6 +73,13 @@ http://{$SITE_HOST}:8080 {
 		import to_api
 	}
 
+	# Proof of domain ownership for Enamad (Iran's e-commerce trust seal, P4-T10): an empty text file at the root of the
+	# site. The number is public, no secret. Stays until Shahram says the seal no longer needs it.
+	handle /15875207.txt {
+		header Content-Type "text/plain; charset=utf-8"
+		respond 200
+	}
+
 	# Everything else → Next.js (pages, /_next/static assets, the `/` language redirect).
 	handle {
 		import to_frontend
